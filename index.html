@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central · GFlex Help Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><h1><span class="logo">GFX</span> Central de atendimento</h1><small id="status"></small></header>
+<div id="bar"></div>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+{
+let senha = pega('central_senha'), P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null;
+const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
+const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
+const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're' }[s] || 'ab');
+
+function login(msg) {
+  app.innerHTML = `<div class="login"><div class="card"><h2>Central GFlex</h2><p class="hint">Senha da central (aba Config da planilha, SENHA_CENTRAL).</p>
+  <form id="fl"><input class="f" id="ls" type="password" placeholder="Senha" autocomplete="current-password"><div class="row"><button class="btn">Entrar</button></div>
+  <p class="hint" style="margin-top:10px;color:var(--red)">${esc(msg || '')}</p></form></div></div>`;
+  document.getElementById('fl').onsubmit = e => { e.preventDefault(); senha = document.getElementById('ls').value; carregar(true); };
+}
+async function carregar(primeira) {
+  try {
+    const r = await api({ acao: 'painel', senha });
+    if (!r.ok) { clearInterval(timer); login(r.erro); return; }
+    if (primeira) guarda('central_senha', senha);
+    P = r;
+    document.getElementById('status').innerHTML = `${r.aberto ? 'Central aberta' : 'Central fechada'} · ${esc(r.horario)}${r.modoTeste ? ' · <b>MODO TESTE</b>' : ''} · <a href="#" id="sair" style="color:#fff">sair</a>`;
+    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); senha = ''; clearInterval(timer); login(); };
+    const ativo = document.activeElement;
+    if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira) return; // não atrapalha quem está digitando
+    tela();
+    if (!timer) timer = setInterval(() => carregar(), 15000);
+  } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
+}
+function tela() {
+  const pend = P.fila.filter(f => f.status === 'Aguardando').length;
+  const tabs = [['fila', 'Atendente', pend], ['os', 'Ordens de serviço'], ['agenda', 'Agenda']];
+  app.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}<button class="btn g" id="atual" style="margin-left:auto">Atualizar</button></div>` +
+    ({ fila: vFila, os: vOS, agenda: vAgenda }[aba])();
+  carregaFotos();
+}
+function vFila() {
+  const f = P.fila;
+  let h = `<p class="hint">Conversas que o bot passou para uma pessoa. Converse à vontade e só encerre quando resolver: ao encerrar, o morador recebe a pesquisa de satisfação.</p>`;
+  if (!f.length) h += '<p class="empty">Ninguém aguardando.</p>';
+  h += f.map(x => `<div class="card"><b>${esc(x.motivo)}</b> · ${esc(x.criada)} ${x.fora ? '<span class="st enc">fora do horário</span>' : ''} ${x.status === 'Aguardando foto' ? '<span class="st em">aguardando nova foto</span>' : ''}
+    <br>${esc(x.nome || 'Morador')} · ${esc(x.cond || 'condomínio não informado')} ${x.apto ? '· ' + esc(x.apto) : ''} ${x.os ? '· ' + esc(x.os) : ''}
+    ${x.pessoas ? `<div class="pess">${x.pessoas.map((p, i) => p.apagado ? `<div class="pes"><div class="nofoto">apagada</div><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>Foto e dados apagados em ${esc(p.apagado)}</small></div></div>` :
+      `<div class="pes"><img data-foto="${esc(p.foto)}" alt="Foto de ${esc(p.nome)}"><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>CPF ${esc(p.cpf)}</small><small>${esc(p.email || 'sem e-mail')}</small><small>${esc(p.cel || 'sem celular')}</small>
+      ${x.facialOk ? '' : `<button class="btn g" style="min-height:34px;padding:4px 10px;font-size:13px;margin-top:4px" data-refoto="${esc(x.id)}" data-idx="${i}">Pedir outra foto</button>`}</div></div>`).join('')}</div>
+      ${x.facialOk ? '<p class="hint" style="color:var(--wa);margin:8px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row"><button class="btn" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}` : ''}
+    ${x.os && !x.encaixado ? `<div class="row"><select id="d${esc(x.id)}" aria-label="Dia">${P.encaixeDias.map(d => `<option value="${d}">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</option>`).join('')}</select>
+      <input class="f" id="h${esc(x.id)}" value="17:00" size="5" aria-label="Horário"><select id="t${esc(x.id)}" aria-label="Técnico">${P.tecnicos.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn" data-encaixe="${esc(x.id)}">Confirmar encaixe</button></div>` : ''}
+    ${x.encaixado ? '<p class="hint" style="color:var(--wa);margin:8px 0 0">Encaixe confirmado e enviado ao morador.</p>' : ''}
+    <div class="conv">${x.chat.map(m => `<div class="cm ${m.de}"><small>${m.de === 'mor' ? 'Morador' : 'Atendente'} · ${esc(m.t)}</small>${esc(m.texto)}</div>`).join('') || '<small class="hint">Nenhuma mensagem trocada ainda.</small>'}</div>
+    <div class="row"><input class="f" id="m${esc(x.id)}" placeholder="Escreva para o morador" style="flex:1"><button class="btn g" data-msg="${esc(x.id)}">Enviar</button><button class="btn" data-fim="${esc(x.id)}">Encerrar atendimento</button></div></div>`).join('');
+  if (P.encerrados.length) h += `<h3>Encerrados recentemente</h3><table class="stack"><thead><tr><th>Quando</th><th>Motivo</th><th>Morador</th><th>Avaliação</th></tr></thead><tbody>${P.encerrados.map(x => `<tr><td>${esc(x.criada)}</td><td>${esc(x.motivo)}</td><td>${esc(x.nome || 'Morador')} · ${esc(x.cond || '')}</td><td>${x.nota ? esc(NOTA[x.nota]) : '<span class="hint">sem resposta</span>'}</td></tr>`).join('')}</tbody></table>`;
+  return h;
+}
+function vOS() {
+  const l = P.os.filter(o => !filtro || o.status === filtro);
+  const sts = [...new Set(P.os.map(o => o.status))];
+  return `<div class="row" style="margin:0 0 12px"><label for="filtro">Status:</label><select id="filtro"><option value="">Todos</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` +
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th></tr></thead><tbody>${l.map(o => `<tr><td><b>${esc(o.n)}</b><br><small>${esc(o.criada)}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S.</p>');
+}
+function vAgenda() {
+  let h = `<p class="hint">Próximos 5 dias de visita. Para bloquear um horário (folga, compromisso), use a aba Bloqueios da planilha.</p><div class="scroll"><div class="grid" style="--d:${P.dias.length}"><div class="h"></div>${P.dias.map(d => `<div class="h">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</div>`).join('')}`;
+  P.horas.forEach(hr => { h += `<div class="h">${esc(hr)}</div>` + P.dias.map(d => `<div>${P.tecnicos.map(t => { const v = P.agenda[d + '|' + hr + '|' + t]; return `<div class="slot ${v ? (v === 'Bloqueado' ? 'x' : 'b') : ''}" style="margin:2px 0">${esc(t.split(' ')[0])}: ${v ? esc(v) : 'livre'}</div>`; }).join('')}</div>`).join(''); });
+  return h + '</div></div>';
+}
+async function carregaFotos() {
+  for (const img of app.querySelectorAll('img[data-foto]')) {
+    const id = img.dataset.foto; if (!id) continue;
+    if (!fotos[id]) { const r = await api({ acao: 'foto', senha, id }).catch(() => null); if (r && r.ok) fotos[id] = r.data; }
+    if (fotos[id]) img.src = fotos[id];
+  }
+}
+async function acao(dados, ok, btn) {
+  if (btn) btn.disabled = true;
+  const r = await api(Object.assign({ senha }, dados)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  if (btn) btn.disabled = false;
+  if (!r.ok) { aviso(r.erro, true); return; }
+  aviso(ok); document.activeElement && document.activeElement.blur(); carregar(true);
+}
+app.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
+  if (t.id === 'atual') { carregar(true); return; }
+  if (t.dataset.msg) { const i = document.getElementById('m' + t.dataset.msg); if (!i.value.trim()) return; acao({ acao: 'fila_msg', id: t.dataset.msg, texto: i.value.trim() }, 'Mensagem enviada.', t); return; }
+  if (t.dataset.fim) { if (t.textContent !== 'Confirmar encerramento') { t.textContent = 'Confirmar encerramento'; return; } acao({ acao: 'fila_encerrar', id: t.dataset.fim }, 'Atendimento encerrado.', t); return; }
+  if (t.dataset.encaixe) { const id = t.dataset.encaixe; acao({ acao: 'fila_encaixe', id, dia: document.getElementById('d' + id).value, hora: document.getElementById('h' + id).value.trim(), tecnico: document.getElementById('t' + id).value }, 'Encaixe enviado ao morador.', t); return; }
+  if (t.dataset.facok) { if (t.textContent !== 'Confirmar: cadastro feito') { t.textContent = 'Confirmar: cadastro feito'; return; } acao({ acao: 'fila_facial_ok', id: t.dataset.facok }, 'Morador avisado e dados apagados.', t); return; }
+  if (t.dataset.refoto) { acao({ acao: 'fila_refoto', id: t.dataset.refoto, idx: t.dataset.idx }, 'Pedido de nova foto enviado.', t); return; }
+});
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id[0] === 'm' && e.target.tagName === 'INPUT') { const b = app.querySelector(`[data-msg="${e.target.id.slice(1)}"]`); if (b) b.click(); } });
+app.addEventListener('change', e => { if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } });
+if (senha) carregar(true); else login();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal do técnico · GFlex</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+main{max-width:640px}
+.os{cursor:pointer;display:block;width:100%;text-align:left;font:inherit;color:inherit}
+.os .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.os .h{font-size:22px;font-weight:800;color:var(--blue)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.thumbs span{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#101418;color:#fff;cursor:pointer}
+.sigbox{position:relative;border:2px dashed var(--line);border-radius:10px;background:#fff;height:160px}.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.sigbox span{position:absolute;left:12px;bottom:8px;font-size:12px;color:#8a97a8;pointer-events:none}
+#codIn{width:120px;font-size:22px;letter-spacing:.2em;text-align:center}
+</style>
+</head>
+<body>
+<header><h1><span class="logo">GFX</span> Portal do técnico</h1><small id="quem"></small></header>
+<div id="bar"></div>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+{
+const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
+let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {};
+const app = document.getElementById('app');
+const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
+const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're' }[s] || 'ab');
+
+function telaLogin(msg) {
+  document.getElementById('quem').textContent = '';
+  app.innerHTML = `<div class="login"><div class="card"><h2>Entrar</h2><p class="hint">Use o nome e a senha cadastrados na aba Tecnicos da planilha.</p>
+  <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
+  <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
+  <div class="row"><button class="btn">Entrar</button></div><p class="hint" style="margin-top:10px;color:var(--red)">${esc(msg || '')}</p></form></div></div>`;
+  document.getElementById('fl').onsubmit = async e => { e.preventDefault(); cred = { tecnico: document.getElementById('ln').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
+}
+async function carregar(login) {
+  try {
+    const r = await api(Object.assign({ acao: 'tec_os' }, cred));
+    if (!r.ok) { telaLogin(r.erro); return; }
+    if (login) { guarda('tec_nome', cred.tecnico); guarda('tec_senha', cred.senha); }
+    document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair" style="color:#fff">sair</a>`;
+    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
+    lista = r.os; if (sel && !lista.find(o => o.n === sel)) sel = null; tela();
+  } catch (e) { aviso('Sem conexão com o sistema. Tente de novo.', true); }
+}
+function tela() {
+  if (!sel) {
+    app.innerHTML = `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
+      (lista.length ? lista.map(o => `<button class="card os" data-os="${esc(o.n)}"><div class="top"><span class="h">${esc(o.Hora)}</span><span class="st ${cls(o.status)}">${esc(o.status)}</span></div>
+      <b>${esc(o.diaTxt)} · ${esc(o.n)} · ${esc(o.tipo)}</b><br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora.</p>') +
+      `<div class="row"><button class="btn g" id="atual">Atualizar</button></div>`;
+    document.getElementById('atual').onclick = () => carregar();
+    return;
+  }
+  const o = lista.find(x => x.n === sel), r = rasc[o.n] || (rasc[o.n] = { servico: '', materiais: '', fotos: [], sig: '' });
+  let h = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
+  <div class="card"><b>${esc(o.n)} · ${esc(o.tipo)}</b> <span class="st ${cls(o.status)}">${esc(o.status)}</span><br>${esc(o.diaTxt)} às ${esc(o.Hora)}<br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small></div>`;
+  if (o.status !== 'Em atendimento') {
+    h += `<div class="card"><b>1. Registrar chegada</b><p class="hint" style="margin:4px 0 0">Peça ao morador o código de 4 dígitos que ele recebeu no WhatsApp.</p>
+    <div class="row"><input class="f" id="codIn" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Código"><button class="btn" id="chegar">Cheguei</button></div></div>`;
+  } else {
+    h += `<div class="card"><b>2. Serviço realizado</b><p class="hint" style="margin:4px 0 0">Chegada registrada às ${esc(o.chegada)}.</p>
+    <label class="lb" for="serv">O que foi feito</label><textarea id="serv" rows="3" placeholder="Ex.: troca do amplificador do 13º andar, sinal normalizado">${esc(r.servico)}</textarea>
+    <label class="lb" for="mat">Materiais usados (opcional: toque para adicionar ou escreva)</label><div class="chips">${MATS.map(m => `<button class="chip" data-mat="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>
+    <input class="f" id="mat" style="width:100%;margin-top:6px" value="${esc(r.materiais)}" placeholder="Ex.: 2 conectores F">
+    <label class="lb" for="fotos">Fotos (antes e depois)</label><input type="file" id="fotos" accept="image/*" multiple>
+    <div class="thumbs">${r.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rm="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div></div>
+    <div class="card"><b>3. Fechar a O.S.</b><p class="hint" style="margin:4px 0 8px">Morador presente: ele assina com o dedo. Ausente: ele confirma pelo WhatsApp.</p>
+    <div class="sigbox"><canvas id="sig"></canvas><span>Assinatura do morador</span></div>
+    <div class="row"><button class="btn g" id="limpa">Limpar assinatura</button></div>
+    <div class="row"><button class="btn" id="fsig">Fechar com assinatura</button><button class="btn wa" id="fwa">Fechar e pedir confirmação no WhatsApp</button></div></div>`;
+  }
+  app.innerHTML = h; ligaTela(o, r);
+}
+function ligaTela(o, r) {
+  document.getElementById('volta').onclick = () => { sel = null; tela(); };
+  const ch = document.getElementById('chegar');
+  if (ch) ch.onclick = async () => {
+    ch.disabled = true; const x = await api(Object.assign({ acao: 'tec_chegar', os: o.n, codigo: document.getElementById('codIn').value }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
+    ch.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('Chegada registrada.'); carregar();
+  };
+  const serv = document.getElementById('serv'); if (!serv) return;
+  serv.oninput = () => r.servico = serv.value;
+  const mat = document.getElementById('mat'); mat.oninput = () => r.materiais = mat.value;
+  app.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => {
+    const nome = b.dataset.mat, m = r.materiais.match(new RegExp('(\\d+) ' + nome.replace(/[()]/g, '\\$&')));
+    r.materiais = m ? r.materiais.replace(m[0], (+m[1] + 1) + ' ' + nome) : (r.materiais ? r.materiais + ', ' : '') + '1 ' + nome; mat.value = r.materiais;
+  });
+  document.getElementById('fotos').onchange = async e => { for (const f of [...e.target.files].slice(0, 8 - r.fotos.length)) { const u = await reduzImagem(f); if (u) r.fotos.push(u); } tela(); };
+  app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { r.fotos.splice(+b.dataset.rm, 1); tela(); });
+  // assinatura
+  const c = document.getElementById('sig'), box = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = box.width * dpr; c.height = box.height * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineWidth = 2.4; x.lineCap = 'round'; x.strokeStyle = '#0f1a2b';
+  if (r.sig) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, box.width, box.height); im.src = r.sig; }
+  let on = false; const p = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  c.onpointerdown = e => { on = true; c.setPointerCapture(e.pointerId); const [a, b] = p(e); x.beginPath(); x.moveTo(a, b); };
+  c.onpointermove = e => { if (!on) return; const [a, b] = p(e); x.lineTo(a, b); x.stroke(); };
+  c.onpointerup = () => { on = false; r.sig = c.toDataURL('image/png'); };
+  document.getElementById('limpa').onclick = () => { r.sig = ''; tela(); };
+  const fechar = async (modo, btn) => {
+    if (!r.servico.trim()) { aviso('Descreva o que foi feito antes de fechar.', true); return; }
+    if (modo === 'sig' && !r.sig) { aviso('Falta a assinatura do morador.', true); return; }
+    btn.disabled = true; aviso('Enviando… (fotos podem levar alguns segundos)');
+    const res = await api(Object.assign({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, modo, assinatura: modo === 'sig' ? r.sig : '' }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão. Seus dados continuam aqui; tente de novo.' }));
+    btn.disabled = false;
+    if (!res.ok) { aviso(res.erro, true); return; }
+    delete rasc[o.n]; sel = null; aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.'); carregar();
+  };
+  document.getElementById('fsig').onclick = e => fechar('sig', e.target);
+  document.getElementById('fwa').onclick = e => fechar('wa', e.target);
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-os]'); if (b) { sel = b.dataset.os; tela(); window.scrollTo(0, 0); } });
+if (cred.tecnico && cred.senha) carregar(); else telaLogin();
+}
+</script>
+</body>
+</html>
