@@ -28,7 +28,7 @@ main{max-width:640px;padding-top:18px}
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
-let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {};
+let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
 const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're' }[s] || 'ab');
@@ -50,16 +50,46 @@ async function carregar(login) {
     document.querySelector('header').hidden = false;
     document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
-    lista = r.os; if (sel && !lista.find(o => o.n === sel)) sel = null; tela();
+    lista = r.os; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela();
   } catch (e) { aviso('Sem conexão com o sistema. Tente de novo.', true); }
 }
+function telaNova() {
+  const f = nova;
+  app.innerHTML = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
+  <div class="card"><h2>Abrir O.S.</h2><p class="hint">Para um problema que você encontrou no local ou que pediram para você.</p>
+  <label class="lb" for="n_tipo">Tipo de serviço</label><select id="n_tipo" data-n="tipo" style="width:100%">${L.tipos.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+  <label class="lb" for="n_cond">Condomínio</label><select id="n_cond" data-n="cond" style="width:100%"><option value="">escolha</option>${L.condominios.concat(['Outro condomínio']).map(c => `<option ${f.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+  <label class="lb" for="n_apto">Unidade ou local</label><input class="f" id="n_apto" data-n="apto" style="width:100%" placeholder="Torre B, apto 132 ou Área comum" value="${esc(f.apto || '')}">
+  <label class="lb" for="n_nome">Quem pediu (opcional)</label><input class="f" id="n_nome" data-n="nome" style="width:100%" placeholder="Ex.: Carlos, zelador" value="${esc(f.nome || '')}">
+  <label class="lb" for="n_tel">WhatsApp de quem pediu (opcional)</label><input class="f" id="n_tel" data-n="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}">
+  <label class="lb" for="n_prob">Problema</label><textarea id="n_prob" data-n="problema" rows="3" placeholder="Ex.: câmera do hall sem imagem">${esc(f.problema || '')}</textarea>
+  <p class="lb">Quando vai ser feito?</p>
+  <label class="opt"><input type="radio" name="quando" value="agora" ${f.agora !== false ? 'checked' : ''}> Vou atender agora</label>
+  <label class="opt"><input type="radio" name="quando" value="depois" ${f.agora === false ? 'checked' : ''}> Deixar para a central agendar</label>
+  <div class="row"><button class="btn" id="criar" style="width:100%">Abrir O.S.</button></div></div>`;
+  document.getElementById('volta').onclick = () => { nova = null; tela(); };
+  app.querySelectorAll('[data-n]').forEach(el => el.oninput = el.onchange = () => { f[el.dataset.n] = el.value; });
+  app.querySelectorAll('[name=quando]').forEach(el => el.onchange = () => { f.agora = el.value === 'agora'; });
+  document.getElementById('criar').onclick = async e => {
+    if (!f.cond || !String(f.problema || '').trim()) { aviso('Escolha o condomínio e descreva o problema.', true); return; }
+    e.target.disabled = true;
+    const r = await api(Object.assign({ acao: 'tec_nova', tipo: f.tipo || L.tipos[0], cond: f.cond, apto: f.apto, nome: f.nome, telefone: f.telefone, problema: f.problema, agora: f.agora !== false }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    e.target.disabled = false;
+    if (!r.ok) { aviso(r.erro, true); return; }
+    nova = null; sel = r.agora ? r.n : null;
+    aviso(r.agora ? 'O.S. ' + r.n + ' aberta. Registre o serviço abaixo.' : 'O.S. ' + r.n + ' enviada para a central agendar.');
+    carregar();
+  };
+}
 function tela() {
+  if (nova) { telaNova(); return; }
   if (!sel) {
     app.innerHTML = `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
       (lista.length ? lista.map(o => `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
       <span><b>${esc(o.cond)}</b><br>${esc(o.apto)} · ${esc(o.nome)}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span><br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>') +
-      `<div class="row"><button class="btn g" id="atual">Atualizar</button></div>`;
+      `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button></div>`;
     document.getElementById('atual').onclick = () => carregar();
+    document.getElementById('abrir').onclick = () => { nova = { tipo: L.tipos[0], agora: true }; tela(); window.scrollTo(0, 0); };
     return;
   }
   const o = lista.find(x => x.n === sel), r = rasc[o.n] || (rasc[o.n] = { servico: '', materiais: '', fotos: [], sig: '' });
@@ -78,12 +108,35 @@ function tela() {
     <div class="card"><div class="passo"><span>3</span><b>Fechar a O.S.</b></div><p class="hint" style="margin:4px 0 8px">Morador presente: ele assina com o dedo. Ausente: ele confirma pelo WhatsApp.</p>
     <div class="sigbox"><canvas id="sig"></canvas><span>Assinatura do morador</span></div>
     <div class="row"><button class="btn g" id="limpa">Limpar assinatura</button></div>
-    <div class="row"><button class="btn" id="fsig">Fechar com assinatura</button><button class="btn wa" id="fwa">Fechar e pedir confirmação no WhatsApp</button></div></div>`;
+    <div class="row"><button class="btn" id="fsig">Fechar com assinatura</button>${o.tel ? '<button class="btn wa" id="fwa">Fechar e pedir confirmação no WhatsApp</button>' : ''}</div>${o.tel ? '' : '<p class="hint" style="margin:8px 0 0">Sem WhatsApp do cliente nesta O.S.: feche com a assinatura.</p>'}</div>`;
   }
-  app.innerHTML = h; ligaTela(o, r);
+  h += `<div class="card"><b>Outras ações</b>${modo === 'ed' ? `
+    <label class="lb" for="e_apto">Unidade ou local</label><input class="f" id="e_apto" data-t="apto" style="width:100%" value="${esc(edT.apto)}">
+    <label class="lb" for="e_nome">Nome do cliente</label><input class="f" id="e_nome" data-t="nome" style="width:100%" value="${esc(edT.nome)}">
+    <label class="lb" for="e_tel">WhatsApp do cliente</label><input class="f" id="e_tel" data-t="telefone" style="width:100%" inputmode="tel" value="${esc(edT.telefone)}">
+    <label class="lb" for="e_prob">Problema</label><textarea id="e_prob" data-t="problema" rows="2">${esc(edT.problema)}</textarea>
+    <div class="row"><button class="btn" id="edSalva">Salvar alterações</button><button class="btn g" id="modoFecha">Fechar</button></div>` : modo === 'canc' ? `
+    <label class="lb" for="c_mot">Motivo do cancelamento</label><input class="f" id="c_mot" data-t="motivo" style="width:100%" placeholder="Ex.: morador não estava, problema já resolvido" value="${esc(edT.motivo || '')}">
+    <p class="hint" style="margin:8px 0 0">${o.tel ? 'O cliente recebe o aviso pelo WhatsApp com o motivo.' : 'Esta O.S. não tem WhatsApp do cliente.'}</p>
+    <div class="row"><button class="btn perigo" id="cancConf">Cancelar esta O.S.</button><button class="btn g" id="modoFecha">Voltar</button></div>` : `
+    <div class="row"><button class="btn g" id="modoEd">Editar dados</button><button class="btn perigo" id="modoCanc">Cancelar O.S.</button></div>`}</div>`;
+  app.innerHTML = h; ligaTela(o, r); ligaOpcoes(o);
+}
+function ligaOpcoes(o) {
+  const q = id => document.getElementById(id);
+  if (q('modoEd')) q('modoEd').onclick = () => { modo = 'ed'; edT = { apto: o.apto || '', nome: o.nome || '', telefone: o.telefone || '', problema: o.desc || '' }; tela(); };
+  if (q('modoCanc')) q('modoCanc').onclick = () => { modo = 'canc'; edT = { motivo: '' }; tela(); };
+  if (q('modoFecha')) q('modoFecha').onclick = () => { modo = null; tela(); };
+  app.querySelectorAll('[data-t]').forEach(el => el.oninput = () => { edT[el.dataset.t] = el.value; });
+  const envia = async (dados, btn, msg) => {
+    btn.disabled = true; const x = await api(Object.assign(dados, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' })); btn.disabled = false;
+    if (!x.ok) { aviso(x.erro, true); return; } modo = null; aviso(msg); carregar();
+  };
+  if (q('edSalva')) q('edSalva').onclick = e => envia({ acao: 'tec_editar', os: o.n, apto: edT.apto, nome: edT.nome, telefone: edT.telefone, problema: edT.problema }, e.target, 'Dados da O.S. atualizados.');
+  if (q('cancConf')) q('cancConf').onclick = e => { if (e.target.textContent !== 'Confirmar cancelamento') { e.target.textContent = 'Confirmar cancelamento'; return; } envia({ acao: 'tec_cancelar', os: o.n, motivo: edT.motivo }, e.target, 'O.S. cancelada.'); };
 }
 function ligaTela(o, r) {
-  document.getElementById('volta').onclick = () => { sel = null; tela(); };
+  document.getElementById('volta').onclick = () => { sel = null; modo = null; tela(); };
   const ch = document.getElementById('chegar');
   if (ch) ch.onclick = async () => {
     ch.disabled = true; const x = await api(Object.assign({ acao: 'tec_chegar', os: o.n, codigo: document.getElementById('codIn').value }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
@@ -117,7 +170,7 @@ function ligaTela(o, r) {
     delete rasc[o.n]; sel = null; aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.'); carregar();
   };
   document.getElementById('fsig').onclick = e => fechar('sig', e.target);
-  document.getElementById('fwa').onclick = e => fechar('wa', e.target);
+  const fwa = document.getElementById('fwa'); if (fwa) fwa.onclick = e => fechar('wa', e.target);
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-os]'); if (b) { sel = b.dataset.os; tela(); window.scrollTo(0, 0); } });
 if (cred.tecnico && cred.senha) carregar(); else telaLogin();

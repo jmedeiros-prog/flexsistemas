@@ -20,7 +20,7 @@
 <script src="config.js"></script>
 <script>
 {
-let senha = pega('central_senha'), P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {};
+let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok' }[s] || 'ab');
@@ -51,24 +51,24 @@ function vNova() {
 function login(msg) {
   document.getElementById('shell').hidden = true;
   document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><span class="logo">GFX</span><span><b>Central de atendimento</b><small>GFlex Cabeamentos</small></span></div>
-  <form id="fl"><label class="lb" for="ls" style="margin-top:0">Senha da central</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
-  ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">A senha fica na aba Config da planilha (SENHA_CENTRAL).</p>'}</form></div></div>`;
-  document.getElementById('ls').focus();
-  document.getElementById('fl').onsubmit = e => { e.preventDefault(); senha = document.getElementById('ls').value; carregar(true); };
+  <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
+  ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
+  document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
+  document.getElementById('fl').onsubmit = e => { e.preventDefault(); cred = { usuario: document.getElementById('lu').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
 }
 async function carregar(primeira) {
   try {
-    const r = await api({ acao: 'painel', senha });
+    const r = await api(Object.assign({ acao: 'painel' }, cred));
     if (!r.ok) { clearInterval(timer); login(r.erro); return; }
-    if (primeira) guarda('central_senha', senha);
+    if (primeira) { guarda('central_usuario', cred.usuario); guarda('central_senha', cred.senha); }
     P = r;
     document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
     const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
-    led.innerHTML = `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small><a href="#" id="sair">Sair da central</a></small>`;
-    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); senha = ''; clearInterval(timer); login(); };
+    led.innerHTML = `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
+    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira) return; // não atrapalha quem está digitando
-    if ((form || agOS) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    if ((form || agOS || edOS) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     tela();
     if (!timer) timer = setInterval(() => carregar(), 15000);
   } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
@@ -111,8 +111,17 @@ function vOS() {
   const l = P.os.filter(o => !filtro || o.status === filtro);
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="row" style="margin:0 0 12px"><label for="filtro">Status:</label><select id="filtro"><option value="">Todos</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
-    <td>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button> <button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}</td></tr>
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
+    <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
+    ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
+      <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="lb" style="margin:0;flex:1 1 200px">Condomínio<br><select data-e="cond" style="width:100%">${P.condominios.concat(['Outro condomínio']).concat(P.condominios.includes(edF.cond) || edF.cond === 'Outro condomínio' ? [] : [edF.cond]).map(c => `<option ${edF.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
+      <div class="row"><label class="lb" style="margin:0;flex:1 1 160px">Unidade / local<br><input class="f" data-e="apto" style="width:100%" value="${esc(edF.apto)}"></label>
+      <label class="lb" style="margin:0;flex:1 1 160px">Nome<br><input class="f" data-e="nome" style="width:100%" value="${esc(edF.nome)}"></label>
+      ${o.teste ? '' : `<label class="lb" style="margin:0;flex:1 1 160px">WhatsApp<br><input class="f" data-e="telefone" style="width:100%" inputmode="tel" value="${esc(edF.telefone)}"></label>`}</div>
+      <label class="lb">Problema relatado</label><textarea data-e="problema" rows="2">${esc(edF.problema)}</textarea>
+      ${o.servico ? `<label class="lb">Serviço realizado</label><textarea data-e="servico" rows="2">${esc(edF.servico)}</textarea><label class="lb">Materiais</label><input class="f" data-e="materiais" style="width:100%" value="${esc(edF.materiais)}">` : ''}
+      <div class="row"><button class="btn" data-edsalva="${esc(o.n)}">Salvar alterações</button><button class="btn g" id="edFecha">Fechar</button></div></div></td></tr>` : ''}
     ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
 }
 function vAgenda() {
@@ -123,20 +132,20 @@ function vAgenda() {
 async function carregaFotos() {
   for (const img of app.querySelectorAll('img[data-foto]')) {
     const id = img.dataset.foto; if (!id) continue;
-    if (!fotos[id]) { const r = await api({ acao: 'foto', senha, id }).catch(() => null); if (r && r.ok) fotos[id] = r.data; }
+    if (!fotos[id]) { const r = await api(Object.assign({ acao: 'foto', id }, cred)).catch(() => null); if (r && r.ok) fotos[id] = r.data; }
     if (fotos[id]) img.src = fotos[id];
   }
 }
 async function acaoOS(dados, btn, ok) {
   btn.disabled = true;
-  const r = await api(Object.assign({ senha }, dados)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  const r = await api(Object.assign({}, cred, dados)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
   btn.disabled = false;
   if (!r.ok) { aviso(r.erro, true); return; }
   ok(r); document.activeElement && document.activeElement.blur(); carregar(true);
 }
 async function acao(dados, ok, btn) {
   if (btn) btn.disabled = true;
-  const r = await api(Object.assign({ senha }, dados)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  const r = await api(Object.assign({}, cred, dados)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
   if (btn) btn.disabled = false;
   if (!r.ok) { aviso(r.erro, true); return; }
   aviso(ok); document.activeElement && document.activeElement.blur(); carregar(true);
@@ -158,6 +167,10 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.ag) { agOS = agOS === t.dataset.ag ? null : t.dataset.ag; const o = P.os.find(x => x.n === agOS); agF = o ? { dia: o.Dia || '', hora: o.Hora || '', tecnico: o.tec || '', avisar: true } : {}; tela(); return; }
   if (t.id === 'agFecha') { agOS = null; tela(); return; }
   if (t.dataset.agsalva) { acaoOS({ acao: 'os_agendar', n: t.dataset.agsalva, dia: agF.dia, hora: agF.hora, tecnico: agF.tecnico, forcar: !!agF.forcar, avisar: agF.avisar !== false }, t, () => { agOS = null; aviso('Agendamento salvo.'); }); return; }
+  if (t.dataset.ed) { edOS = edOS === t.dataset.ed ? null : t.dataset.ed; agOS = null; const o = P.os.find(x => x.n === edOS); edF = o ? { tipo: o.tipo, cond: o.cond, apto: o.apto || '', nome: o.nome || '', telefone: o.telefone || '', problema: o.desc || '', servico: o.servico || '', materiais: o.materiais || '' } : {}; tela(); return; }
+  if (t.id === 'edFecha') { edOS = null; tela(); return; }
+  if (t.dataset.edsalva) { const o = P.os.find(x => x.n === t.dataset.edsalva), d = Object.assign({ acao: 'os_editar', n: t.dataset.edsalva }, edF); if (o && !o.servico) { delete d.servico; delete d.materiais; } if (o && o.teste) delete d.telefone; acaoOS(d, t, () => { edOS = null; aviso('Alterações salvas.'); }); return; }
+  if (t.dataset.del) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'os_excluir', n: t.dataset.del }, t, () => { if (edOS === t.dataset.del) edOS = null; if (agOS === t.dataset.del) agOS = null; aviso('O.S. excluída.'); }); return; }
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
   if (t.dataset.msg) { const i = document.getElementById('m' + t.dataset.msg); if (!i.value.trim()) return; acao({ acao: 'fila_msg', id: t.dataset.msg, texto: i.value.trim() }, 'Mensagem enviada.', t); return; }
   if (t.dataset.fim) { if (t.textContent !== 'Confirmar encerramento') { t.textContent = 'Confirmar encerramento'; return; } acao({ acao: 'fila_encerrar', id: t.dataset.fim }, 'Atendimento encerrado.', t); return; }
@@ -167,13 +180,13 @@ document.getElementById('shell').addEventListener('click', e => {
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id[0] === 'm' && e.target.tagName === 'INPUT') { const b = app.querySelector(`[data-msg="${e.target.id.slice(1)}"]`); if (b) b.click(); } });
 function campo(e) {
-  const t = e.target, k = t.dataset.f || t.dataset.a; if (!k) return;
-  const alvo = t.dataset.f ? form : agF, v = t.type === 'checkbox' ? t.checked : t.value;
+  const t = e.target, k = t.dataset.f || t.dataset.a || t.dataset.e; if (!k) return;
+  const alvo = t.dataset.f ? form : t.dataset.a ? agF : edF, v = t.type === 'checkbox' ? t.checked : t.value;
   alvo[k] = v; if (e.type === 'change' && t.type === 'checkbox' && k === 'agendar') tela();
 }
 app.addEventListener('input', campo);
 app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } });
-if (senha) carregar(true); else login();
+if (cred.usuario && cred.senha) carregar(true); else login();
 }
 </script>
 </body>
