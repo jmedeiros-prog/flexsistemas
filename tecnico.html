@@ -31,7 +31,8 @@ const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Diviso
 let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
-const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're' }[s] || 'ab');
+const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're', 'Aguardando morador': 'enc' }[s] || 'ab');
+let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '' };
 
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
@@ -83,7 +84,7 @@ function telaNova() {
 }
 function tela() {
   if (nova) { telaNova(); return; }
-  if (!sel) {
+  if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
       (lista.length ? lista.map(o => `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
       <span><b>${esc(o.cond)}</b><br>${esc(o.apto)} · ${esc(o.nome)}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span><br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>') +
@@ -95,11 +96,27 @@ function tela() {
   const o = lista.find(x => x.n === sel), r = rasc[o.n] || (rasc[o.n] = { servico: '', materiais: '', fotos: [], sig: '' });
   let h = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
   <div class="card"><b>${esc(o.n)} · ${esc(o.tipo)}</b> <span class="st ${cls(o.status)}">${esc(o.status)}</span><br>${esc(o.diaTxt)} às ${esc(o.Hora)}<br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small></div>`;
-  if (o.status !== 'Em atendimento') {
-    h += `<div class="card"><div class="passo"><span>1</span><b>Registrar chegada</b></div><p class="hint" style="margin:4px 0 0">Peça ao morador o código de 4 dígitos que ele recebeu no WhatsApp.</p>
-    <div class="row"><input class="f" id="codIn" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Código"><button class="btn" id="chegar">Cheguei</button></div></div>`;
+  clearInterval(espera); espera = null;
+  if (o.status === 'Aguardando morador') {
+    const passou = Math.floor((Date.now() - o.avisoTs) / 60000), falta = Math.max(0, o.tolerancia - passou);
+    espera = setInterval(() => { if (sel === o.n) carregar(); }, 15000);
+    h += `<div class="card"><div class="passo"><span>1</span><b>Aguardando o morador</b></div>
+    <p style="margin:8px 0 0">O morador recebeu a mensagem às <b>${esc(o.chegada)}</b> e ainda não confirmou. Esta tela atualiza sozinha.</p>
+    <p class="hint" style="margin:6px 0 0">${falta ? `Tolerância: faltam ${falta} min para poder registrar "não respondeu".` : 'Tolerância encerrada: você já pode registrar que o morador não respondeu.'}</p>
+    <div class="row"><button class="btn g" id="atualizaEspera">Atualizar agora</button></div></div>
+    <div class="card"><b>Liberar sem confirmação</b><p class="hint" style="margin:4px 0 0">Quando quem está no local não tem o WhatsApp do morador (ex.: idoso, diarista).</p>
+    <label class="lb" for="l_quem">Quem recebeu</label><input class="f" id="l_quem" data-l="quem" style="width:100%" placeholder="Ex.: Dona Maria, mãe do morador" value="${esc(lib.quem)}">
+    <label class="lb" for="l_mot">Motivo</label><input class="f" id="l_mot" data-l="motivo" style="width:100%" placeholder="Ex.: morador sem celular no momento" value="${esc(lib.motivo)}">
+    <div class="row"><button class="btn" id="liberar">Liberar e iniciar</button></div></div>
+    <div class="card"><b>Morador não respondeu</b><p class="hint" style="margin:4px 0 0">Registre com uma foto (porta, portaria ou interfone) e uma observação. O morador recebe a opção de reagendar.</p>
+    <p class="lb">Foto de registro</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">${aus.foto ? 'Trocar foto' : '+ Tirar foto'}<input type="file" id="a_foto" accept="image/*" capture="environment" hidden></label>${aus.foto ? `<div class="thumbs"><span><img src="${aus.foto}" alt="Foto de registro"></span></div>` : ''}
+    <label class="lb" for="a_obs">Observação</label><input class="f" id="a_obs" data-x="obs" style="width:100%" placeholder="Ex.: interfonei 3 vezes, porteiro confirmou que não há ninguém" value="${esc(aus.obs)}">
+    <div class="row"><button class="btn perigo" id="ausente" ${falta ? 'disabled' : ''}>Registrar: morador não respondeu</button></div></div>`;
+  } else if (o.status !== 'Em atendimento') {
+    h += `<div class="card"><div class="passo"><span>1</span><b>Chegada</b></div><p class="hint" style="margin:4px 0 0">${o.areaComum ? 'Atendimento em área comum: ao tocar em Cheguei, a O.S. é liberada na hora.' : 'Toque em Cheguei quando estiver no condomínio. O morador recebe uma mensagem no WhatsApp para confirmar, e a O.S. é liberada assim que ele responder.'}</p>
+    <div class="row"><button class="btn" id="chegar" style="width:100%">Cheguei</button></div></div>`;
   } else {
-    h += `<div class="card"><div class="passo"><span>2</span><b>Serviço realizado</b></div><p class="hint" style="margin:4px 0 0">Chegada registrada às ${esc(o.chegada)}.</p>
+    h += `<div class="card"><div class="passo"><span>2</span><b>Serviço realizado</b></div><p class="hint" style="margin:4px 0 0">${esc(o.liberacao || 'Chegada registrada às ' + o.chegada)}</p>
     <label class="lb" for="serv">O que foi feito</label><textarea id="serv" rows="3" placeholder="Ex.: troca do amplificador do 13º andar, sinal normalizado">${esc(r.servico)}</textarea>
     <label class="lb" for="mat">Materiais usados (opcional: toque para adicionar ou escreva)</label><div class="chips">${MATS.map(m => `<button class="chip" data-mat="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>
     <input class="f" id="mat" style="width:100%;margin-top:6px" value="${esc(r.materiais)}" placeholder="Ex.: 2 conectores F">
@@ -110,7 +127,7 @@ function tela() {
     <div class="row"><button class="btn g" id="limpa">Limpar assinatura</button></div>
     <div class="row"><button class="btn" id="fsig">Fechar com assinatura</button>${o.tel ? '<button class="btn wa" id="fwa">Fechar e pedir confirmação no WhatsApp</button>' : ''}</div>${o.tel ? '' : '<p class="hint" style="margin:8px 0 0">Sem WhatsApp do cliente nesta O.S.: feche com a assinatura.</p>'}</div>`;
   }
-  h += `<div class="card"><b>Outras ações</b>${modo === 'ed' ? `
+  if (o.status === 'Em atendimento') h += `<div class="card"><b>Outras ações</b>${modo === 'ed' ? `
     <label class="lb" for="e_apto">Unidade ou local</label><input class="f" id="e_apto" data-t="apto" style="width:100%" value="${esc(edT.apto)}">
     <label class="lb" for="e_nome">Nome do cliente</label><input class="f" id="e_nome" data-t="nome" style="width:100%" value="${esc(edT.nome)}">
     <label class="lb" for="e_tel">WhatsApp do cliente</label><input class="f" id="e_tel" data-t="telefone" style="width:100%" inputmode="tel" value="${esc(edT.telefone)}">
@@ -139,8 +156,25 @@ function ligaTela(o, r) {
   document.getElementById('volta').onclick = () => { sel = null; modo = null; tela(); };
   const ch = document.getElementById('chegar');
   if (ch) ch.onclick = async () => {
-    ch.disabled = true; const x = await api(Object.assign({ acao: 'tec_chegar', os: o.n, codigo: document.getElementById('codIn').value }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
-    ch.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('Chegada registrada.'); carregar();
+    ch.disabled = true; const x = await api(Object.assign({ acao: 'tec_cheguei', os: o.n }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
+    ch.disabled = false; if (!x.ok) { aviso(x.erro, true); return; }
+    aviso(x.liberada ? 'Área comum: O.S. liberada.' : 'Mensagem enviada ao morador. Aguardando a confirmação.'); carregar();
+  };
+  const q = id => document.getElementById(id);
+  if (q('atualizaEspera')) q('atualizaEspera').onclick = () => carregar();
+  app.querySelectorAll('[data-l]').forEach(el => el.oninput = () => { lib[el.dataset.l] = el.value; });
+  app.querySelectorAll('[data-x]').forEach(el => el.oninput = () => { aus[el.dataset.x] = el.value; });
+  if (q('a_foto')) q('a_foto').onchange = async e => { const f = e.target.files[0]; if (f) { aus.foto = await reduzImagem(f) || ''; tela(); } };
+  if (q('liberar')) q('liberar').onclick = async e => {
+    if (!lib.quem.trim() || !lib.motivo.trim()) { aviso('Informe quem recebeu e o motivo.', true); return; }
+    e.target.disabled = true; const x = await api(Object.assign({ acao: 'tec_liberar', os: o.n, quem: lib.quem, motivo: lib.motivo }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+    e.target.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } lib = { quem: '', motivo: '' }; aviso('O.S. liberada.'); carregar();
+  };
+  if (q('ausente')) q('ausente').onclick = async e => {
+    if (!aus.foto) { aviso('Tire a foto de registro antes.', true); return; }
+    if (!aus.obs.trim()) { aviso('Escreva a observação.', true); return; }
+    e.target.disabled = true; const x = await api(Object.assign({ acao: 'tec_ausente', os: o.n, foto: aus.foto, obs: aus.obs }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+    e.target.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aus = { obs: '', foto: '' }; sel = null; aviso('Visita improdutiva registrada. O morador recebeu a opção de reagendar.'); carregar();
   };
   const serv = document.getElementById('serv'); if (!serv) return;
   serv.oninput = () => r.servico = serv.value;
