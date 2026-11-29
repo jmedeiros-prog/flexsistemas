@@ -17,12 +17,15 @@ main{max-width:640px;padding-top:18px}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--tinta);color:#fff;cursor:pointer}
 .sigbox{position:relative;border:2px dashed var(--linha);border-radius:10px;background:#fff;height:160px}.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sigbox span{position:absolute;left:12px;bottom:8px;font-size:12px;color:#8a97a8;pointer-events:none}
-#codIn{width:120px;font-size:22px;letter-spacing:.2em;text-align:center}
+h3.dia{margin:20px 0 8px;font-size:20px}
+.hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary::after{content:" ▾";color:var(--mut)}
+.hi{padding:10px 0;border-top:1px solid var(--suave);font-size:15px}.hi:first-of-type{margin-top:10px}.hi small{color:var(--mut)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
 <header class="topo trilhas"><div class="marca"><span class="logo">GFX</span><span><b>Portal do técnico</b><small>GFlex Cabeamentos</small></span></div><small id="quem"></small></header>
-<div id="bar"></div>
+<div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
 <script src="config.js"></script>
 <script>
@@ -32,7 +35,38 @@ let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], 
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
 const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're', 'Aguardando morador': 'enc' }[s] || 'ab');
-let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '' };
+let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '' }, pend = { falta: '', fotos: [] }, melh = { local: '', descricao: '', prioridade: 'Média', fotos: [] };
+const RASC = 'tec_rasc', FILA = 'tec_fila', CACHE = 'tec_cache';
+try { rasc = JSON.parse(localStorage.getItem(RASC) || '{}') || {}; } catch (e) { rasc = {}; }
+function salvaRasc() { try { localStorage.setItem(RASC, JSON.stringify(rasc)); } catch (e) { aviso('A memória do navegador encheu: envie o que está pendente antes de tirar mais fotos.', true); } }
+function lerFila() { try { return JSON.parse(localStorage.getItem(FILA) || '[]') || []; } catch (e) { return []; } }
+function gravarFila(f) { try { localStorage.setItem(FILA, JSON.stringify(f)); return true; } catch (e) { aviso('Sem espaço no celular para guardar este envio. Tente com menos fotos.', true); return false; } }
+let enviandoFila = false;
+async function processaFila() {
+  if (enviandoFila) return; const f = lerFila(); if (!f.length) { barraFila(); return; }
+  enviandoFila = true;
+  while (f.length) {
+    const it = f[0]; let r;
+    try { r = await api(Object.assign({}, it.dados, cred)); } catch (e) { break; }
+    f.shift(); gravarFila(f);
+    if (!r.ok) aviso('Não foi possível enviar "' + it.desc + '": ' + r.erro, true); else aviso('Enviado: ' + it.desc + '.');
+  }
+  enviandoFila = false; barraFila(); if (!f.length) carregar();
+}
+function barraFila() {
+  const n = lerFila().length, el = document.getElementById('filaBar'); if (!el) return;
+  el.innerHTML = n ? `<div class="msgbar" style="background:var(--cobre)">${n} envio${n > 1 ? 's' : ''} guardado${n > 1 ? 's' : ''} no celular, aguardando sinal. <button class="btn g mini" id="enviaFila" style="margin-left:8px">Enviar agora</button></div>` : '';
+  const b = document.getElementById('enviaFila'); if (b) b.onclick = () => processaFila();
+}
+async function enviaOuGuarda(dados, desc, pronto) {
+  const guarda = () => { const f = lerFila(); f.push({ dados, desc, ts: Date.now() }); if (!gravarFila(f)) return; barraFila(); aviso('Sem sinal: "' + desc + '" ficou guardado no celular e será enviado sozinho quando a internet voltar.'); pronto(true); };
+  if (navigator.onLine === false) { guarda(); return; }
+  let r; try { r = await api(Object.assign({}, dados, cred)); } catch (e) { guarda(); return; }
+  if (!r.ok) { aviso(r.erro, true); return; }
+  pronto(false);
+}
+window.addEventListener('online', () => processaFila());
+setInterval(() => { if (lerFila().length) processaFila(); }, 30000);
 
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
@@ -51,8 +85,14 @@ async function carregar(login) {
     document.querySelector('header').hidden = false;
     document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
-    lista = r.os; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela();
-  } catch (e) { aviso('Sem conexão com o sistema. Tente de novo.', true); }
+    try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
+    lista = r.os; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
+    if (lerFila().length) processaFila();
+  } catch (e) {
+    let c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (x) { }
+    if (c && !lista.length) { lista = c.r.os; L = { condominios: c.r.condominios || [], tipos: c.r.tipos || [] }; document.querySelector('header').hidden = false; tela(); }
+    aviso(c ? 'Sem sinal: mostrando as O.S. salvas às ' + new Date(c.ts).toTimeString().slice(0, 5) + '. O que você registrar fica guardado e é enviado quando a internet voltar.' : 'Sem conexão com o sistema. Tente de novo.', true); barraFila();
+  }
 }
 function telaNova() {
   const f = nova;
@@ -86,8 +126,8 @@ function tela() {
   if (nova) { telaNova(); return; }
   if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
-      (lista.length ? lista.map(o => `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
-      <span><b>${esc(o.cond)}</b><br>${esc(o.apto)} · ${esc(o.nome)}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span><br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>') +
+      (lista.length ? lista.map((o, i) => (i === 0 || lista[i - 1].diaTxt !== o.diaTxt ? `<h3 class="dia">${esc(o.diaTxt || 'Sem data')}</h3>` : '') + `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
+      <span><b>${esc(o.cond)}</b><br>${esc(o.apto)} · ${esc(o.nome)}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span>${lerFila().some(f => f.dados.os === o.n) ? ' <span class="st enc">envio guardado</span>' : ''}<br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>') +
       `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button></div>`;
     document.getElementById('atual').onclick = () => carregar();
     document.getElementById('abrir').onclick = () => { nova = { tipo: L.tipos[0], agora: true }; tela(); window.scrollTo(0, 0); };
@@ -95,7 +135,10 @@ function tela() {
   }
   const o = lista.find(x => x.n === sel), r = rasc[o.n] || (rasc[o.n] = { servico: '', materiais: '', fotos: [], sig: '' });
   let h = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
-  <div class="card"><b>${esc(o.n)} · ${esc(o.tipo)}</b> <span class="st ${cls(o.status)}">${esc(o.status)}</span><br>${esc(o.diaTxt)} às ${esc(o.Hora)}<br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small></div>`;
+  <div class="card"><b>${esc(o.n)} · ${esc(o.tipo)}</b> <span class="st ${cls(o.status)}">${esc(o.status)}</span><br>${esc(o.diaTxt)} às ${esc(o.Hora)}<br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small>
+  ${o.endereco ? `<p style="margin:10px 0 0">${esc(o.endereco)}</p><div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Abrir no Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Abrir no Maps</a></div>` : '<p class="hint" style="margin:8px 0 0">Endereço não cadastrado (aba Condominios da planilha).</p>'}</div>
+  ${o.recorrencia >= 2 ? `<div class="card" style="border-left:5px solid var(--cobre)"><b>Atenção: chamado repetido</b><p style="margin:4px 0 0">${o.recorrencia} chamados de ${esc(o.tipo)} neste condomínio nos últimos 60 dias. Vale procurar a causa raiz.</p></div>` : ''}
+  ${(o.historico || []).length ? `<details class="card hist"><summary><b>Histórico de ${esc(o.historicoDe)}</b> <small class="hint">(${o.historico.length} últimos)</small></summary>${o.historico.map(x => `<div class="hi"><b>${esc(x.n)}</b> · ${esc(x.data)} · ${esc(x.tipo)}${o.historicoDe === 'este condomínio' ? ' · ' + esc(x.unidade) : ''} <span class="st ${cls(x.status)}">${esc(x.status)}</span><br><small>${esc(x.servico)}</small></div>`).join('')}</details>` : ''}`;
   clearInterval(espera); espera = null;
   if (o.status === 'Aguardando morador') {
     const passou = Math.floor((Date.now() - o.avisoTs) / 60000), falta = Math.max(0, o.tolerancia - passou);
@@ -114,6 +157,7 @@ function tela() {
     <div class="row"><button class="btn perigo" id="ausente" ${falta ? 'disabled' : ''}>Registrar: morador não respondeu</button></div></div>`;
   } else if (o.status !== 'Em atendimento') {
     h += `<div class="card"><div class="passo"><span>1</span><b>Chegada</b></div><p class="hint" style="margin:4px 0 0">${o.areaComum ? 'Atendimento em área comum: ao tocar em Cheguei, a O.S. é liberada na hora.' : 'Toque em Cheguei quando estiver no condomínio. O morador recebe uma mensagem no WhatsApp para confirmar, e a O.S. é liberada assim que ele responder.'}</p>
+    ${o.acaminho ? `<p style="margin:10px 0 0">🚗 Você avisou que estava a caminho às ${esc(o.acaminho)}.</p>` : `<p class="lb">Saindo agora? Avise o morador quanto tempo falta:</p><div class="chips">${[10, 20, 30, 45].map(m => `<button class="chip" data-caminho="${m}">A caminho · ${m} min</button>`).join('')}</div>`}
     <div class="row"><button class="btn" id="chegar" style="width:100%">Cheguei</button></div></div>`;
   } else {
     h += `<div class="card"><div class="passo"><span>2</span><b>Serviço realizado</b></div><p class="hint" style="margin:4px 0 0">${esc(o.liberacao || 'Chegada registrada às ' + o.chegada)}</p>
@@ -127,7 +171,21 @@ function tela() {
     <div class="row"><button class="btn g" id="limpa">Limpar assinatura</button></div>
     <div class="row"><button class="btn" id="fsig">Fechar com assinatura</button>${o.tel ? '<button class="btn wa" id="fwa">Fechar e pedir confirmação no WhatsApp</button>' : ''}</div>${o.tel ? '' : '<p class="hint" style="margin:8px 0 0">Sem WhatsApp do cliente nesta O.S.: feche com a assinatura.</p>'}</div>`;
   }
-  if (o.status === 'Em atendimento') h += `<div class="card"><b>Outras ações</b>${modo === 'ed' ? `
+  const emAt = o.status === 'Em atendimento';
+  h += `<div class="card"><b>Outras ações</b>${modo === 'pend' ? `
+    <p class="hint" style="margin:4px 0 0">Use quando não der para concluir hoje (falta peça, precisa de outro técnico, aguardando o condomínio). O que você já escreveu em "O que foi feito" vai junto.</p>
+    <label class="lb" for="p_falta">O que falta para concluir</label><input class="f" id="p_falta" data-p="falta" style="width:100%" placeholder="Ex.: amplificador de linha 30 dB" value="${esc(pend.falta)}">
+    <p class="lb">Fotos (opcional)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="p_fotos" accept="image/*" multiple hidden></label>
+    <div class="thumbs">${pend.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rmp="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div>
+    <div class="row"><button class="btn" id="pendSalva">Registrar pendência</button><button class="btn g" id="modoFecha">Voltar</button></div>` : modo === 'melh' ? `
+    <p class="hint" style="margin:4px 0 0">Viu algo que merece orçamento? Sua sugestão vai direto para a GFlex.</p>
+    <label class="lb" for="m_local">Local</label><input class="f" id="m_local" data-m="local" style="width:100%" placeholder="Ex.: garagem, hall da torre 2" value="${esc(melh.local)}">
+    <label class="lb" for="m_desc">O que você sugere</label><textarea id="m_desc" data-m="descricao" rows="3" placeholder="Ex.: câmera da garagem com imagem ruim, trocar por Full Color">${esc(melh.descricao)}</textarea>
+    <label class="lb" for="m_pri">Prioridade</label><select id="m_pri" data-m="prioridade">${['Baixa', 'Média', 'Alta'].map(x => `<option ${melh.prioridade === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <p class="lb">Fotos (até 4)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="m_fotos" accept="image/*" multiple hidden></label>
+    <div class="thumbs">${melh.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rmm="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div>
+    <div class="row"><button class="btn" id="melhSalva">Enviar sugestão</button><button class="btn g" id="modoFecha">Voltar</button></div>` : !emAt ? `
+    <div class="row"><button class="btn g" id="modoMelh">Sugerir melhoria</button></div>` : modo === 'ed' ? `
     <label class="lb" for="e_apto">Unidade ou local</label><input class="f" id="e_apto" data-t="apto" style="width:100%" value="${esc(edT.apto)}">
     <label class="lb" for="e_nome">Nome do cliente</label><input class="f" id="e_nome" data-t="nome" style="width:100%" value="${esc(edT.nome)}">
     <label class="lb" for="e_tel">WhatsApp do cliente</label><input class="f" id="e_tel" data-t="telefone" style="width:100%" inputmode="tel" value="${esc(edT.telefone)}">
@@ -136,6 +194,7 @@ function tela() {
     <label class="lb" for="c_mot">Motivo do cancelamento</label><input class="f" id="c_mot" data-t="motivo" style="width:100%" placeholder="Ex.: morador não estava, problema já resolvido" value="${esc(edT.motivo || '')}">
     <p class="hint" style="margin:8px 0 0">${o.tel ? 'O cliente recebe o aviso pelo WhatsApp com o motivo.' : 'Esta O.S. não tem WhatsApp do cliente.'}</p>
     <div class="row"><button class="btn perigo" id="cancConf">Cancelar esta O.S.</button><button class="btn g" id="modoFecha">Voltar</button></div>` : `
+    <div class="row"><button class="btn g" id="modoPend">Precisa voltar (pendência)</button><button class="btn g" id="modoMelh">Sugerir melhoria</button></div>
     <div class="row"><button class="btn g" id="modoEd">Editar dados</button><button class="btn perigo" id="modoCanc">Cancelar O.S.</button></div>`}</div>`;
   app.innerHTML = h; ligaTela(o, r); ligaOpcoes(o);
 }
@@ -144,6 +203,33 @@ function ligaOpcoes(o) {
   if (q('modoEd')) q('modoEd').onclick = () => { modo = 'ed'; edT = { apto: o.apto || '', nome: o.nome || '', telefone: o.telefone || '', problema: o.desc || '' }; tela(); };
   if (q('modoCanc')) q('modoCanc').onclick = () => { modo = 'canc'; edT = { motivo: '' }; tela(); };
   if (q('modoFecha')) q('modoFecha').onclick = () => { modo = null; tela(); };
+  if (q('modoPend')) q('modoPend').onclick = () => { modo = 'pend'; tela(); };
+  if (q('modoMelh')) q('modoMelh').onclick = () => { modo = 'melh'; if (!melh.local) melh.local = o.apto || ''; tela(); };
+  app.querySelectorAll('[data-p]').forEach(el => el.oninput = () => { pend[el.dataset.p] = el.value; });
+  app.querySelectorAll('[data-m]').forEach(el => el.oninput = el.onchange = () => { melh[el.dataset.m] = el.value; });
+  const addFotos = (alvo, max) => async e => { for (const f of [...e.target.files].slice(0, max - alvo.length)) { const u = await reduzImagem(f, 1024, .6); if (u) alvo.push(u); } tela(); };
+  if (q('p_fotos')) q('p_fotos').onchange = addFotos(pend.fotos, 4);
+  if (q('m_fotos')) q('m_fotos').onchange = addFotos(melh.fotos, 4);
+  app.querySelectorAll('[data-rmp]').forEach(b => b.onclick = () => { pend.fotos.splice(+b.dataset.rmp, 1); tela(); });
+  app.querySelectorAll('[data-rmm]').forEach(b => b.onclick = () => { melh.fotos.splice(+b.dataset.rmm, 1); tela(); });
+  if (q('pendSalva')) q('pendSalva').onclick = e => {
+    if (!pend.falta.trim()) { aviso('Descreva o que falta para concluir.', true); return; }
+    const r = rasc[o.n] || {}; e.target.disabled = true;
+    enviaOuGuarda({ acao: 'tec_pendente', os: o.n, falta: pend.falta, fotos: pend.fotos, feito: r.servico || '' }, 'pendência da ' + o.n, off => {
+      e.target.disabled = false; pend = { falta: '', fotos: [] }; modo = null; delete rasc[o.n]; salvaRasc(); sel = null;
+      if (!off) aviso('Pendência registrada. A central vai agendar o retorno.'); carregar();
+    });
+    setTimeout(() => { e.target.disabled = false; }, 8000);
+  };
+  if (q('melhSalva')) q('melhSalva').onclick = e => {
+    if (!melh.descricao.trim()) { aviso('Descreva a melhoria.', true); return; }
+    e.target.disabled = true;
+    enviaOuGuarda({ acao: 'tec_melhoria', os: o.n, cond: o.cond, local: melh.local, descricao: melh.descricao, prioridade: melh.prioridade, fotos: melh.fotos }, 'sugestão de melhoria', off => {
+      e.target.disabled = false; melh = { local: '', descricao: '', prioridade: 'Média', fotos: [] }; modo = null;
+      if (!off) aviso('Sugestão enviada. Obrigado!'); tela();
+    });
+    setTimeout(() => { e.target.disabled = false; }, 8000);
+  };
   app.querySelectorAll('[data-t]').forEach(el => el.oninput = () => { edT[el.dataset.t] = el.value; });
   const envia = async (dados, btn, msg) => {
     btn.disabled = true; const x = await api(Object.assign(dados, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' })); btn.disabled = false;
@@ -161,6 +247,10 @@ function ligaTela(o, r) {
     aviso(x.liberada ? 'Área comum: O.S. liberada.' : 'Mensagem enviada ao morador. Aguardando a confirmação.'); carregar();
   };
   const q = id => document.getElementById(id);
+  app.querySelectorAll('[data-caminho]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const x = await api(Object.assign({ acao: 'tec_caminho', os: o.n, minutos: b.dataset.caminho }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo em instantes.' }));
+    b.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('O morador foi avisado que você chega em ' + b.dataset.caminho + ' min.'); carregar();
+  });
   if (q('atualizaEspera')) q('atualizaEspera').onclick = () => carregar();
   app.querySelectorAll('[data-l]').forEach(el => el.oninput = () => { lib[el.dataset.l] = el.value; });
   app.querySelectorAll('[data-x]').forEach(el => el.oninput = () => { aus[el.dataset.x] = el.value; });
@@ -177,14 +267,14 @@ function ligaTela(o, r) {
     e.target.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aus = { obs: '', foto: '' }; sel = null; aviso('Visita improdutiva registrada. O morador recebeu a opção de reagendar.'); carregar();
   };
   const serv = document.getElementById('serv'); if (!serv) return;
-  serv.oninput = () => r.servico = serv.value;
-  const mat = document.getElementById('mat'); mat.oninput = () => r.materiais = mat.value;
+  serv.oninput = () => { r.servico = serv.value; salvaRasc(); };
+  const mat = document.getElementById('mat'); mat.oninput = () => { r.materiais = mat.value; salvaRasc(); };
   app.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => {
     const nome = b.dataset.mat, m = r.materiais.match(new RegExp('(\\d+) ' + nome.replace(/[()]/g, '\\$&')));
-    r.materiais = m ? r.materiais.replace(m[0], (+m[1] + 1) + ' ' + nome) : (r.materiais ? r.materiais + ', ' : '') + '1 ' + nome; mat.value = r.materiais;
+    r.materiais = m ? r.materiais.replace(m[0], (+m[1] + 1) + ' ' + nome) : (r.materiais ? r.materiais + ', ' : '') + '1 ' + nome; mat.value = r.materiais; salvaRasc();
   });
-  document.getElementById('fotos').onchange = async e => { for (const f of [...e.target.files].slice(0, 8 - r.fotos.length)) { const u = await reduzImagem(f); if (u) r.fotos.push(u); } tela(); };
-  app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { r.fotos.splice(+b.dataset.rm, 1); tela(); });
+  document.getElementById('fotos').onchange = async e => { for (const f of [...e.target.files].slice(0, 8 - r.fotos.length)) { const u = await reduzImagem(f, 1024, .6); if (u) r.fotos.push(u); } salvaRasc(); tela(); };
+  app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { r.fotos.splice(+b.dataset.rm, 1); salvaRasc(); tela(); });
   // assinatura
   const c = document.getElementById('sig'), box = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   c.width = box.width * dpr; c.height = box.height * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineWidth = 2.4; x.lineCap = 'round'; x.strokeStyle = '#0f1a2b';
@@ -192,16 +282,18 @@ function ligaTela(o, r) {
   let on = false; const p = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   c.onpointerdown = e => { on = true; c.setPointerCapture(e.pointerId); const [a, b] = p(e); x.beginPath(); x.moveTo(a, b); };
   c.onpointermove = e => { if (!on) return; const [a, b] = p(e); x.lineTo(a, b); x.stroke(); };
-  c.onpointerup = () => { on = false; r.sig = c.toDataURL('image/png'); };
-  document.getElementById('limpa').onclick = () => { r.sig = ''; tela(); };
+  c.onpointerup = () => { on = false; r.sig = c.toDataURL('image/png'); salvaRasc(); };
+  document.getElementById('limpa').onclick = () => { r.sig = ''; salvaRasc(); tela(); };
   const fechar = async (modo, btn) => {
     if (!r.servico.trim()) { aviso('Descreva o que foi feito antes de fechar.', true); return; }
     if (modo === 'sig' && !r.sig) { aviso('Falta a assinatura do morador.', true); return; }
     btn.disabled = true; aviso('Enviando… (fotos podem levar alguns segundos)');
-    const res = await api(Object.assign({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, modo, assinatura: modo === 'sig' ? r.sig : '' }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão. Seus dados continuam aqui; tente de novo.' }));
-    btn.disabled = false;
-    if (!res.ok) { aviso(res.erro, true); return; }
-    delete rasc[o.n]; sel = null; aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.'); carregar();
+    enviaOuGuarda({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, modo, assinatura: modo === 'sig' ? r.sig : '' }, 'fechamento da ' + o.n, off => {
+      btn.disabled = false; delete rasc[o.n]; salvaRasc(); sel = null;
+      if (!off) aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.');
+      off ? tela() : carregar();
+    });
+    setTimeout(() => { btn.disabled = false; }, 15000);
   };
   document.getElementById('fsig').onclick = e => fechar('sig', e.target);
   const fwa = document.getElementById('fwa'); if (fwa) fwa.onclick = e => fechar('wa', e.target);

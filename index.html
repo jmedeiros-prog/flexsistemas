@@ -23,7 +23,8 @@
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
-const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're' }[s] || 'ab');
+const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
+let MEL = null;
 const hoje = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 const diaBR = d => d ? d.split('-').reverse().join('/') : '';
 function campoAgenda(f, pre) {
@@ -78,12 +79,14 @@ function tela() {
   const abertas = P.os.filter(o => !['Concluída', 'Cancelada'].includes(o.status)).length;
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda']];
+  const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['melhorias', 'Melhorias', novasMel]];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos' }[aba];
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria' }[aba];
+  if (aba === 'melhorias' && !MEL) carregaMel();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   <div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>` +
-    ({ fila: vFila, os: vOS, agenda: vAgenda }[aba])();
+    ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel }[aba])();
   carregaFotos();
 }
 function vFila() {
@@ -111,7 +114,7 @@ function vOS() {
   const l = P.os.filter(o => !filtro || o.status === filtro);
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="row" style="margin:0 0 12px"><label for="filtro">Status:</label><select id="filtro"><option value="">Todos</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -123,6 +126,18 @@ function vOS() {
       ${o.servico ? `<label class="lb">Serviço realizado</label><textarea data-e="servico" rows="2">${esc(edF.servico)}</textarea><label class="lb">Materiais</label><input class="f" data-e="materiais" style="width:100%" value="${esc(edF.materiais)}">` : ''}
       <div class="row"><button class="btn" data-edsalva="${esc(o.n)}">Salvar alterações</button><button class="btn g" id="edFecha">Fechar</button></div></div></td></tr>` : ''}
     ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
+}
+async function carregaMel() { const r = await api(Object.assign({ acao: 'melhorias' }, cred)).catch(() => null); if (r && r.ok) { MEL = r.melhorias; tela(); } }
+function vMel() {
+  if (!MEL) return '<p class="empty">Carregando…</p>';
+  const ST = ['Sugerida', 'Em orçamento', 'Aprovada', 'Executada', 'Descartada'];
+  return `<p class="hint">Sugestões que os técnicos registram em campo. Use para montar orçamentos e, depois, mostrar ao síndico no painel do condomínio.</p>` +
+    (MEL.length ? MEL.map(m => `<div class="card ticket ${m.prioridade === 'Alta' ? 'urgt' : m.status === 'Sugerida' ? '' : 'fora'}">
+    <div class="tk-top"><span><b>${esc(m.cond)}</b><small>${esc(m.local || 'local não informado')} · ${esc(m.criada)} · por ${esc(m.tec)}${m.os ? ' · ' + esc(m.os) : ''}</small></span><span class="st ${cls(m.status)}">${esc(m.status)}</span></div>
+    <p style="margin:10px 0 0;white-space:pre-wrap">${esc(m.desc)}</p><p class="hint" style="margin:4px 0 0">Prioridade ${esc(m.prioridade)}</p>
+    ${m.fotos.length ? `<div class="pess" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr))">${m.fotos.map(f => `<img data-foto="${esc(f)}" alt="Foto" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--suave)">`).join('')}</div>` : ''}
+    <div class="row"><select data-melst="${esc(m.id)}" aria-label="Status">${ST.map(x => `<option ${m.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><input class="f" data-melobs="${esc(m.id)}" placeholder="Observação (ex.: orçamento GFX-2026-031)" style="flex:1" value="${esc(m.obs || '')}"><button class="btn g mini" data-melsalva="${esc(m.id)}">Salvar</button></div></div>`).join('')
+      : '<p class="empty">Nenhuma sugestão ainda. Os técnicos registram pelo portal, em "Outras ações".</p>');
 }
 function vAgenda() {
   let h = `<p class="hint">Próximos 5 dias de visita. Para tirar um horário da agenda (folga, compromisso), use a aba Bloqueios da planilha.</p><div class="scroll card"><div class="grid" style="--d:${P.dias.length}"><div class="h"></div>${P.dias.map(d => `<div class="h">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</div>`).join('')}`;
@@ -153,7 +168,7 @@ async function acao(dados, ok, btn) {
 document.getElementById('shell').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
-  if (t.id === 'atual') { carregar(true); return; }
+  if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true }; tela(); return; }
   if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos); form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', apto: x.apto, nome: x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'cancForm') { form = null; tela(); return; }
@@ -172,6 +187,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.edsalva) { const o = P.os.find(x => x.n === t.dataset.edsalva), d = Object.assign({ acao: 'os_editar', n: t.dataset.edsalva }, edF); if (o && !o.servico) { delete d.servico; delete d.materiais; } if (o && o.teste) delete d.telefone; acaoOS(d, t, () => { edOS = null; aviso('Alterações salvas.'); }); return; }
   if (t.dataset.del) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'os_excluir', n: t.dataset.del }, t, () => { if (edOS === t.dataset.del) edOS = null; if (agOS === t.dataset.del) agOS = null; aviso('O.S. excluída.'); }); return; }
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
+  if (t.dataset.melsalva) { const id = t.dataset.melsalva; acaoOS({ acao: 'melhoria_status', id, status: app.querySelector(`[data-melst="${id}"]`).value, obs: app.querySelector(`[data-melobs="${id}"]`).value }, t, () => { MEL = null; aviso('Sugestão atualizada.'); }); return; }
   if (t.dataset.msg) { const i = document.getElementById('m' + t.dataset.msg); if (!i.value.trim()) return; acao({ acao: 'fila_msg', id: t.dataset.msg, texto: i.value.trim() }, 'Mensagem enviada.', t); return; }
   if (t.dataset.fim) { if (t.textContent !== 'Confirmar encerramento') { t.textContent = 'Confirmar encerramento'; return; } acao({ acao: 'fila_encerrar', id: t.dataset.fim }, 'Atendimento encerrado.', t); return; }
   if (t.dataset.encaixe) { const id = t.dataset.encaixe; acao({ acao: 'fila_encaixe', id, dia: document.getElementById('d' + id).value, hora: document.getElementById('h' + id).value.trim(), tecnico: document.getElementById('t' + id).value }, 'Encaixe enviado ao morador.', t); return; }
