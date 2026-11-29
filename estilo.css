@@ -193,3 +193,12 @@ details.tl{margin-top:6px}details.tl summary{cursor:pointer;color:var(--cobalto,
 .porta .marca{flex-direction:column;align-items:flex-start;gap:6px}.porta .logo-img{height:58px}.porta .marca .secao{color:var(--mut);opacity:1;font-size:15px}
 h1,h2,h3{font-weight:700}
 @media(max-width:900px){.rail .marca{flex-direction:row;align-items:center}.rail .logo-img{height:34px}}
+
+/* links dos portais na barra lateral */
+.portais{display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,.14);padding-top:14px}
+.pt-tit{font:600 12px Figtree,sans-serif;letter-spacing:.04em;color:#9fc3dc;padding:0 12px}
+.pt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
+.pt a{color:#fff;font:500 14px Poppins,sans-serif;text-decoration:none;padding:6px 0}.pt a:hover{text-decoration:underline}
+.pt-cp{white-space:nowrap;background:rgba(255,255,255,.1);border:0;color:#cfe6ee;font:500 12px Poppins,sans-serif;border-radius:20px;padding:4px 10px;cursor:pointer}.pt-cp:hover{background:rgba(255,255,255,.2)}
+.pt-tag{white-space:nowrap;font-size:11px;color:#0b2a44;background:var(--fibra);border-radius:20px;padding:2px 9px;font-weight:600}
+@media(max-width:900px){.portais{flex-direction:row;flex-wrap:wrap;gap:6px 18px;border-top:0;padding-top:0}.pt-tit{display:none}}

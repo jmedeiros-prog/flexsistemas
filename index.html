@@ -13,6 +13,10 @@
   <aside class="rail trilhas">
     <div class="marca"><img class="logo-img" src="logo-branco.png" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
+    <div class="portais"><span class="pt-tit">Portais</span>
+      <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico</a><button type="button" class="pt-cp" data-copia="tecnico.html" aria-label="Copiar link do portal do técnico">copiar link</button></div>
+      <div class="pt"><a href="condominio.html" target="_blank" rel="noopener">Portal do condomínio</a><span class="pt-tag">em breve</span></div>
+    </div>
     <div class="led" id="led"></div>
   </aside>
   <div class="main"><div id="bar"></div><main id="app"></main></div>
@@ -203,6 +207,8 @@ async function acao(dados, ok, btn) {
   aviso(ok); document.activeElement && document.activeElement.blur(); carregar(true);
 }
 document.getElementById('shell').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copia]');
+  if (cp) { const u = new URL(cp.dataset.copia, location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => aviso('Link copiado: ' + u)).catch(() => aviso('Link do portal: ' + u)); return; }
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); clearInterval(timer); timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000); tela(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
