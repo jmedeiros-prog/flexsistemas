@@ -3,14 +3,20 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Central · GFlex Help Desk</title>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><h1><span class="logo">GFX</span> Central de atendimento</h1><small id="status"></small></header>
-<div id="bar"></div>
-<main id="app"></main>
+<div class="shell" id="shell" hidden>
+  <aside class="rail trilhas">
+    <div class="marca"><span class="logo">GFX</span><span><b>Central</b><small>GFlex Cabeamentos</small></span></div>
+    <nav class="nav" id="nav" aria-label="Seções"></nav>
+    <div class="led" id="led"></div>
+  </aside>
+  <div class="main"><div id="bar"></div><main id="app"></main></div>
+</div>
+<div id="porta"></div>
 <script src="config.js"></script>
 <script>
 {
@@ -43,9 +49,11 @@ function vNova() {
 }
 
 function login(msg) {
-  app.innerHTML = `<div class="login"><div class="card"><h2>Central GFlex</h2><p class="hint">Senha da central (aba Config da planilha, SENHA_CENTRAL).</p>
-  <form id="fl"><input class="f" id="ls" type="password" placeholder="Senha" autocomplete="current-password"><div class="row"><button class="btn">Entrar</button></div>
-  <p class="hint" style="margin-top:10px;color:var(--red)">${esc(msg || '')}</p></form></div></div>`;
+  document.getElementById('shell').hidden = true;
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><span class="logo">GFX</span><span><b>Central de atendimento</b><small>GFlex Cabeamentos</small></span></div>
+  <form id="fl"><label class="lb" for="ls" style="margin-top:0">Senha da central</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
+  ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">A senha fica na aba Config da planilha (SENHA_CENTRAL).</p>'}</form></div></div>`;
+  document.getElementById('ls').focus();
   document.getElementById('fl').onsubmit = e => { e.preventDefault(); senha = document.getElementById('ls').value; carregar(true); };
 }
 async function carregar(primeira) {
@@ -54,7 +62,9 @@ async function carregar(primeira) {
     if (!r.ok) { clearInterval(timer); login(r.erro); return; }
     if (primeira) guarda('central_senha', senha);
     P = r;
-    document.getElementById('status').innerHTML = `${r.aberto ? 'Central aberta' : 'Central fechada'} · ${esc(r.horario)}${r.modoTeste ? ' · <b>MODO TESTE</b>' : ''} · <a href="#" id="sair" style="color:#fff">sair</a>`;
+    document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
+    const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
+    led.innerHTML = `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small><a href="#" id="sair">Sair da central</a></small>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); senha = ''; clearInterval(timer); login(); };
     const ativo = document.activeElement;
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira) return; // não atrapalha quem está digitando
@@ -64,25 +74,33 @@ async function carregar(primeira) {
   } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
 }
 function tela() {
-  const pend = P.fila.filter(f => f.status === 'Aguardando').length;
-  const tabs = [['fila', 'Atendente', pend], ['os', 'Ordens de serviço'], ['agenda', 'Agenda']];
-  app.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}<button class="btn g" id="atual" style="margin-left:auto">Atualizar</button></div>` +
+  const pend = P.fila.filter(f => f.status === 'Aguardando').length, hj = hoje();
+  const abertas = P.os.filter(o => !['Concluída', 'Cancelada'].includes(o.status)).length;
+  const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
+  const campo = P.os.filter(o => o.status === 'Em atendimento').length;
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda']];
+  document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos' }[aba];
+  app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
+  <div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>` +
     ({ fila: vFila, os: vOS, agenda: vAgenda }[aba])();
   carregaFotos();
 }
 function vFila() {
   const f = P.fila;
-  let h = `<p class="hint">Conversas que o bot passou para uma pessoa. Converse à vontade e só encerre quando resolver: ao encerrar, o morador recebe a pesquisa de satisfação.</p>`;
-  if (!f.length) h += '<p class="empty">Ninguém aguardando.</p>';
-  h += f.map(x => `<div class="card"><b>${esc(x.motivo)}</b> · ${esc(x.criada)} ${x.fora ? '<span class="st enc">fora do horário</span>' : ''} ${x.status === 'Aguardando foto' ? '<span class="st em">aguardando nova foto</span>' : ''}
-    <br>${esc(x.nome || 'Morador')} · ${esc(x.cond || 'condomínio não informado')} ${x.apto ? '· ' + esc(x.apto) : ''} ${x.os ? '· ' + esc(x.os) : ''}
+  let h = `<p class="hint">Conversas que o bot passou para uma pessoa. Converse à vontade e encerre quando resolver: o morador recebe a pesquisa de satisfação.</p>`;
+  if (!f.length) h += '<p class="empty">Ninguém na fila. Quando o bot passar uma conversa para o atendente, ela aparece aqui.</p>';
+  h += f.map(x => `<div class="card ticket ${x.fora ? 'fora' : ''} ${x.pessoas ? 'facial' : ''}"><div class="tk-top"><span class="av">${esc((x.nome || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase())}</span>
+    <span><b>${esc(x.nome || 'Morador sem nome')}</b><small>${esc(x.cond || 'condomínio não informado')}${x.apto ? ', ' + esc(x.apto) : ''}${x.os ? ' · ' + esc(x.os) : ''}</small></span>
+    <span class="st ${x.status === 'Aguardando foto' ? 'em' : x.fora ? 'ok' : 'enc'}">${x.status === 'Aguardando foto' ? 'aguardando nova foto' : x.fora ? 'chegou fora do horário' : 'aguardando'}</span></div>
+    <p style="margin:10px 0 0"><b>${esc(x.motivo)}</b> <small class="hint">desde ${esc(x.criada)}</small></p>
     ${x.pessoas ? `<div class="pess">${x.pessoas.map((p, i) => p.apagado ? `<div class="pes"><div class="nofoto">apagada</div><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>Foto e dados apagados em ${esc(p.apagado)}</small></div></div>` :
       `<div class="pes"><img data-foto="${esc(p.foto)}" alt="Foto de ${esc(p.nome)}"><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>CPF ${esc(p.cpf)}</small><small>${esc(p.email || 'sem e-mail')}</small><small>${esc(p.cel || 'sem celular')}</small>
-      ${x.facialOk ? '' : `<button class="btn g" style="min-height:34px;padding:4px 10px;font-size:13px;margin-top:4px" data-refoto="${esc(x.id)}" data-idx="${i}">Pedir outra foto</button>`}</div></div>`).join('')}</div>
-      ${x.facialOk ? '<p class="hint" style="color:var(--wa);margin:8px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row"><button class="btn" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}` : ''}
+      ${x.facialOk ? '' : `<button class="btn g mini" style="margin-top:6px" data-refoto="${esc(x.id)}" data-idx="${i}">Pedir outra foto</button>`}</div></div>`).join('')}</div>
+      ${x.facialOk ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:10px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row"><button class="btn" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}` : ''}
     ${x.os && !x.encaixado ? `<div class="row"><select id="d${esc(x.id)}" aria-label="Dia">${P.encaixeDias.map(d => `<option value="${d}">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</option>`).join('')}</select>
       <input class="f" id="h${esc(x.id)}" value="17:00" size="5" aria-label="Horário"><select id="t${esc(x.id)}" aria-label="Técnico">${P.tecnicos.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn" data-encaixe="${esc(x.id)}">Confirmar encaixe</button></div>` : ''}
-    ${x.encaixado ? '<p class="hint" style="color:var(--wa);margin:8px 0 0">Visita agendada e enviada ao morador.</p>' : ''}
+    ${x.encaixado ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:10px 0 0">Visita agendada e enviada ao morador.</p>' : ''}
     ${x.os ? '' : `<div class="row"><button class="btn g" data-abreos="${esc(x.id)}">Abrir O.S. deste atendimento</button></div>`}
     <div class="conv">${x.chat.map(m => `<div class="cm ${m.de}"><small>${m.de === 'mor' ? 'Morador' : 'Atendente'} · ${esc(m.t)}</small>${esc(m.texto)}</div>`).join('') || '<small class="hint">Nenhuma mensagem trocada ainda.</small>'}</div>
     <div class="row"><input class="f" id="m${esc(x.id)}" placeholder="Escreva para o morador" style="flex:1"><button class="btn g" data-msg="${esc(x.id)}">Enviar</button><button class="btn" data-fim="${esc(x.id)}">Encerrar atendimento</button></div></div>`).join('');
@@ -93,13 +111,13 @@ function vOS() {
   const l = P.os.filter(o => !filtro || o.status === filtro);
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="row" style="margin:0 0 12px"><label for="filtro">Status:</label><select id="filtro"><option value="">Todos</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><b>${esc(o.n)}</b><br><small>${esc(o.criada)}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
-    <td>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g" style="min-height:36px;padding:4px 10px;font-size:13px" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button> <button class="btn g" style="min-height:36px;padding:4px 10px;font-size:13px;color:var(--red);border-color:var(--red)" data-canc="${esc(o.n)}">Cancelar</button>`}</td></tr>
-    ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S.</p>');
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}</td>
+    <td>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button> <button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}</td></tr>
+    ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
 }
 function vAgenda() {
-  let h = `<p class="hint">Próximos 5 dias de visita. Para bloquear um horário (folga, compromisso), use a aba Bloqueios da planilha.</p><div class="scroll"><div class="grid" style="--d:${P.dias.length}"><div class="h"></div>${P.dias.map(d => `<div class="h">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</div>`).join('')}`;
-  P.horas.forEach(hr => { h += `<div class="h">${esc(hr)}</div>` + P.dias.map(d => `<div>${P.tecnicos.map(t => { const v = P.agenda[d + '|' + hr + '|' + t]; return `<div class="slot ${v ? (v === 'Bloqueado' ? 'x' : 'b') : ''}" style="margin:2px 0">${esc(t.split(' ')[0])}: ${v ? esc(v) : 'livre'}</div>`; }).join('')}</div>`).join(''); });
+  let h = `<p class="hint">Próximos 5 dias de visita. Para tirar um horário da agenda (folga, compromisso), use a aba Bloqueios da planilha.</p><div class="scroll card"><div class="grid" style="--d:${P.dias.length}"><div class="h"></div>${P.dias.map(d => `<div class="h">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</div>`).join('')}`;
+  P.horas.forEach(hr => { h += `<div class="h">${esc(hr)}</div>` + P.dias.map(d => `<div>${P.tecnicos.map(t => { const v = P.agenda[d + '|' + hr + '|' + t]; return `<div class="slot ${v ? (v === 'Bloqueado' ? 'x' : 'b') : ''}">${esc(t.split(' ')[0])} · ${v ? esc(v) : 'livre'}</div>`; }).join('')}</div>`).join(''); });
   return h + '</div></div>';
 }
 async function carregaFotos() {
@@ -123,7 +141,7 @@ async function acao(dados, ok, btn) {
   if (!r.ok) { aviso(r.erro, true); return; }
   aviso(ok); document.activeElement && document.activeElement.blur(); carregar(true);
 }
-app.addEventListener('click', e => {
+document.getElementById('shell').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
   if (t.id === 'atual') { carregar(true); return; }
