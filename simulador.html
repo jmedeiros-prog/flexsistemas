@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulador WhatsApp · GFlex</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<title>Simulador WhatsApp · Flex Sistemas</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
 <link rel="stylesheet" href="estilo.css">
 <style>
 .phone{background:var(--wabg);border:10px solid #1b1f27;border-radius:34px;height:min(760px,86vh);display:flex;flex-direction:column;overflow:hidden;max-width:430px;margin:auto;box-shadow:0 18px 40px rgba(11,58,140,.25)}
@@ -13,9 +14,9 @@
 .msg{max-width:84%;padding:7px 10px 4px;border-radius:10px;font-size:14.5px;white-space:pre-wrap;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
 .msg.saida{background:var(--bot);align-self:flex-start;border-top-left-radius:2px}.msg.entrada{background:var(--me);align-self:flex-end;border-top-right-radius:2px}
 .msg time{display:block;text-align:right;font-size:11px;color:var(--mut)}.msg a{color:#0a8bd6}
-.qr{display:flex;flex-direction:column;gap:5px;align-self:flex-start;width:84%}.qr button{background:var(--bot);color:#0a8bd6;border:0;border-radius:8px;padding:10px;font:600 15px Barlow,sans-serif;cursor:pointer;min-height:40px;box-shadow:0 1px 1px #0002}
+.qr{display:flex;flex-direction:column;gap:5px;align-self:flex-start;width:84%}.qr button{background:var(--bot);color:#0a8bd6;border:0;border-radius:8px;padding:10px;font:600 15px Poppins,sans-serif;cursor:pointer;min-height:40px;box-shadow:0 1px 1px #0002}
 form.send{display:flex;gap:6px;padding:8px;background:light-dark(#f0f0f0,#111a18);align-items:center}
-form.send input[type=text]{flex:1;border:0;border-radius:22px;padding:10px 14px;font:16px Barlow,sans-serif;background:var(--card);color:var(--tinta)}
+form.send input[type=text]{flex:1;border:0;border-radius:22px;padding:10px 14px;font:16px Poppins,sans-serif;background:var(--card);color:var(--tinta)}
 form.send button{width:44px;height:44px;border-radius:50%;border:0;background:var(--wa);color:#fff;font-size:18px;cursor:pointer;flex:none}
 .clip{width:44px;height:44px;display:grid;place-items:center;color:var(--mut);cursor:pointer;flex:none;border-radius:50%}.clip input{position:absolute;opacity:0;width:1px;height:1px}
 .side{max-width:430px;margin:14px auto 0;font-size:14px;color:var(--mut)}
@@ -23,10 +24,10 @@ form.send button{width:44px;height:44px;border-radius:50%;border:0;background:va
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><span class="logo">GFX</span><span><b>Simulador do WhatsApp</b><small>conversa com o sistema de verdade, sem número</small></span></div></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" src="logo-branco.png" alt="Flex Sistemas"><span class="secao">Simulador do WhatsApp<small>conversa com o sistema de verdade, sem número</small></span></div></header>
 <main>
   <section class="phone" aria-label="Celular simulado">
-    <div class="wa-top"><div class="av">GFX</div><div><b>GFlex Atendimento</b><small id="quem">número de teste</small></div></div>
+    <div class="wa-top"><div class="av"><img src="icone.png" alt="" style="width:100%;height:100%;border-radius:50%"></div><div><b>Flex Sistemas</b><small id="quem">número de teste</small></div></div>
     <div id="chat" aria-live="polite"></div>
     <div id="digitando"></div>
     <form class="send" id="send">
@@ -53,11 +54,11 @@ function render() {
   chat.scrollTop = chat.scrollHeight;
 }
 async function buscar() {
-  try { const r = await api({ acao: 'sim_msgs', telefone: tel, desde }); const novos = r.ok ? r.msgs.filter(m => m.ts > desde) : []; if (novos.length) { msgs.push(...novos); desde = novos[novos.length - 1].ts; render(); } document.getElementById('digitando').textContent = ocupado ? 'GFlex está digitando…' : ''; }
+  try { const r = await api({ acao: 'sim_msgs', telefone: tel, desde }); const novos = r.ok ? r.msgs.filter(m => m.ts > desde) : []; if (novos.length) { msgs.push(...novos); desde = novos[novos.length - 1].ts; render(); } document.getElementById('digitando').textContent = ocupado ? 'Flex Sistemas está digitando…' : ''; }
   catch (e) { document.getElementById('digitando').textContent = 'Sem conexão com o sistema. Confira o link no config.js.'; }
 }
 async function enviar(dados) {
-  if (ocupado) return; ocupado = true; document.getElementById('digitando').textContent = 'GFlex está digitando…';
+  if (ocupado) return; ocupado = true; document.getElementById('digitando').textContent = 'Flex Sistemas está digitando…';
   try { const r = await api(Object.assign({ acao: 'sim_enviar', telefone: tel }, dados)); if (!r.ok) alertar(r.erro); await buscar(); }
   catch (e) { alertar('Falha ao enviar: ' + e.message); }
   ocupado = false; document.getElementById('digitando').textContent = '';

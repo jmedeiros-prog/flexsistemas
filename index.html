@@ -2,15 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Central · GFlex Help Desk</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<title>Central · Flex Sistemas</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
 <link rel="stylesheet" href="estilo.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><span class="logo">GFX</span><span><b>Central</b><small>GFlex Cabeamentos</small></span></div>
+    <div class="marca"><img class="logo-img" src="logo-branco.png" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="led" id="led"></div>
   </aside>
@@ -24,7 +25,13 @@ let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
-let MEL = null;
+let MEL = null, conv = pega('central_conv') || null, busca = '', rascMsg = {}, vistos = {}, somAnt = null;
+try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { vistos = {}; }
+const iniciais = n => esc((n || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
+const morN = x => x.chat.filter(m => m.de === 'mor').length;
+const naoLidas = x => vistos[x.id] === undefined ? -1 : Math.max(0, morN(x) - vistos[x.id]);
+function marcaVisto(x) { if (vistos[x.id] !== morN(x)) { vistos[x.id] = morN(x); const ids = new Set(P.fila.map(f => f.id)); Object.keys(vistos).forEach(k => { if (!ids.has(k)) delete vistos[k]; }); guarda('central_vistos', JSON.stringify(vistos)); } }
+function bip() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .35); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .35); } catch (e) { } }
 const hoje = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 const diaBR = d => d ? d.split('-').reverse().join('/') : '';
 function campoAgenda(f, pre) {
@@ -51,7 +58,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><span class="logo">GFX</span><span><b>Central de atendimento</b><small>GFlex Cabeamentos</small></span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" src="logo.png" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -68,10 +75,20 @@ async function carregar(primeira) {
     led.innerHTML = `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;
-    if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira) return; // não atrapalha quem está digitando
+    const somAgora = r.fila.reduce((a, x) => a + morN(x), 0) + r.fila.length;
+    if (somAnt !== null && somAgora > somAnt) bip();
+    somAnt = somAgora;
+    const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca');
+    if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
     if ((form || agOS || edOS) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
+    const li = app.querySelector('.wa-itens'), liTop = li ? li.scrollTop : 0;
+    const foco = chatAtivo ? { id: ativo.id, a: ativo.selectionStart, b: ativo.selectionEnd } : null;
     tela();
-    if (!timer) timer = setInterval(() => carregar(), 15000);
+    const ms2 = document.getElementById('waMsgs'); if (ms2 && !noFim) ms2.scrollTop = topo;
+    const li2 = app.querySelector('.wa-itens'); if (li2) li2.scrollTop = liTop;
+    if (foco) { const el = document.getElementById(foco.id); if (el) { el.focus(); try { el.setSelectionRange(foco.a, foco.b); } catch (e) { } } }
+    if (!timer) timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000);
   } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
 }
 function tela() {
@@ -85,30 +102,50 @@ function tela() {
   const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria' }[aba];
   if (aba === 'melhorias' && !MEL) carregaMel();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
-  <div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>` +
+  ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
     ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel }[aba])();
+  const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
+  const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
+  const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
+  document.title = (naoLid ? '(' + naoLid + ') ' : '') + 'Central · Flex Sistemas';
   carregaFotos();
 }
 function vFila() {
-  const f = P.fila;
-  let h = `<p class="hint">Conversas que o bot passou para uma pessoa. Converse à vontade e encerre quando resolver: o morador recebe a pesquisa de satisfação.</p>`;
-  if (!f.length) h += '<p class="empty">Ninguém na fila. Quando o bot passar uma conversa para o atendente, ela aparece aqui.</p>';
-  h += f.map(x => `<div class="card ticket ${x.fora ? 'fora' : ''} ${x.pessoas ? 'facial' : ''}"><div class="tk-top"><span class="av">${esc((x.nome || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase())}</span>
-    <span><b>${esc(x.nome || 'Morador sem nome')}</b><small>${esc(x.cond || 'condomínio não informado')}${x.apto ? ', ' + esc(x.apto) : ''}${x.os ? ' · ' + esc(x.os) : ''}</small></span>
-    <span class="st ${x.status === 'Aguardando foto' ? 'em' : x.fora ? 'ok' : 'enc'}">${x.status === 'Aguardando foto' ? 'aguardando nova foto' : x.fora ? 'chegou fora do horário' : 'aguardando'}</span></div>
-    <p style="margin:10px 0 0"><b>${esc(x.motivo)}</b> <small class="hint">desde ${esc(x.criada)}</small></p>
-    ${x.pessoas ? `<div class="pess">${x.pessoas.map((p, i) => p.apagado ? `<div class="pes"><div class="nofoto">apagada</div><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>Foto e dados apagados em ${esc(p.apagado)}</small></div></div>` :
+  const f = P.fila, q = busca.trim().toLowerCase();
+  if (conv && !f.find(x => x.id === conv)) conv = null;
+  if (!conv && f.length && window.innerWidth > 900) conv = f[0].id;
+  const lista = f.filter(x => !q || [x.nome, x.cond, x.apto, x.os, x.motivo, x.tel].join(' ').toLowerCase().includes(q));
+  const x = f.find(y => y.id === conv); if (x) marcaVisto(x);
+  const itens = lista.map(y => { const n = naoLidas(y); return `<button class="wa-it ${y.id === conv ? 'sel' : ''} ${y.pessoas ? 'facial' : ''} ${y.fora ? 'fora' : ''}" data-conv="${esc(y.id)}">
+    <span class="av">${iniciais(y.nome)}</span>
+    <span class="wa-meio"><b>${esc(y.nome || y.tel || 'Morador')}</b><small>${esc(y.cond || 'condomínio não informado')}${y.apto ? ', ' + esc(y.apto) : ''}</small><span class="prev">${esc(y.ultTexto || y.motivo)}</span></span>
+    <span class="wa-dir"><small>${esc(y.ultHora || '')}</small>${n === -1 ? '<span class="nv">nova</span>' : n ? `<span class="nv">${n}</span>` : ''}${y.status === 'Aguardando foto' ? '<span class="tag">foto</span>' : y.pessoas ? '<span class="tag">facial</span>' : y.fora ? '<span class="tag">fora do horário</span>' : ''}</span></button>`; }).join('');
+  const enc = P.encerrados.length ? `<details class="wa-enc"><summary>Encerrados recentemente (${P.encerrados.length})</summary>${P.encerrados.map(e => `<div><b>${esc(e.nome || 'Morador')}</b> <small>${esc(e.criada)} · ${esc(e.cond || '')}</small><br><small>${esc(e.motivo)} · ${e.nota ? 'avaliação: ' + esc(NOTA[e.nota]) : 'sem avaliação'}</small></div>`).join('')}</details>` : '';
+  let dir;
+  if (!x) dir = `<div class="wa-vazio"><b>${f.length ? 'Escolha uma conversa' : 'Ninguém na fila'}</b><p>${f.length ? 'As conversas que o bot passou para o atendente estão na lista ao lado. A mais recente fica em cima.' : 'Quando o bot passar uma conversa para o atendente, ela aparece aqui com som de aviso.'}</p></div>`;
+  else {
+    marcaVisto(x);
+    const bot = x.bot || [], hist = x.historico || [];
+    dir = `<header class="wa-topo"><button class="btn g mini wa-volta" data-conv="" aria-label="Voltar para a lista">←</button><span class="av">${iniciais(x.nome)}</span>
+      <span class="wa-quem"><b>${esc(x.nome || x.tel || 'Morador')}</b><small>${esc(x.cond || 'condomínio não informado')}${x.apto ? ', ' + esc(x.apto) : ''} · ${esc(x.tel || '')}</small></span>
+      <span class="wa-acts">${x.os ? `<span class="st ag">${esc(x.os)}</span>` : `<button class="btn g mini" data-abreos="${esc(x.id)}">Abrir O.S.</button>`}<button class="btn mini" data-fim="${esc(x.id)}">Encerrar atendimento</button></span></header>
+    <div class="wa-info"><span><b>${esc(x.motivo)}</b> · desde ${esc(x.criada)}</span>${hist.length ? `<span class="wa-hist">O.S. deste número: ${hist.map(h => `<span class="st ${cls(h.status)}" title="${esc(h.tipo)} · ${esc(h.status)}">${esc(h.n)} · ${esc(h.tipo)} · ${esc(h.data)}</span>`).join(' ')}</span>` : ''}</div>
+    ${x.os && !x.encaixado ? `<div class="wa-faixa"><b>Encaixe da ${esc(x.os)}</b><select id="d${esc(x.id)}" aria-label="Dia">${P.encaixeDias.map(d => `<option value="${d}">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</option>`).join('')}</select>
+      <input class="f" id="h${esc(x.id)}" value="17:00" size="5" aria-label="Horário"><select id="t${esc(x.id)}" aria-label="Técnico">${P.tecnicos.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn mini" data-encaixe="${esc(x.id)}">Confirmar encaixe</button></div>` : ''}
+    ${x.encaixado ? '<div class="wa-faixa ok">Visita agendada e enviada ao morador.</div>' : ''}
+    ${x.pessoas ? `<div class="wa-faixa col"><b>Cadastro facial</b><div class="pess">${x.pessoas.map((p, i) => p.apagado ? `<div class="pes"><div class="nofoto">apagada</div><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>Foto e dados apagados em ${esc(p.apagado)}</small></div></div>` :
       `<div class="pes"><img data-foto="${esc(p.foto)}" alt="Foto de ${esc(p.nome)}"><div><b>${esc(p.nome)}</b><small>${esc(p.tipo)}</small><small>CPF ${esc(p.cpf)}</small><small>${esc(p.email || 'sem e-mail')}</small><small>${esc(p.cel || 'sem celular')}</small>
       ${x.facialOk ? '' : `<button class="btn g mini" style="margin-top:6px" data-refoto="${esc(x.id)}" data-idx="${i}">Pedir outra foto</button>`}</div></div>`).join('')}</div>
-      ${x.facialOk ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:10px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row"><button class="btn" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}` : ''}
-    ${x.os && !x.encaixado ? `<div class="row"><select id="d${esc(x.id)}" aria-label="Dia">${P.encaixeDias.map(d => `<option value="${d}">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</option>`).join('')}</select>
-      <input class="f" id="h${esc(x.id)}" value="17:00" size="5" aria-label="Horário"><select id="t${esc(x.id)}" aria-label="Técnico">${P.tecnicos.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn" data-encaixe="${esc(x.id)}">Confirmar encaixe</button></div>` : ''}
-    ${x.encaixado ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:10px 0 0">Visita agendada e enviada ao morador.</p>' : ''}
-    ${x.os ? '' : `<div class="row"><button class="btn g" data-abreos="${esc(x.id)}">Abrir O.S. deste atendimento</button></div>`}
-    <div class="conv">${x.chat.map(m => `<div class="cm ${m.de}"><small>${m.de === 'mor' ? 'Morador' : 'Atendente'} · ${esc(m.t)}</small>${esc(m.texto)}</div>`).join('') || '<small class="hint">Nenhuma mensagem trocada ainda.</small>'}</div>
-    <div class="row"><input class="f" id="m${esc(x.id)}" placeholder="Escreva para o morador" style="flex:1"><button class="btn g" data-msg="${esc(x.id)}">Enviar</button><button class="btn" data-fim="${esc(x.id)}">Encerrar atendimento</button></div></div>`).join('');
-  if (P.encerrados.length) h += `<h3>Encerrados recentemente</h3><table class="stack"><thead><tr><th>Quando</th><th>Motivo</th><th>Morador</th><th>Avaliação</th></tr></thead><tbody>${P.encerrados.map(x => `<tr><td>${esc(x.criada)}</td><td>${esc(x.motivo)}</td><td>${esc(x.nome || 'Morador')} · ${esc(x.cond || '')}</td><td>${x.nota ? esc(NOTA[x.nota]) : '<span class="hint">sem resposta</span>'}</td></tr>`).join('')}</tbody></table>`;
-  return h;
+      ${x.facialOk ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:8px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row" style="margin-top:8px"><button class="btn mini" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}</div>` : ''}
+    <div class="wa-msgs" id="waMsgs">
+      ${bot.length ? `<div class="wa-sep">Conversa com o bot</div>` + bot.map(m => `<div class="cm ${m.de === 'mor' ? 'mor' : 'bot'}"><small>${m.de === 'mor' ? 'Morador' : 'Bot'} · ${esc(m.t)}</small>${esc(m.texto)}</div>`).join('') : ''}
+      <div class="wa-sep">Passou para o atendente · ${esc(x.criada)}</div>
+      ${x.chat.map(m => `<div class="cm ${m.de}${m.envio ? ' envio' : ''}"><small>${m.de === 'mor' ? 'Morador' : esc(m.quem || 'Atendente')} · ${esc(m.t)}${m.envio ? ' · enviando…' : ''}</small>${esc(m.texto)}</div>`).join('') || '<div class="wa-sep" style="background:none">Nenhuma mensagem trocada ainda. Escreva abaixo para começar.</div>'}
+    </div>
+    <div class="wa-comp"><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`;
+  }
+  return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista"><div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
+    <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
 }
 function vOS() {
   const l = P.os.filter(o => !filtro || o.status === filtro);
@@ -136,7 +173,7 @@ function vMel() {
     <div class="tk-top"><span><b>${esc(m.cond)}</b><small>${esc(m.local || 'local não informado')} · ${esc(m.criada)} · por ${esc(m.tec)}${m.os ? ' · ' + esc(m.os) : ''}</small></span><span class="st ${cls(m.status)}">${esc(m.status)}</span></div>
     <p style="margin:10px 0 0;white-space:pre-wrap">${esc(m.desc)}</p><p class="hint" style="margin:4px 0 0">Prioridade ${esc(m.prioridade)}</p>
     ${m.fotos.length ? `<div class="pess" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr))">${m.fotos.map(f => `<img data-foto="${esc(f)}" alt="Foto" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--suave)">`).join('')}</div>` : ''}
-    <div class="row"><select data-melst="${esc(m.id)}" aria-label="Status">${ST.map(x => `<option ${m.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><input class="f" data-melobs="${esc(m.id)}" placeholder="Observação (ex.: orçamento GFX-2026-031)" style="flex:1" value="${esc(m.obs || '')}"><button class="btn g mini" data-melsalva="${esc(m.id)}">Salvar</button></div></div>`).join('')
+    <div class="row"><select data-melst="${esc(m.id)}" aria-label="Status">${ST.map(x => `<option ${m.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><input class="f" data-melobs="${esc(m.id)}" placeholder="Observação (ex.: orçamento 2026-031)" style="flex:1" value="${esc(m.obs || '')}"><button class="btn g mini" data-melsalva="${esc(m.id)}">Salvar</button></div></div>`).join('')
       : '<p class="empty">Nenhuma sugestão ainda. Os técnicos registram pelo portal, em "Outras ações".</p>');
 }
 function vAgenda() {
@@ -167,7 +204,8 @@ async function acao(dados, ok, btn) {
 }
 document.getElementById('shell').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
+  if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); clearInterval(timer); timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000); tela(); return; }
+  if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
   if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true }; tela(); return; }
   if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos); form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', apto: x.apto, nome: x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
@@ -188,13 +226,26 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.del) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'os_excluir', n: t.dataset.del }, t, () => { if (edOS === t.dataset.del) edOS = null; if (agOS === t.dataset.del) agOS = null; aviso('O.S. excluída.'); }); return; }
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
   if (t.dataset.melsalva) { const id = t.dataset.melsalva; acaoOS({ acao: 'melhoria_status', id, status: app.querySelector(`[data-melst="${id}"]`).value, obs: app.querySelector(`[data-melobs="${id}"]`).value }, t, () => { MEL = null; aviso('Sugestão atualizada.'); }); return; }
-  if (t.dataset.msg) { const i = document.getElementById('m' + t.dataset.msg); if (!i.value.trim()) return; acao({ acao: 'fila_msg', id: t.dataset.msg, texto: i.value.trim() }, 'Mensagem enviada.', t); return; }
+  if (t.dataset.msg) { enviaMsg(t.dataset.msg); return; }
   if (t.dataset.fim) { if (t.textContent !== 'Confirmar encerramento') { t.textContent = 'Confirmar encerramento'; return; } acao({ acao: 'fila_encerrar', id: t.dataset.fim }, 'Atendimento encerrado.', t); return; }
   if (t.dataset.encaixe) { const id = t.dataset.encaixe; acao({ acao: 'fila_encaixe', id, dia: document.getElementById('d' + id).value, hora: document.getElementById('h' + id).value.trim(), tecnico: document.getElementById('t' + id).value }, 'Encaixe enviado ao morador.', t); return; }
   if (t.dataset.facok) { if (t.textContent !== 'Confirmar: cadastro feito') { t.textContent = 'Confirmar: cadastro feito'; return; } acao({ acao: 'fila_facial_ok', id: t.dataset.facok }, 'Morador avisado e dados apagados.', t); return; }
   if (t.dataset.refoto) { acao({ acao: 'fila_refoto', id: t.dataset.refoto, idx: t.dataset.idx }, 'Pedido de nova foto enviado.', t); return; }
 });
-app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id[0] === 'm' && e.target.tagName === 'INPUT') { const b = app.querySelector(`[data-msg="${e.target.id.slice(1)}"]`); if (b) b.click(); } });
+async function enviaMsg(id) {
+  const ta = document.getElementById('waTxt'), texto = (ta ? ta.value : rascMsg[id] || '').trim(); if (!texto) return;
+  const x = P.fila.find(f => f.id === id); if (!x) return;
+  const m = { de: 'atd', texto, t: new Date().toTimeString().slice(0, 5), quem: P.nome, envio: true };
+  x.chat.push(m); x.ultTexto = 'Você: ' + texto; x.ultHora = m.t; rascMsg[id] = ''; tela(); document.getElementById('waTxt').focus();
+  const r = await api(Object.assign({}, cred, { acao: 'fila_msg', id, texto })).catch(() => ({ ok: false, erro: 'Sem conexão: a mensagem não foi enviada.' }));
+  if (!r.ok) { x.chat.splice(x.chat.indexOf(m), 1); rascMsg[id] = texto; tela(); aviso(r.erro, true); return; }
+  delete m.envio; carregar();
+}
+app.addEventListener('keydown', e => { if (e.target.id === 'waTxt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (conv) enviaMsg(conv); } });
+app.addEventListener('input', e => {
+  if (e.target.id === 'waTxt') { rascMsg[conv] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; }
+  if (e.target.id === 'waBusca') { busca = e.target.value; const p = e.target.selectionStart; tela(); const b = document.getElementById('waBusca'); b.focus(); b.setSelectionRange(p, p); }
+});
 function campo(e) {
   const t = e.target, k = t.dataset.f || t.dataset.a || t.dataset.e; if (!k) return;
   const alvo = t.dataset.f ? form : t.dataset.a ? agF : edF, v = t.type === 'checkbox' ? t.checked : t.value;

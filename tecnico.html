@@ -2,17 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Portal do técnico · GFlex</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<title>Portal do técnico · Flex Sistemas</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
 <link rel="stylesheet" href="estilo.css">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
-.os .h{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--cobalto);border-right:2px solid var(--suave);padding-right:10px}
-.os .h small{display:block;font:500 13px Barlow,sans-serif;color:var(--mut);margin-top:4px}
+.os .h{font:700 30px/1 Figtree,sans-serif;color:var(--cobalto);border-right:2px solid var(--suave);padding-right:10px}
+.os .h small{display:block;font:500 13px Poppins,sans-serif;color:var(--mut);margin-top:4px}
 .os b{font-size:17px}.os .st{margin:6px 0}
-.passo{display:flex;gap:10px;align-items:baseline}.passo span{font:700 22px/1 "Barlow Condensed",sans-serif;color:#fff;background:var(--cobalto);border-radius:50%;width:32px;height:32px;display:inline-grid;place-items:center;flex:none}
-.passo b{font:700 22px "Barlow Condensed",sans-serif;color:var(--cobalto)}
+.passo{display:flex;gap:10px;align-items:baseline}.passo span{font:700 22px/1 Figtree,sans-serif;color:#fff;background:var(--cobalto);border-radius:50%;width:32px;height:32px;display:inline-grid;place-items:center;flex:none}
+.passo b{font:700 22px Figtree,sans-serif;color:var(--cobalto)}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.thumbs span{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--tinta);color:#fff;cursor:pointer}
 .sigbox{position:relative;border:2px dashed var(--linha);border-radius:10px;background:#fff;height:160px}.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -25,7 +26,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><span class="logo">GFX</span><span><b>Portal do técnico</b><small>GFlex Cabeamentos</small></span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" src="logo-branco.png" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
 <script src="config.js"></script>
@@ -101,7 +102,7 @@ setInterval(() => { if (lerFila().length) processaFila(); }, 30000);
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><span class="logo">GFX</span><span><b>Portal do técnico</b><small>GFlex Cabeamentos</small></span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" src="logo.png" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -210,7 +211,7 @@ function tela() {
     <p class="lb">Fotos (opcional)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="p_fotos" accept="image/*" multiple hidden></label>
     <div class="thumbs">${pend.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rmp="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div>
     <div class="row"><button class="btn" id="pendSalva">Registrar pendência</button><button class="btn g" id="modoFecha">Voltar</button></div>` : modo === 'melh' ? `
-    <p class="hint" style="margin:4px 0 0">Viu algo que merece orçamento? Sua sugestão vai direto para a GFlex.</p>
+    <p class="hint" style="margin:4px 0 0">Viu algo que merece orçamento? Sua sugestão vai direto para a Flex Sistemas.</p>
     <label class="lb" for="m_local">Local</label><input class="f" id="m_local" data-m="local" style="width:100%" placeholder="Ex.: garagem, hall da torre 2" value="${esc(melh.local)}">
     <label class="lb" for="m_desc">O que você sugere</label><textarea id="m_desc" data-m="descricao" rows="3" placeholder="Ex.: câmera da garagem com imagem ruim, trocar por Full Color">${esc(melh.descricao)}</textarea>
     <label class="lb" for="m_pri">Prioridade</label><select id="m_pri" data-m="prioridade">${['Baixa', 'Média', 'Alta'].map(x => `<option ${melh.prioridade === x ? 'selected' : ''}>${x}</option>`).join('')}</select>

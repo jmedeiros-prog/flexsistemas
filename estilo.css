@@ -1,41 +1,41 @@
-/* GFlex Help Desk
+/* Flex Sistemas · Help Desk (identidade: Brandbook Flex Sistemas V3)
    Ideia: placa de circuito. Trilhas finas em cobalto, LED de status, etiquetas de cabo.
    Cores: cobalto (marca), fibra (ação/ativo), cobre (atenção), sinal (ok), alarme (urgente).
-   Tipo: Barlow para texto, Barlow Condensed para títulos, horários e números. */
+   Tipo: Figtree para títulos e números, Poppins para texto. Cores da marca: #023059, #00AAC8, #006FFF, #F9F9F9, #252525. */
 :root{
-  --cobalto:#0b3a8c;--cobalto2:#072a66;--fibra:#12a5c4;--cobre:#c27a2c;--sinal:#1e9e6a;--alarme:#d33a3a;
-  --papel:#f2f5f9;--card:#ffffff;--tinta:#0f1c2e;--mut:#5a6b82;--linha:#dbe3ee;--suave:#e8eef6;
+  --cobalto:#023059;--cobalto2:#011e3a;--fibra:#00AAC8;--azul:#006FFF;--cobre:#c27a2c;--sinal:#1e9e6a;--alarme:#d33a3a;
+  --papel:#f3f5f8;--card:#ffffff;--tinta:#252525;--mut:#5a6b82;--linha:#dbe3ee;--suave:#e8eef6;
   --wa:#0a7c66;--wabg:#ece5dc;--me:#d9f7cb;--bot:#fff;
   --r1:6px;--r2:12px;
-  --sombra:0 1px 2px rgba(11,58,140,.08),0 4px 14px rgba(11,58,140,.06);
+  --sombra:0 1px 2px rgba(2,48,89,.08),0 4px 14px rgba(2,48,89,.06);
   color-scheme:light;
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.005em}
+body{margin:0;background:var(--papel);color:var(--tinta);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:Figtree,Poppins,sans-serif;letter-spacing:.005em}
 h2{margin:0 0 4px;font-size:28px;line-height:1.1;font-weight:700;color:var(--cobalto)}
 h3{margin:22px 0 8px;font-size:20px;font-weight:700;color:var(--cobalto)}
-a{color:var(--cobalto)}
+a{color:var(--azul)}
 .hint{color:var(--mut);font-size:15px;margin:0 0 14px;max-width:72ch}
 
 /* ---------- trilhas (fundo de circuito) ---------- */
 .trilhas{background-color:var(--cobalto);background-image:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%2312a5c4' stroke-opacity='.28' stroke-width='1.4'%3E%3Cpath d='M0 40h60l20 20h60M140 60v50l20 20h60M30 220v-60l30-30h40M100 130v-30M220 170h-50l-20-20v-40M0 190h20'/%3E%3Ccircle cx='60' cy='40' r='3.5'/%3E%3Ccircle cx='140' cy='60' r='3.5'/%3E%3Ccircle cx='100' cy='130' r='3.5'/%3E%3Ccircle cx='150' cy='150' r='3.5'/%3E%3Ccircle cx='20' cy='190' r='3.5'/%3E%3C/svg%3E"),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%2300AAC8' stroke-opacity='.28' stroke-width='1.4'%3E%3Cpath d='M0 40h60l20 20h60M140 60v50l20 20h60M30 220v-60l30-30h40M100 130v-30M220 170h-50l-20-20v-40M0 190h20'/%3E%3Ccircle cx='60' cy='40' r='3.5'/%3E%3Ccircle cx='140' cy='60' r='3.5'/%3E%3Ccircle cx='100' cy='130' r='3.5'/%3E%3Ccircle cx='150' cy='150' r='3.5'/%3E%3Ccircle cx='20' cy='190' r='3.5'/%3E%3C/svg%3E"),
   linear-gradient(160deg,var(--cobalto) 0%,var(--cobalto2) 100%);color:#fff}
 
 /* ---------- casca da central ---------- */
 .shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
 .rail{position:sticky;top:0;align-self:start;height:100vh;display:flex;flex-direction:column;padding:22px 16px;gap:22px}
 .marca{display:flex;gap:10px;align-items:center;padding:0 6px}
-.logo{display:inline-grid;place-items:center;background:#fff;color:var(--cobalto);font:800 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;padding:7px 9px;border-radius:var(--r1);box-shadow:0 0 0 2px rgba(18,165,196,.5)}
-.marca b{font:700 21px/1.05 "Barlow Condensed",sans-serif;display:block}.marca small{opacity:.75;font-size:13px}
+.logo{display:inline-grid;place-items:center;background:#fff;color:var(--cobalto);font:800 15px/1 Figtree,sans-serif;letter-spacing:.06em;padding:7px 9px;border-radius:var(--r1);box-shadow:0 0 0 2px rgba(18,165,196,.5)}
+.marca b{font:700 21px/1.05 Figtree,sans-serif;display:block}.marca small{opacity:.75;font-size:13px}
 .nav{display:flex;flex-direction:column;gap:4px}
-.nav button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#dce8ff;font:600 16px Barlow,sans-serif;padding:11px 12px;border-radius:var(--r1);cursor:pointer;text-align:left;min-height:46px}
+.nav button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#dce8ff;font:600 16px Poppins,sans-serif;padding:11px 12px;border-radius:var(--r1);cursor:pointer;text-align:left;min-height:46px}
 .nav button:hover{background:rgba(255,255,255,.07)}
 .nav button[aria-selected=true]{background:#fff;color:var(--cobalto);box-shadow:inset 3px 0 0 var(--fibra)}
-.nav .n{font:700 13px/1 Barlow,sans-serif;background:var(--cobre);color:#fff;border-radius:20px;padding:4px 8px}
+.nav .n{font:700 13px/1 Poppins,sans-serif;background:var(--fibra);color:#fff;border-radius:20px;padding:4px 8px}
 .nav button[aria-selected=true] .n{background:var(--cobalto);color:#fff}
 .led{margin-top:auto;background:rgba(0,0,0,.22);border-radius:var(--r2);padding:14px;font-size:14px;line-height:1.4}
 .led b{display:flex;align-items:center;gap:8px;font-size:15px}
@@ -50,7 +50,7 @@ main{max-width:1180px;margin:0 auto;padding:26px clamp(16px,3vw,36px) 48px}
 /* contadores da central */
 .placar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
 .placar div{background:var(--card);border-radius:var(--r2);padding:12px 16px;box-shadow:var(--sombra);border-top:3px solid var(--suave)}
-.placar b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--cobalto)}
+.placar b{display:block;font:700 34px/1 Figtree,sans-serif;color:var(--cobalto)}
 .placar span{color:var(--mut);font-size:14px}
 .placar .q{border-top-color:var(--cobre)}.placar .q b{color:var(--cobre)}
 .placar .c{border-top-color:var(--fibra)}
@@ -59,7 +59,7 @@ main{max-width:1180px;margin:0 auto;padding:26px clamp(16px,3vw,36px) 48px}
 .card{background:var(--card);border-radius:var(--r2);padding:18px;margin-bottom:14px;box-shadow:var(--sombra);border:1px solid transparent}
 .card.urg{border-color:var(--alarme)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-.btn{background:var(--cobalto);color:#fff;border:0;border-radius:var(--r1);padding:10px 16px;font:600 15px Barlow,sans-serif;cursor:pointer;min-height:44px;transition:background .15s}
+.btn{background:var(--cobalto);color:#fff;border:0;border-radius:var(--r1);padding:10px 16px;font:600 15px Poppins,sans-serif;cursor:pointer;min-height:44px;transition:background .15s}
 .btn:hover{background:var(--cobalto2)}
 .btn.g{background:#fff;color:var(--cobalto);box-shadow:inset 0 0 0 1.5px var(--cobalto)}
 .btn.g:hover{background:var(--suave)}
@@ -67,7 +67,7 @@ main{max-width:1180px;margin:0 auto;padding:26px clamp(16px,3vw,36px) 48px}
 .btn.perigo{background:#fff;color:var(--alarme);box-shadow:inset 0 0 0 1.5px var(--alarme)}
 .btn.mini{min-height:36px;padding:5px 11px;font-size:14px}
 .btn:disabled{opacity:.55;cursor:wait}
-input.f,select,textarea{font:16px Barlow,sans-serif;padding:9px 11px;border-radius:var(--r1);border:1.5px solid var(--linha);background:#fff;color:var(--tinta);min-height:44px}
+input.f,select,textarea{font:16px Poppins,sans-serif;padding:9px 11px;border-radius:var(--r1);border:1.5px solid var(--linha);background:#fff;color:var(--tinta);min-height:44px}
 input.f:focus,select:focus,textarea:focus{border-color:var(--fibra);outline:none;box-shadow:0 0 0 3px rgba(18,165,196,.18)}
 textarea{width:100%;line-height:1.45}
 .lb{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:14px 0 5px}
@@ -76,7 +76,7 @@ textarea{width:100%;line-height:1.45}
 .st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--suave);color:var(--tinta)}
 .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85}
 .st.ab{background:#e3edff;color:var(--cobalto)}.st.ag{background:#dcf3ea;color:#11704a}.st.enc{background:#f8ead9;color:#8a5115}.st.ok{background:#eceff3;color:#5a6b82}.st.em{background:#dff4f8;color:#0b6f85}.st.re{background:#fbe2e2;color:#a3232a}
-.chip{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--linha);border-radius:20px;padding:5px 12px;font:500 14px Barlow,sans-serif;min-height:36px;background:#fff;color:var(--tinta);cursor:pointer}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--linha);border-radius:20px;padding:5px 12px;font:500 14px Poppins,sans-serif;min-height:36px;background:#fff;color:var(--tinta);cursor:pointer}
 .chip:hover{border-color:var(--fibra)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .empty{color:var(--mut);padding:36px 16px;text-align:center;background:var(--card);border-radius:var(--r2);border:1.5px dashed var(--linha)}
@@ -89,7 +89,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;backgr
 th,td{text-align:left;padding:12px 12px;border-bottom:1px solid var(--suave);vertical-align:top}
 th{font-size:14px;color:var(--mut);font-weight:600;background:#f7f9fc}
 tbody tr:last-child td{border-bottom:0}
-td .osn{font:700 18px/1.1 "Barlow Condensed",sans-serif;color:var(--cobalto);white-space:nowrap}
+td .osn{font:700 18px/1.1 Figtree,sans-serif;color:var(--cobalto);white-space:nowrap}
 td small{color:var(--mut)}
 
 /* fila do atendente: ticket com etiqueta de cabo na borda */
@@ -97,7 +97,7 @@ td small{color:var(--mut)}
 .ticket::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:var(--r2) 0 0 var(--r2);background:var(--cobre)}
 .ticket.fora::before{background:#9aa7b8}.ticket.facial::before{background:var(--fibra)}.ticket.urgt::before{background:var(--alarme)}
 .tk-top{display:flex;gap:12px;align-items:center}
-.av{width:44px;height:44px;border-radius:50%;background:var(--suave);color:var(--cobalto);display:grid;place-items:center;font:700 18px "Barlow Condensed",sans-serif;flex:none}
+.av{width:44px;height:44px;border-radius:50%;background:var(--suave);color:var(--cobalto);display:grid;place-items:center;font:700 18px Figtree,sans-serif;flex:none}
 .tk-top b{font-size:17px}.tk-top small{display:block;color:var(--mut);font-size:14px}
 .tk-top .st{margin-left:auto}
 .conv{margin-top:14px;display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;background:var(--wabg);border-radius:var(--r2);padding:12px}
@@ -108,7 +108,7 @@ td small{color:var(--mut)}
 /* agenda */
 .grid{display:grid;grid-template-columns:64px repeat(var(--d),minmax(120px,1fr));gap:6px;font-size:14px}
 .grid>div{padding:4px}
-.grid .h{font:700 16px "Barlow Condensed",sans-serif;color:var(--cobalto);padding:6px 4px}
+.grid .h{font:700 16px Figtree,sans-serif;color:var(--cobalto);padding:6px 4px}
 .slot{border-radius:var(--r1);padding:6px 8px;margin:3px 0;background:#fff;border:1.5px dashed var(--linha);color:var(--mut)}
 .slot.b{background:#e3edff;border:0;border-left:4px solid var(--cobalto);color:var(--tinta);font-weight:600}
 .slot.x{background:#eceff3;border:0;color:#8b97a8}
@@ -141,3 +141,55 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 details.tl{margin-top:6px}details.tl summary{cursor:pointer;color:var(--cobalto,#0b3a8c);font-size:13px}details.tl div{font-size:13px;padding:3px 0;border-top:1px solid #eef1f6}details.tl small{color:#5b6b82;margin-right:4px}
+
+/* ===== Atendimento estilo WhatsApp Web ===== */
+.wa{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:calc(100vh - 150px);min-height:520px;background:var(--card);border-radius:var(--r2);box-shadow:var(--sombra);overflow:hidden}
+.wa-lista{display:flex;flex-direction:column;border-right:1px solid var(--linha);min-height:0}
+.wa-busca{padding:10px;border-bottom:1px solid var(--linha);background:var(--papel)}.wa-busca input{width:100%}
+.wa-itens{flex:1;overflow-y:auto;min-height:0}
+.wa-it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--suave);padding:11px 12px;cursor:pointer;font:inherit;color:inherit;position:relative}
+.wa-it:hover{background:var(--papel)}.wa-it.sel{background:var(--suave)}
+.wa-it.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cobalto)}
+.wa-it.facial .av{background:#d8f1f7;color:#0b6f86}.wa-it.fora .av{background:#eceff3;color:var(--mut)}
+.wa-meio{flex:1;min-width:0;display:flex;flex-direction:column}
+.wa-meio b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-meio small,.wa-meio .prev{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-meio .prev{color:var(--tinta);opacity:.75}
+.wa-dir{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.wa-dir small{font-size:12px;color:var(--mut)}
+.nv{background:var(--sinal);color:#fff;border-radius:999px;min-width:22px;height:22px;padding:0 7px;display:grid;place-items:center;font:700 13px Poppins,sans-serif}
+.tag{font-size:11px;color:var(--mut);border:1px solid var(--linha);border-radius:999px;padding:0 7px}
+.wa-enc{border-top:1px solid var(--linha);padding:8px 12px;max-height:40%;overflow-y:auto;font-size:14px}
+.wa-enc summary{cursor:pointer;color:var(--cobalto);font-weight:600}.wa-enc div{padding:6px 0;border-top:1px solid var(--suave)}.wa-enc small{color:var(--mut)}
+.wa-conv{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--wabg)}
+.wa-topo{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--linha)}
+.wa-quem{flex:1;min-width:0}.wa-quem b{display:block;font-size:17px}.wa-quem small{color:var(--mut);font-size:13px}
+.wa-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.wa-volta{display:none}
+.wa-info{background:var(--card);border-bottom:1px solid var(--linha);padding:7px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+.wa-hist{color:var(--mut)}.wa-hist .st{font-size:12px;padding:1px 8px}
+.wa-faixa{background:#fff8ee;border-bottom:1px solid var(--linha);padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.wa-faixa.ok{background:#eaf8f1;color:var(--sinal);font-weight:600}.wa-faixa.col{display:block;background:#effafd;max-height:38%;overflow-y:auto}
+.wa-msgs{flex:1;overflow-y:auto;min-height:0;padding:14px 6%;display:flex;flex-direction:column;gap:6px}
+.wa-msgs .cm{max-width:70%}.cm.mor{align-self:flex-start}.cm.bot{align-self:flex-end;background:#f4f6f9;color:#3d4b5e;font-size:14px}
+.cm.envio{opacity:.6}
+.wa-sep{align-self:center;background:rgba(255,255,255,.85);color:var(--mut);font-size:12.5px;padding:3px 12px;border-radius:8px;margin:8px 0}
+.wa-comp{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;background:var(--papel);border-top:1px solid var(--linha)}
+.wa-comp textarea{flex:1;resize:none;min-height:44px;max-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+.wa-vazio{margin:auto;text-align:center;max-width:340px;color:var(--mut)}.wa-vazio b{color:var(--tinta);font-size:18px}
+@media(max-width:900px){
+  .wa{grid-template-columns:minmax(0,1fr);height:calc(100vh - 190px)}
+  .wa.aberta .wa-lista{display:none}.wa:not(.aberta) .wa-conv{display:none}
+  .wa-volta{display:inline-flex}.wa-msgs{padding:12px}.wa-msgs .cm{max-width:88%}
+  .wa.aberta{position:fixed;inset:0;z-index:50;height:auto;min-height:0;border-radius:0}
+  .wa-topo{flex-wrap:wrap}.wa-acts{width:100%;justify-content:flex-start}
+}
+
+/* ===== marca Flex Sistemas ===== */
+.logo-img{height:40px;width:auto;display:block}
+.marca .secao{font:600 13px/1.3 Figtree,sans-serif;letter-spacing:.02em;opacity:.85;display:block}
+.marca .secao small{display:block;font-weight:400;opacity:.8}
+.rail .marca{flex-direction:column;align-items:flex-start;gap:8px}.rail .logo-img{height:56px}
+.topo .marca{gap:12px}.topo .logo-img{height:34px}.topo .marca .secao{border-left:1px solid rgba(255,255,255,.35);padding-left:12px}
+.porta .marca{flex-direction:column;align-items:flex-start;gap:6px}.porta .logo-img{height:58px}.porta .marca .secao{color:var(--mut);opacity:1;font-size:15px}
+h1,h2,h3{font-weight:700}
+@media(max-width:900px){.rail .marca{flex-direction:row;align-items:center}.rail .logo-img{height:34px}}
