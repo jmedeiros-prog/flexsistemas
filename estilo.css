@@ -140,3 +140,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+details.tl{margin-top:6px}details.tl summary{cursor:pointer;color:var(--cobalto,#0b3a8c);font-size:13px}details.tl div{font-size:13px;padding:3px 0;border-top:1px solid #eef1f6}details.tl small{color:#5b6b82;margin-right:4px}

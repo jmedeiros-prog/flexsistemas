@@ -17,6 +17,7 @@ main{max-width:640px;padding-top:18px}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--tinta);color:#fff;cursor:pointer}
 .sigbox{position:relative;border:2px dashed var(--linha);border-radius:10px;background:#fff;height:160px}.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sigbox span{position:absolute;left:12px;bottom:8px;font-size:12px;color:#8a97a8;pointer-events:none}
+.vidbox video{width:100%;max-height:320px;border-radius:10px;background:#000;display:block;margin-top:4px}
 h3.dia{margin:20px 0 8px;font-size:20px}
 .hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary::after{content:" ▾";color:var(--mut)}
 .hi{padding:10px 0;border-top:1px solid var(--suave);font-size:15px}.hi:first-of-type{margin-top:10px}.hi small{color:var(--mut)}
@@ -35,7 +36,36 @@ let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], 
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
 const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're', 'Aguardando morador': 'enc' }[s] || 'ab');
-let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '' }, pend = { falta: '', fotos: [] }, melh = { local: '', descricao: '', prioridade: 'Média', fotos: [] };
+let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '', video: '' }, pend = { falta: '', fotos: [] }, melh = { local: '', descricao: '', prioridade: 'Média', fotos: [] };
+let gravando = false; const VID_MAX = 30;
+function htmlVideo(obj, id, rotulo, dica) {
+  return `<p class="lb">${rotulo}</p>${dica ? `<p class="hint" style="margin:0 0 6px">${dica}</p>` : ''}<div id="${id}" class="vidbox">${obj.video ? `<video src="${obj.video}" controls playsinline></video><div class="row"><button class="btn g mini" data-vrm="1">Apagar e gravar de novo</button></div>`
+    : `<div class="row"><button class="btn g" data-vrec="1">● Gravar vídeo (até ${VID_MAX} s)</button><label class="btn g mini" style="display:inline-flex;align-items:center">Enviar da galeria<input type="file" accept="video/*" data-vfile="1" hidden></label></div>`}</div>`;
+}
+function ligaVideo(obj, id, depois) {
+  const box = document.getElementById(id); if (!box) return;
+  const ler = bl => { const fr = new FileReader(); fr.onload = () => { obj.video = fr.result; depois(); }; fr.readAsDataURL(bl); };
+  const rm = box.querySelector('[data-vrm]'); if (rm) rm.onclick = () => { obj.video = ''; depois(); };
+  const fi = box.querySelector('[data-vfile]');
+  if (fi) fi.onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > 20e6) { aviso('Vídeo muito grande (máx. 20 MB). Use o botão "Gravar vídeo", que já grava em tamanho leve.', true); return; } ler(f); };
+  const bt = box.querySelector('[data-vrec]');
+  if (bt) bt.onclick = async () => {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { fi.click(); return; }
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: true }); }
+    catch (e) { aviso('Não consegui abrir a câmera. Libere o acesso à câmera ou use "Enviar da galeria".', true); return; }
+    const tipo = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(st, tipo ? { mimeType: tipo, videoBitsPerSecond: 600000, audioBitsPerSecond: 48000 } : undefined), partes = [];
+    rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+    gravando = true;
+    box.innerHTML = `<video class="aovivo" autoplay muted playsinline></video><div class="row"><button class="btn perigo" data-vstop="1">■ Parar gravação · <span>0</span>/${VID_MAX} s</button></div>`;
+    box.querySelector('video').srcObject = st;
+    let seg = 0; const cont = box.querySelector('span'), t = setInterval(() => { seg++; cont.textContent = seg; if (seg >= VID_MAX) parar(); }, 1000);
+    function parar() { clearInterval(t); if (rec.state !== 'inactive') rec.stop(); }
+    rec.onstop = () => { st.getTracks().forEach(k => k.stop()); gravando = false; ler(new Blob(partes, { type: (rec.mimeType || 'video/webm').split(';')[0] })); };
+    box.querySelector('[data-vstop]').onclick = parar;
+    rec.start(1000);
+  };
+}
 const RASC = 'tec_rasc', FILA = 'tec_fila', CACHE = 'tec_cache';
 try { rasc = JSON.parse(localStorage.getItem(RASC) || '{}') || {}; } catch (e) { rasc = {}; }
 function salvaRasc() { try { localStorage.setItem(RASC, JSON.stringify(rasc)); } catch (e) { aviso('A memória do navegador encheu: envie o que está pendente antes de tirar mais fotos.', true); } }
@@ -142,7 +172,7 @@ function tela() {
   clearInterval(espera); espera = null;
   if (o.status === 'Aguardando morador') {
     const passou = Math.floor((Date.now() - o.avisoTs) / 60000), falta = Math.max(0, o.tolerancia - passou);
-    espera = setInterval(() => { if (sel === o.n) carregar(); }, 15000);
+    espera = setInterval(() => { if (sel === o.n && !gravando) carregar(); }, 15000);
     h += `<div class="card"><div class="passo"><span>1</span><b>Aguardando o morador</b></div>
     <p style="margin:8px 0 0">O morador recebeu a mensagem às <b>${esc(o.chegada)}</b> e ainda não confirmou. Esta tela atualiza sozinha.</p>
     <p class="hint" style="margin:6px 0 0">${falta ? `Tolerância: faltam ${falta} min para poder registrar "não respondeu".` : 'Tolerância encerrada: você já pode registrar que o morador não respondeu.'}</p>
@@ -151,8 +181,9 @@ function tela() {
     <label class="lb" for="l_quem">Quem recebeu</label><input class="f" id="l_quem" data-l="quem" style="width:100%" placeholder="Ex.: Dona Maria, mãe do morador" value="${esc(lib.quem)}">
     <label class="lb" for="l_mot">Motivo</label><input class="f" id="l_mot" data-l="motivo" style="width:100%" placeholder="Ex.: morador sem celular no momento" value="${esc(lib.motivo)}">
     <div class="row"><button class="btn" id="liberar">Liberar e iniciar</button></div></div>
-    <div class="card"><b>Morador não respondeu</b><p class="hint" style="margin:4px 0 0">Registre com uma foto (porta, portaria ou interfone) e uma observação. O morador recebe a opção de reagendar.</p>
-    <p class="lb">Foto de registro</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">${aus.foto ? 'Trocar foto' : '+ Tirar foto'}<input type="file" id="a_foto" accept="image/*" capture="environment" hidden></label>${aus.foto ? `<div class="thumbs"><span><img src="${aus.foto}" alt="Foto de registro"></span></div>` : ''}
+    <div class="card"><b>Morador não respondeu</b><p class="hint" style="margin:4px 0 0">Grave um vídeo curto mostrando que você está no local (porta, número do apartamento, interfone tocando). O morador recebe o vídeo e o registro em PDF pelo WhatsApp, com a opção de reagendar.</p>
+    ${htmlVideo(aus, 'vid_aus', 'Vídeo da visita (obrigatório)', 'Pode gravar enquanto espera a tolerância.')}
+    <p class="lb">Foto (opcional)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">${aus.foto ? 'Trocar foto' : '+ Tirar foto'}<input type="file" id="a_foto" accept="image/*" capture="environment" hidden></label>${aus.foto ? `<div class="thumbs"><span><img src="${aus.foto}" alt="Foto de registro"></span></div>` : ''}
     <label class="lb" for="a_obs">Observação</label><input class="f" id="a_obs" data-x="obs" style="width:100%" placeholder="Ex.: interfonei 3 vezes, porteiro confirmou que não há ninguém" value="${esc(aus.obs)}">
     <div class="row"><button class="btn perigo" id="ausente" ${falta ? 'disabled' : ''}>Registrar: morador não respondeu</button></div></div>`;
   } else if (o.status !== 'Em atendimento') {
@@ -165,7 +196,8 @@ function tela() {
     <label class="lb" for="mat">Materiais usados (opcional: toque para adicionar ou escreva)</label><div class="chips">${MATS.map(m => `<button class="chip" data-mat="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>
     <input class="f" id="mat" style="width:100%;margin-top:6px" value="${esc(r.materiais)}" placeholder="Ex.: 2 conectores F">
     <p class="lb">Fotos (antes e depois)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="fotos" accept="image/*" multiple hidden></label> <small class="hint">${r.fotos.length ? r.fotos.length + ' de 8' : 'até 8 fotos'}</small>
-    <div class="thumbs">${r.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rm="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div></div>
+    <div class="thumbs">${r.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rm="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div>
+    ${htmlVideo(r, 'vid_serv', 'Vídeo do serviço (opcional)', 'Ex.: TV com sinal, interfone tocando, portão abrindo. Vai no PDF da O.S.')}</div>
     <div class="card"><div class="passo"><span>3</span><b>Fechar a O.S.</b></div><p class="hint" style="margin:4px 0 8px">Morador presente: ele assina com o dedo. Ausente: ele confirma pelo WhatsApp.</p>
     <div class="sigbox"><canvas id="sig"></canvas><span>Assinatura do morador</span></div>
     <div class="row"><button class="btn g" id="limpa">Limpar assinatura</button></div>
@@ -260,11 +292,16 @@ function ligaTela(o, r) {
     e.target.disabled = true; const x = await api(Object.assign({ acao: 'tec_liberar', os: o.n, quem: lib.quem, motivo: lib.motivo }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
     e.target.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } lib = { quem: '', motivo: '' }; aviso('O.S. liberada.'); carregar();
   };
-  if (q('ausente')) q('ausente').onclick = async e => {
-    if (!aus.foto) { aviso('Tire a foto de registro antes.', true); return; }
+  ligaVideo(aus, 'vid_aus', tela);
+  if (q('ausente')) q('ausente').onclick = e => {
+    if (!aus.video) { aviso('Grave o vídeo da visita antes de registrar.', true); return; }
     if (!aus.obs.trim()) { aviso('Escreva a observação.', true); return; }
-    e.target.disabled = true; const x = await api(Object.assign({ acao: 'tec_ausente', os: o.n, foto: aus.foto, obs: aus.obs }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
-    e.target.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aus = { obs: '', foto: '' }; sel = null; aviso('Visita improdutiva registrada. O morador recebeu a opção de reagendar.'); carregar();
+    e.target.disabled = true; aviso('Enviando o vídeo… pode levar alguns segundos.');
+    enviaOuGuarda({ acao: 'tec_ausente', os: o.n, foto: aus.foto, video: aus.video, obs: aus.obs }, 'visita improdutiva da ' + o.n, off => {
+      e.target.disabled = false; aus = { obs: '', foto: '', video: '' }; sel = null;
+      if (!off) aviso('Visita improdutiva registrada. O morador recebeu o vídeo, o PDF e a opção de reagendar.'); off ? tela() : carregar();
+    });
+    setTimeout(() => { e.target.disabled = false; }, 20000);
   };
   const serv = document.getElementById('serv'); if (!serv) return;
   serv.oninput = () => { r.servico = serv.value; salvaRasc(); };
@@ -275,6 +312,7 @@ function ligaTela(o, r) {
   });
   document.getElementById('fotos').onchange = async e => { for (const f of [...e.target.files].slice(0, 8 - r.fotos.length)) { const u = await reduzImagem(f, 1024, .6); if (u) r.fotos.push(u); } salvaRasc(); tela(); };
   app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { r.fotos.splice(+b.dataset.rm, 1); salvaRasc(); tela(); });
+  ligaVideo(r, 'vid_serv', () => { salvaRasc(); tela(); });
   // assinatura
   const c = document.getElementById('sig'), box = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   c.width = box.width * dpr; c.height = box.height * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineWidth = 2.4; x.lineCap = 'round'; x.strokeStyle = '#0f1a2b';
@@ -288,7 +326,7 @@ function ligaTela(o, r) {
     if (!r.servico.trim()) { aviso('Descreva o que foi feito antes de fechar.', true); return; }
     if (modo === 'sig' && !r.sig) { aviso('Falta a assinatura do morador.', true); return; }
     btn.disabled = true; aviso('Enviando… (fotos podem levar alguns segundos)');
-    enviaOuGuarda({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, modo, assinatura: modo === 'sig' ? r.sig : '' }, 'fechamento da ' + o.n, off => {
+    enviaOuGuarda({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, video: r.video || '', modo, assinatura: modo === 'sig' ? r.sig : '' }, 'fechamento da ' + o.n, off => {
       btn.disabled = false; delete rasc[o.n]; salvaRasc(); sel = null;
       if (!off) aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.');
       off ? tela() : carregar();
