@@ -5,14 +5,138 @@
 <title>Portal do condomínio · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129g">
+<link rel="stylesheet" href="estilo.css?v=20261129h">
+<style>
+main{max-width:1100px;padding-top:18px}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.abas button{border:1.5px solid var(--linha);background:#fff;border-radius:999px;padding:8px 16px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer;min-height:40px}
+.abas button[aria-selected=true]{background:var(--cobalto);border-color:var(--cobalto);color:#fff}
+.chamado .tk-top small{display:block;color:var(--mut);font-size:13px}
+.chamado details{margin-top:8px}.chamado details summary{cursor:pointer;color:var(--azul);font-size:14px}.chamado details div{font-size:13.5px;padding:3px 0;border-top:1px solid var(--suave)}.chamado details small{color:var(--mut);margin-right:6px}
+.card.chamado.urg{border-left:5px solid var(--alarme)}
+.eq2{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px}.eq2 .qrbox{width:110px}
+.eq2 details{border-top:1px solid var(--suave);padding:8px 0}.eq2 details summary{cursor:pointer;font-weight:600}.eq2 ol{margin:8px 0;padding-left:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.tiles div{background:#fff;border-radius:var(--r2);padding:16px;box-shadow:var(--sombra);border-top:3px solid var(--fibra)}
+.tiles b{display:block;font:700 34px/1.1 Figtree,Poppins,sans-serif;color:var(--cobalto)}.tiles span{color:var(--mut);font-size:14px}
+.mel img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--suave);margin:8px 8px 0 0}
+.urgbox{display:flex;gap:10px;align-items:flex-start;background:#fff5f5;border:1.5px solid #f3c4c4;border-radius:10px;padding:10px 12px;margin-top:12px}
+.urgbox input{width:20px;height:20px;margin-top:3px}
+</style>
 </head>
 <body>
-<div class="porta trilhas"><div class="card">
-  <div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
-  <h2 style="margin:10px 0 6px">Em construção</h2>
-  <p class="hint">Em breve, síndicos e administradoras vão acompanhar aqui os chamados do condomínio, os relatórios de atendimento e as melhorias sugeridas pela nossa equipe.</p>
-  <p class="hint" style="margin:0">Precisa de atendimento agora? Fale com a nossa central pelo WhatsApp.</p>
-</div></div>
+<header class="topo trilhas" hidden><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div><small id="quem"></small></header>
+<div id="bar"></div>
+<main id="app"></main>
+<script src="qrcode.js?v=20261129h"></script>
+<script src="config.js?v=20261129h"></script>
+<script>
+{
+let cred = { login: pega('cond_login'), senha: pega('cond_senha') }, D = null, aba = 'chamados', filtro = 'abertos', novo = { urgente: false }, fotos = {};
+const app = document.getElementById('app');
+const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4500); };
+const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Em atendimento': 'em', 'Aguardando morador': 'enc', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Emergência': 're', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok' }[s] || 'ab');
+const FECHADOS = ['Concluída', 'Cancelada', 'Visita improdutiva'];
+
+function login(msg) {
+  document.querySelector('header').hidden = true;
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
+  <p class="hint">Para síndicos, zeladores e administradoras acompanharem os chamados, abrirem novos e verem os manuais dos equipamentos.</p>
+  <form id="fl"><label class="lb" for="ll">Usuário</label><input class="f" id="ll" autocomplete="username" value="${esc(cred.login)}" style="width:100%">
+  <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password" style="width:100%">
+  <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Não tem acesso? Peça para a Flex Sistemas pelo WhatsApp.</p>'}</form></div></div>`;
+  document.getElementById(cred.login ? 'ls' : 'll').focus();
+  document.getElementById('fl').onsubmit = e => { e.preventDefault(); cred = { login: document.getElementById('ll').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
+}
+async function carregar(primeira) {
+  try {
+    const r = await api(Object.assign({ acao: 'cond_dados' }, cred));
+    if (!r.ok) { login(r.erro); return; }
+    if (primeira) { guarda('cond_login', cred.login); guarda('cond_senha', cred.senha); }
+    D = r; document.querySelector('header').hidden = false;
+    document.getElementById('quem').innerHTML = `${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">sair</a>`;
+    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('cond_senha'); cred.senha = ''; D = null; login(); };
+    tela();
+  } catch (e) { aviso('Sem conexão com o sistema. Tente de novo.', true); }
+}
+function tela() {
+  const sind = D.perfil === 'Síndico', abas = [['chamados', 'Chamados'], ['abrir', 'Abrir chamado'], ['manuais', 'Equipamentos e manuais']].concat(sind ? [['melhorias', 'Melhorias'], ['resumo', 'Resumo do mês']] : []);
+  if (!abas.find(a => a[0] === aba)) aba = 'chamados';
+  const cab = `<h2 style="margin:0 0 4px">${esc(D.conds.join(', '))}</h2><p class="hint">Acompanhe os chamados das áreas comuns, abra novos e veja como resolver os problemas mais comuns.</p>
+  <nav class="abas" role="tablist">${abas.map(([k, l]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}</button>`).join('')}</nav>`;
+  app.innerHTML = cab + ({ chamados: vChamados, abrir: vAbrir, manuais: vManuais, melhorias: vMelhorias, resumo: vResumo }[aba])();
+  carregaFotos();
+}
+function vChamados() {
+  const l = D.os.filter(o => filtro === 'todos' || FECHADOS.indexOf(o.status) < 0);
+  return `<div class="filtros"><select id="filtro"><option value="abertos" ${filtro === 'abertos' ? 'selected' : ''}>Em andamento</option><option value="todos" ${filtro === 'todos' ? 'selected' : ''}>Todos</option></select><span class="hint" style="margin:0">${l.length} chamado${l.length === 1 ? '' : 's'}</span><button class="btn g mini" id="atual">Atualizar</button></div>` +
+    (l.length ? l.map(o => `<div class="card chamado ${o.prioridade === 'Emergência' ? 'urg' : ''}"><div class="tk-top"><span><b>${esc(o.n)} · ${esc(o.local)}</b><small>${esc(o.tipo)} · aberto ${esc(o.criada)}${D.conds.length > 1 ? ' · ' + esc(o.cond) : ''}${o.quem ? ' · por ' + esc(o.quem) : ''}</small></span><span class="st ${cls(o.status)}" style="margin-left:auto">${o.status === 'Emergência' ? '🚨 aguardando técnico' : esc(o.status)}</span></div>
+      <p style="margin:10px 0 0">${esc(o.desc)}</p>${o.tec ? `<p class="hint" style="margin:6px 0 0">Técnico: ${esc(o.tec)}${o.visita && FECHADOS.indexOf(o.status) < 0 ? ' · visita ' + esc(o.visita) : ''}</p>` : ''}${o.servico && FECHADOS.indexOf(o.status) >= 0 ? `<p style="margin:6px 0 0"><b>Feito:</b> ${esc(o.servico)}</p>` : ''}
+      ${o.pdf ? `<div class="row"><a class="btn g mini" href="${esc(o.pdf)}" target="_blank" rel="noopener">Ver ordem de serviço (PDF)</a></div>` : ''}
+      ${o.eventos ? `<details><summary>Linha do tempo</summary>${o.eventos.split('\n').map(x => { const [d, ...t] = x.split(' | '); return `<div><small>${esc(d)}</small>${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</div>`).join('')
+      : `<p class="empty">${filtro === 'abertos' ? 'Nenhum chamado em andamento. 👍' : 'Nenhum chamado ainda.'}</p>`);
+}
+function vAbrir() {
+  const eqs = D.equipamentos.filter(e => !novo.cond || e.cond === novo.cond);
+  return `<div class="card" style="max-width:720px"><h3 style="margin-top:0">Abrir chamado</h3><p class="hint">Para problemas nas áreas comuns. Antes, vale conferir o manual do equipamento na aba Equipamentos e manuais.</p>
+  ${D.conds.length > 1 ? `<label class="lb">Condomínio</label><select data-n="cond" style="width:100%">${D.conds.map(c => `<option ${novo.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
+  <label class="lb">Equipamento</label><select data-n="equip" style="width:100%"><option value="">Outro local (escrever abaixo)</option>${eqs.map(e => `<option value="${esc(e.codigo)}" ${novo.equip === e.codigo ? 'selected' : ''}>${esc(e.nome)}${e.local ? ' · ' + esc(e.local) : ''}</option>`).join('')}</select>
+  ${novo.equip ? '' : `<label class="lb">Local</label><input class="f" data-n="local" style="width:100%" placeholder="Ex.: Salão de festas, Hall da torre 2" value="${esc(novo.local || '')}">`}
+  <label class="lb">O que está acontecendo?</label><textarea data-n="problema" rows="3" placeholder="Ex.: o portão da garagem parou aberto">${esc(novo.problema || '')}</textarea>
+  <label class="urgbox"><input type="checkbox" data-n="urgente" ${novo.urgente ? 'checked' : ''}><span><b>É urgente</b><br><small class="hint">Ex.: portão travado aberto, condomínio sem interfone, câmeras todas fora. Todos os técnicos são avisados na hora.</small></span></label>
+  <div class="row"><button class="btn" id="enviar">${novo.urgente ? '🚨 Abrir emergência' : 'Abrir chamado'}</button></div></div>`;
+}
+function vManuais() {
+  if (!D.equipamentos.length) return '<p class="empty">Ainda não há equipamentos cadastrados para este condomínio.</p>';
+  return `<div class="filtros"><button class="btn g mini" id="printAll">🖨 Imprimir todas as etiquetas QR</button></div>` + D.equipamentos.map(e => `<div class="card eq2"><div><div class="qrbox">${qrSvg(e.link, 3)}</div><button class="btn g mini" data-print="${esc(e.codigo)}" style="margin-top:8px">Imprimir</button></div>
+    <div><b style="font-size:18px">${esc(e.nome)}</b><br><small class="hint">${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}${D.conds.length > 1 ? ' · ' + esc(e.cond) : ''} · código ${esc(e.codigo)}</small>
+    ${e.manuais.length ? e.manuais.map(m => `<details><summary>${esc(m.titulo)}</summary><ol>${m.passos.split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${m.video ? `<a href="${esc(m.video)}" target="_blank" rel="noopener">🎥 Ver vídeo</a>` : ''}</details>`).join('') : '<p class="hint" style="margin:10px 0 0">Ainda sem manuais para este equipamento.</p>'}
+    <div class="row"><button class="btn g mini" data-abrireq="${esc(e.codigo)}">Abrir chamado deste equipamento</button></div></div></div>`).join('');
+}
+function vMelhorias() {
+  return `<p class="hint">Sugestões que os nossos técnicos registraram em campo. Peça um orçamento das que interessarem.</p>` + (D.melhorias.length ? D.melhorias.map(m => `<div class="card mel"><div class="tk-top"><span><b>${esc(m.local || 'Área comum')}</b><small class="hint">${esc(m.criada)} · prioridade ${esc(m.prioridade)}</small></span><span class="st ${cls(m.status)}" style="margin-left:auto">${esc(m.status)}</span></div>
+    <p style="margin:8px 0 0">${esc(m.desc)}</p>${m.fotos.map(f => `<img data-foto="${esc(f)}" alt="Foto">`).join('')}
+    ${m.status === 'Sugerida' ? `<div class="row"><button class="btn mini" data-orc="${esc(m.id)}">Pedir orçamento</button></div>` : m.obs ? `<p class="hint" style="margin:8px 0 0">${esc(m.obs)}</p>` : ''}</div>`).join('') : '<p class="empty">Nenhuma sugestão por enquanto.</p>');
+}
+function vResumo() {
+  const m = D.mes, mesTxt = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return `<p class="hint">Números de ${esc(mesTxt)}. Chamados das unidades entram só na contagem, sem dados dos moradores.</p><div class="tiles">
+  <div><b>${m.total}</b><span>chamados no mês</span></div><div><b>${m.comuns}</b><span>em áreas comuns</span></div><div><b>${m.unidades}</b><span>em unidades</span></div>
+  <div><b>${m.concluidos}</b><span>concluídos</span></div><div><b>${m.emergencias}</b><span>emergências</span></div><div><b>${m.abertos}</b><span>em andamento agora</span></div>
+  <div><b>${m.horas ? String(m.horas).replace('.', ',') + ' h' : '—'}</b><span>tempo médio até concluir</span></div></div>`;
+}
+async function carregaFotos() {
+  for (const img of app.querySelectorAll('img[data-foto]')) {
+    const id = img.dataset.foto; if (!fotos[id]) { const r = await api(Object.assign({ acao: 'cond_foto', id }, cred)).catch(() => null); if (r && r.ok) fotos[id] = r.data; }
+    if (fotos[id]) img.src = fotos[id];
+  }
+}
+app.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.aba) { aba = t.dataset.aba; tela(); return; }
+  if (t.id === 'atual') { carregar(); return; }
+  if (t.id === 'printAll') { imprimirEtiquetas(D.equipamentos); return; }
+  if (t.dataset.print) { imprimirEtiquetas(D.equipamentos.filter(x => x.codigo === t.dataset.print)); return; }
+  if (t.dataset.abrireq) { const q = D.equipamentos.find(x => x.codigo === t.dataset.abrireq); novo = { urgente: false, cond: q.cond, equip: q.codigo }; aba = 'abrir'; tela(); window.scrollTo(0, 0); return; }
+  if (t.dataset.orc) { if (t.textContent !== 'Confirmar pedido de orçamento') { t.textContent = 'Confirmar pedido de orçamento'; return; } t.disabled = true; const r = await api(Object.assign({ acao: 'cond_melhoria', id: t.dataset.orc }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); if (!r.ok) { t.disabled = false; aviso(r.erro, true); return; } aviso('Pedido enviado. A Flex Sistemas vai preparar o orçamento.'); carregar(); return; }
+  if (t.id === 'enviar') {
+    if (!String(novo.problema || '').trim()) { aviso('Descreva o problema.', true); return; }
+    if (!novo.equip && !String(novo.local || '').trim()) { aviso('Escolha o equipamento ou escreva o local.', true); return; }
+    t.disabled = true; const r = await api(Object.assign({ acao: 'cond_abrir', cond: novo.cond || D.conds[0], equip: novo.equip || '', local: novo.local || '', problema: novo.problema, urgente: !!novo.urgente }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    t.disabled = false; if (!r.ok) { aviso(r.erro, true); return; }
+    aviso(novo.urgente ? 'Emergência ' + r.n + ' aberta: todos os técnicos foram avisados.' : 'Chamado ' + r.n + ' aberto. A Flex Sistemas vai agendar a visita.');
+    novo = { urgente: false }; aba = 'chamados'; filtro = 'abertos'; carregar(); return;
+  }
+});
+app.addEventListener('input', e => { const k = e.target.dataset.n; if (k && e.target.type !== 'checkbox') novo[k] = e.target.value; });
+app.addEventListener('change', e => {
+  const t = e.target, k = t.dataset.n;
+  if (t.id === 'filtro') { filtro = t.value; tela(); return; }
+  if (k) { novo[k] = t.type === 'checkbox' ? t.checked : t.value; if (k === 'equip' || k === 'urgente' || k === 'cond') tela(); }
+});
+if (cred.login && cred.senha) carregar(true); else login();
+setInterval(() => { if (D && cred.senha && !document.hidden && aba === 'chamados') carregar(); }, 60000);
+}
+</script>
 </body>
 </html>

@@ -5,30 +5,31 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129g">
+<link rel="stylesheet" href="estilo.css?v=20261129h">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
-      <div class="pt"><a href="condominio.html" target="_blank" rel="noopener">Portal do condomínio ↗</a><span class="pt-tag">em breve</span></div>
+      <div class="pt"><a href="condominio.html" target="_blank" rel="noopener">Portal do condomínio ↗</a></div>
     </div>
     <div class="led" id="led"></div>
   </aside>
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="config.js?v=20261129g"></script>
+<script src="qrcode.js?v=20261129h"></script>
+<script src="config.js?v=20261129h"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
-const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
+const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Emergência': 're', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
 
 const LOCAIS = ['Portaria', 'Guarita', 'Portão de pedestres', 'Portão da garagem', 'Garagem', 'Hall de entrada', 'Elevador', 'Salão de festas', 'Piscina', 'Academia', 'Playground', 'Perímetro', 'Casa de máquinas', 'Telhado / cobertura', 'Rack / sala de equipamentos', 'Central de interfone', 'Antena coletiva'];
 const CARGOS = ['Síndico', 'Zelador', 'Portaria', 'Administradora', 'Conselho', 'Outro'];
@@ -106,7 +107,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -134,7 +135,7 @@ async function carregar(primeira) {
     if ([...document.querySelectorAll('#waMsgs audio')].some(a => !a.paused)) return; // não corta o áudio que está tocando
     const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca' || ativo.id === 'rnA' || ativo.id === 'rnT');
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
-    if ((form || agOS || edOS || ctForm || idF) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    if ((form || agOS || edOS || ctForm || idF || eqForm || mnForm) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
     const li = app.querySelector('.wa-itens'), liTop = li ? li.scrollTop : 0;
     const foco = chatAtivo ? { id: ativo.id, a: ativo.selectionStart, b: ativo.selectionEnd } : null;
@@ -151,15 +152,16 @@ function tela() {
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['melhorias', 'Melhorias', novasMel]];
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['melhorias', 'Melhorias', novasMel]];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos' }[aba];
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes' }[aba];
+  if (aba === 'base' && !BASE) carregaBase();
   if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
   if (aba === 'melhorias' && !MEL) carregaMel();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
-    ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos }[aba])();
+    ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
@@ -240,7 +242,7 @@ function vOS() {
   const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.loc || (fOS.loc === 'comum') === /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '')));
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn g mini" data-osconv="${esc(o.telFull)}">Conversa</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -253,7 +255,36 @@ function vOS() {
       <div class="row"><button class="btn" data-edsalva="${esc(o.n)}">Salvar alterações</button><button class="btn g" id="edFecha">Fechar</button></div></div></td></tr>` : ''}
     ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
 }
-async function carregaCT() { const r = await api(Object.assign({ acao: 'contatos' }, cred)).catch(() => null); if (r && r.ok) { CT = r.contatos; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
+let BASE = null, bcond = '', eqForm = null, mnForm = null, ACESSOS = null, ctAcesso = null;
+async function carregaBase() { const r = await api(Object.assign({ acao: 'base' }, cred)).catch(() => null); if (r && r.ok) { BASE = r; if (!bcond) bcond = P.condominios[0] || ''; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
+function vBase() {
+  if (!BASE) return '<p class="empty">Carregando…</p>';
+  const eqs = BASE.equipamentos.filter(e => e.cond === bcond), ids = new Set(eqs.map(e => e.codigo)), tipos = new Set(eqs.map(e => e.tipo));
+  const mans = BASE.manuais.filter(m => ids.has(m.equip) || (!m.equip && (!m.cond || m.cond === bcond)));
+  const alvo = m => m.equip ? (BASE.equipamentos.find(e => e.codigo === m.equip) || {}).nome || m.equip : 'Todos: ' + m.tipo + (m.cond ? '' : ' (todos os condomínios)');
+  const opVale = f => eqs.map(e => `<option value="eq:${esc(e.codigo)}" ${f.vale === 'eq:' + e.codigo ? 'selected' : ''}>Só: ${esc(e.nome)}</option>`).join('') + BASE.tiposEq.map(t => `<option value="tc:${esc(t)}" ${f.vale === 'tc:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" deste condomínio</option><option value="tg:${esc(t)}" ${f.vale === 'tg:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" (todos os condomínios)</option>`).join('');
+  let h = `<p class="hint">Cadastre os equipamentos de cada condomínio e os manuais de cada um. O QR code colado no equipamento abre o WhatsApp da Flex: o bot mostra o passo a passo e, se não resolver, abre o chamado (ou a emergência).</p>
+  <div class="filtros">${selCond('id="bcond"', bcond, 'Escolha o condomínio')}<button class="btn mini" id="eqNovo">+ Equipamento</button><button class="btn g mini" id="mnNovo">+ Manual</button>${eqs.length ? '<button class="btn g mini" id="eqPrint">🖨 Imprimir etiquetas QR</button>' : ''}</div>`;
+  if (eqForm) h += `<div class="card"><h3 style="margin-top:0">${eqForm.codigo ? 'Editar equipamento' : 'Novo equipamento'} · ${esc(bcond)}</h3>
+    <div class="row"><label class="lb" style="margin:0;flex:2 1 220px">Nome do equipamento<br><input class="f" data-q="nome" style="width:100%" placeholder="Ex.: Portão da garagem" value="${esc(eqForm.nome || '')}"></label>
+    <label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-q="tipo" style="width:100%">${BASE.tiposEq.map(t => `<option ${eqForm.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="lb" style="margin:0;flex:1 1 180px">Onde fica (opcional)<br><input class="f" data-q="local" style="width:100%" placeholder="Ex.: Subsolo, Torre 2" value="${esc(eqForm.local || '')}"></label></div>
+    <div class="row"><button class="btn" id="eqSalva">Salvar equipamento</button><button class="btn g" id="eqFecha">Cancelar</button></div></div>`;
+  if (mnForm) h += `<div class="card"><h3 style="margin-top:0">${mnForm.id ? 'Editar manual' : 'Novo manual'}</h3>
+    <label class="lb">Vale para</label><select data-m2="vale" style="width:100%">${opVale(mnForm)}</select>
+    <label class="lb">Título (é o que aparece na lista do WhatsApp)</label><input class="f" data-m2="titulo" style="width:100%" placeholder="Ex.: Portão parou aberto" value="${esc(mnForm.titulo || '')}">
+    <label class="lb">Passo a passo (um passo por linha)</label><textarea data-m2="passos" rows="5" placeholder="Verifique se a fotocélula está acesa&#10;Desligue o disjuntor do motor por 30 segundos&#10;Ligue de novo e teste o controle">${esc(mnForm.passos || '')}</textarea>
+    <label class="lb">Vídeo (link do YouTube ou do Drive, opcional)</label><input class="f" data-m2="video" style="width:100%" placeholder="https://youtu.be/..." value="${esc(mnForm.video || '')}">
+    <div class="row"><button class="btn" id="mnSalva">Salvar manual</button><button class="btn g" id="mnFecha">Cancelar</button></div></div>`;
+  h += `<h3>Equipamentos (${eqs.length})</h3>` + (eqs.length ? `<div class="eqgrid">${eqs.map(e => `<div class="card eq"><div class="qrbox">${qrSvg(e.link, 3)}</div><div class="eqtx"><b>${esc(e.nome)}</b><small>${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}</small><small>Código ${esc(e.codigo)} · ${e.manuais} manua${e.manuais === 1 ? 'l' : 'is'}</small>
+    <div class="chips"><button class="btn g mini" data-eqed="${esc(e.codigo)}">Editar</button><a class="btn g mini" href="${esc(e.link)}" target="_blank" rel="noopener">Testar</a><button class="btn g mini" data-eqprint="${esc(e.codigo)}">Imprimir</button><button class="btn perigo mini" data-eqdel="${esc(e.codigo)}">Excluir</button></div></div></div>`).join('')}</div>`
+    : `<p class="empty">${bcond ? 'Nenhum equipamento neste condomínio ainda. Comece em + Equipamento: portões, interfones, câmeras, cancelas…' : 'Escolha um condomínio.'}</p>`);
+  h += `<h3>Manuais que aparecem neste condomínio (${mans.length})</h3>` + (mans.length ? mans.map(m => `<div class="card manual"><div class="tk-top"><span><b>${esc(m.titulo)}</b><small>${esc(alvo(m))}</small></span><span class="chips" style="margin-left:auto"><button class="btn g mini" data-mned="${esc(m.id)}">Editar</button><button class="btn perigo mini" data-mndel="${esc(m.id)}">Excluir</button></span></div>
+    <ol>${m.passos.split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${m.video ? `<a href="${esc(m.video)}" target="_blank" rel="noopener">🎥 Ver vídeo</a>` : ''}</div>`).join('')
+    : '<p class="empty">Nenhum manual ainda. Use + Manual para escrever o passo a passo de um problema comum (ex.: "Portão parou aberto", "Como ligar para a portaria").</p>');
+  return h;
+}
+async function carregaCT() { api(Object.assign({ acao: 'portal_lista' }, cred)).then(r => { if (r && r.ok) { ACESSOS = r.acessos; if (aba === 'contatos') tela(); } }).catch(() => { }); const r = await api(Object.assign({ acao: 'contatos' }, cred)).catch(() => null); if (r && r.ok) { CT = r.contatos; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
 function formContato(f, pre, titulo, botoes) {
   return `<div class="card ctform"><h3 style="margin-top:0">${titulo}</h3>
   <div class="row"><label class="lb" style="margin:0;flex:2 1 200px">Nome<br><input class="f" data-${pre}="nome" style="width:100%" value="${esc(f.nome || '')}" placeholder="Nome completo"></label>
@@ -265,13 +296,15 @@ function formContato(f, pre, titulo, botoes) {
   <label class="lb">Observação (opcional)</label><input class="f" data-${pre}="obs" style="width:100%" placeholder="Ex.: prefere contato à tarde" value="${esc(f.obs || '')}">
   <div class="row">${botoes}</div></div>`;
 }
+const temPortal = c => !!(ACESSOS && ACESSOS.find(a => a.ativo && a.tel === c.tel));
 function vContatos() {
   if (!CT) return '<p class="empty">Carregando…</p>';
+  const acessoCard = ctAcesso ? `<div class="card acesso"><b>Acesso ao portal de ${esc(ctAcesso.nome)} (${esc(ctAcesso.perfil)})</b><p style="margin:6px 0">Endereço: <a href="${esc(ctAcesso.url)}" target="_blank" rel="noopener">${esc(ctAcesso.url)}</a><br>Usuário: <b>${esc(ctAcesso.login)}</b> · Senha: <b>${esc(ctAcesso.senha)}</b></p><p class="hint" style="margin:0">${ctAcesso.enviado ? 'Os dados foram enviados para o WhatsApp do contato.' : 'Passe esses dados para o contato.'}</p><div class="row"><button class="btn g mini" id="acessoX">Fechar</button></div></div>` : '';
   const q = semAc(fCT.q), l = CT.filter(c => (!fCT.cond || c.cond === fCT.cond) && (!q || semAc([c.nome, c.telFmt, c.tel, c.obs].join(' ')).includes(q)) && bateUnidade(c.bloco || c.apto ? 'bloco ' + c.bloco + ' apto ' + c.apto : c.unidade, fCT.bloco, fCT.apto));
-  return (ctForm ? formContato(ctForm, 'c', ctForm.original ? 'Editar contato' : 'Novo contato', `<button class="btn" id="ctSalva">Salvar contato</button><button class="btn g" id="ctFecha">Cancelar</button>`) : `<div class="row" style="margin:0 0 12px"><button class="btn" id="ctNovo">+ Novo contato</button></div>`) +
+  return acessoCard + (ctForm ? formContato(ctForm, 'c', ctForm.original ? 'Editar contato' : 'Novo contato', `<button class="btn" id="ctSalva">Salvar contato</button><button class="btn g" id="ctFecha">Cancelar</button>`) : `<div class="row" style="margin:0 0 12px"><button class="btn" id="ctNovo">+ Novo contato</button></div>`) +
     `<div class="filtros"><input class="f" id="fctq" placeholder="Buscar nome ou WhatsApp" value="${esc(fCT.q)}">${selCond('id="fctcond"', fCT.cond, 'Todos os condomínios')}<input class="f" id="fctbl" placeholder="Bloco" value="${esc(fCT.bloco)}" size="6"><input class="f" id="fctap" placeholder="Apto" value="${esc(fCT.apto)}" size="6"><span class="hint" style="margin:0">${l.length} de ${CT.length}</span></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>Nome</th><th>WhatsApp</th><th>Condomínio</th><th>Unidade</th><th>Tipo</th><th>O.S.</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td><b>${esc(c.nome)}</b>${c.obs ? `<br><small class="hint">${esc(c.obs)}</small>` : ''}</td><td>${esc(c.telFmt)}</td><td>${esc(c.cond)}</td><td>${esc(c.unidade || '—')}</td><td>${esc(c.tipo)}</td><td>${c.os ? `<button class="lnk" data-ctos="${esc(c.tel)}">${c.os}</button>` : '0'}</td>
-      <td><div class="chips"><button class="btn g mini" data-cted="${esc(c.tel)}">Editar</button><button class="btn g mini" data-ctnova="${esc(c.tel)}">Nova O.S.</button>${P.admin ? `<button class="btn perigo mini" data-ctdel="${esc(c.tel)}">Excluir</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`
+    (l.length ? `<table class="stack"><thead><tr><th>Nome</th><th>WhatsApp</th><th>Condomínio</th><th>Unidade</th><th>Tipo</th><th>O.S.</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td><b>${esc(c.nome)}</b>${c.obs ? `<br><small class="hint">${esc(c.obs)}</small>` : ''}</td><td>${esc(c.telFmt)}</td><td>${esc(c.cond)}</td><td>${esc(c.unidade || '—')}</td><td>${esc(c.tipo)}${temPortal(c) ? '<br><span class="tag">portal ✓</span>' : ''}</td><td>${c.os ? `<button class="lnk" data-ctos="${esc(c.tel)}">${c.os}</button>` : '0'}</td>
+      <td><div class="chips"><button class="btn g mini" data-cted="${esc(c.tel)}">Editar</button><button class="btn g mini" data-ctnova="${esc(c.tel)}">Nova O.S.</button>${c.tipo !== 'Morador' ? `<button class="btn g mini" data-ctportal="${esc(c.tel)}">${temPortal(c) ? 'Nova senha do portal' : 'Dar acesso ao portal'}</button>` : ''}${P.admin ? `<button class="btn perigo mini" data-ctdel="${esc(c.tel)}">Excluir</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`
       : `<p class="empty">${CT.length ? 'Nenhum contato com esse filtro.' : 'Nenhum contato ainda. Eles entram sozinhos quando o morador abre um chamado pelo WhatsApp, ou use + Novo contato.'}</p>`);
 }
 async function carregaMel() { const r = await api(Object.assign({ acao: 'melhorias' }, cred)).catch(() => null); if (r && r.ok) { MEL = r.melhorias; tela(); } }
@@ -340,7 +373,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.arq) { if (t.textContent !== 'Confirmar arquivar') { t.textContent = 'Confirmar arquivar'; return; } acao({ acao: 'fila_arquivar', id: t.dataset.arq }, 'Atendimento arquivado.', t); return; }
   if (t.dataset.osconv) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'todas'; selTel = t.dataset.osconv; busca = ''; P.conversas = null; P.thread = null; tela(); carregar(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
-  if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; carregar(true); return; }
+  if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; if (aba === 'base') BASE = null; if (aba === 'contatos') { CT = null; ACESSOS = null; } carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true, para: 'unidade' }; tela(); return; }
   if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos), c = x.contato || {}, sind = c.tipo && c.tipo !== 'Morador'; form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', para: sind ? 'condominio' : 'unidade', cargo: sind ? c.tipo : '', bloco: c.bloco || '', aptoNum: c.apto || (c.bloco ? '' : x.apto || ''), nome: c.nome || x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'cancForm') { form = null; tela(); return; }
@@ -361,6 +394,20 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.edsalva) { const o = P.os.find(x => x.n === t.dataset.edsalva), d = Object.assign({ acao: 'os_editar', n: t.dataset.edsalva }, edF); if (o && !o.servico) { delete d.servico; delete d.materiais; } if (o && o.teste) delete d.telefone; acaoOS(d, t, () => { edOS = null; aviso('Alterações salvas.'); }); return; }
   if (t.dataset.del) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'os_excluir', n: t.dataset.del }, t, () => { if (edOS === t.dataset.del) edOS = null; if (agOS === t.dataset.del) agOS = null; aviso('O.S. excluída.'); }); return; }
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
+  if (t.dataset.ctportal) { const c = CT.find(x => x.tel === t.dataset.ctportal); if (t.textContent.indexOf('Confirmar') < 0) { t.textContent = 'Confirmar: criar senha e enviar'; return; } acaoOS({ acao: 'portal_acesso', telefone: c.tel, enviar: true }, t, r => { ctAcesso = Object.assign({ nome: c.nome, enviado: !c.teste }, r); ACESSOS = null; aviso('Acesso ao portal criado.'); }); return; }
+  if (t.id === 'acessoX') { ctAcesso = null; tela(); return; }
+  if (t.id === 'eqNovo') { if (!bcond) { aviso('Escolha o condomínio primeiro.', true); return; } eqForm = { tipo: BASE.tiposEq[0] }; mnForm = null; tela(); return; }
+  if (t.id === 'eqFecha') { eqForm = null; tela(); return; }
+  if (t.dataset.eqed) { const e = BASE.equipamentos.find(x => x.codigo === t.dataset.eqed); eqForm = Object.assign({}, e); mnForm = null; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'eqSalva') { const f = eqForm; acaoOS({ acao: 'equip_salvar', codigo: f.codigo || '', cond: bcond, nome: f.nome, tipo: f.tipo, local: f.local }, t, () => { eqForm = null; BASE = null; aviso('Equipamento salvo.'); }); return; }
+  if (t.dataset.eqdel) { if (t.textContent !== 'Confirmar') { t.textContent = 'Confirmar'; return; } acaoOS({ acao: 'equip_excluir', codigo: t.dataset.eqdel }, t, () => { BASE = null; aviso('Equipamento removido.'); }); return; }
+  if (t.id === 'eqPrint') { imprimirEtiquetas(BASE.equipamentos.filter(e => e.cond === bcond)); return; }
+  if (t.dataset.eqprint) { imprimirEtiquetas(BASE.equipamentos.filter(e => e.codigo === t.dataset.eqprint)); return; }
+  if (t.id === 'mnNovo') { if (!bcond) { aviso('Escolha o condomínio primeiro.', true); return; } const e = BASE.equipamentos.find(x => x.cond === bcond); mnForm = { vale: e ? 'eq:' + e.codigo : 'tc:' + BASE.tiposEq[0] }; eqForm = null; tela(); return; }
+  if (t.id === 'mnFecha') { mnForm = null; tela(); return; }
+  if (t.dataset.mned) { const m = BASE.manuais.find(x => x.id === t.dataset.mned); mnForm = Object.assign({ vale: m.equip ? 'eq:' + m.equip : (m.cond ? 'tc:' : 'tg:') + m.tipo }, m); eqForm = null; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'mnSalva') { const f = mnForm, v = f.vale || '', k = v.slice(0, 2), val = v.slice(3); acaoOS({ acao: 'manual_salvar', id: f.id || '', equip: k === 'eq' ? val : '', tipo: k === 'eq' ? '' : val, cond: k === 'tc' ? bcond : '', titulo: f.titulo, passos: f.passos, video: f.video }, t, () => { mnForm = null; BASE = null; aviso('Manual salvo.'); }); return; }
+  if (t.dataset.mndel) { if (t.textContent !== 'Confirmar') { t.textContent = 'Confirmar'; return; } acaoOS({ acao: 'manual_excluir', id: t.dataset.mndel }, t, () => { BASE = null; aviso('Manual removido.'); }); return; }
   if (t.id === 'ctNovo') { ctForm = { tipo: 'Morador', cond: fCT.cond }; tela(); return; }
   if (t.id === 'ctFecha') { ctForm = null; tela(); return; }
   if (t.dataset.cted) { const c = CT.find(x => x.tel === t.dataset.cted); ctForm = { original: c.tel, telefone: c.teste ? c.tel : c.telFmt, teste: c.teste, nome: c.nome, cond: c.cond, bloco: c.bloco, apto: c.apto || (!c.bloco ? c.unidade : ''), tipo: c.tipo, obs: c.obs }; tela(); window.scrollTo(0, 0); return; }
@@ -404,6 +451,8 @@ app.addEventListener('input', campo);
 app.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
+  if (t.dataset.q !== undefined && eqForm) eqForm[t.dataset.q] = t.value;
+  if (t.dataset.m2 !== undefined && mnForm) mnForm[t.dataset.m2] = t.value;
   if (t.id === 'rnA') respNova.atalho = t.value; if (t.id === 'rnT') respNova.texto = t.value;
   if (t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   const filtros = { fctq: [fCT, 'q'], fctbl: [fCT, 'bloco'], fctap: [fCT, 'apto'], fosbl: [fOS, 'bloco'], fosap: [fOS, 'apto'] }[t.id];
@@ -421,6 +470,9 @@ app.addEventListener('change', async e => {
   if (t.tagName === 'SELECT' && t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
   if (t.tagName === 'SELECT' && t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   if (t.id === 'fctcond') { fCT.cond = t.value; tela(); }
+  if (t.id === 'bcond') { bcond = t.value; eqForm = null; mnForm = null; tela(); }
+  if (t.tagName === 'SELECT' && t.dataset.q !== undefined && eqForm) eqForm[t.dataset.q] = t.value;
+  if (t.tagName === 'SELECT' && t.dataset.m2 !== undefined && mnForm) mnForm[t.dataset.m2] = t.value;
   if (t.id === 'fosc') { fOS.cond = t.value; tela(); }
   if (t.id === 'fosloc') { fOS.loc = t.value; tela(); }
 });

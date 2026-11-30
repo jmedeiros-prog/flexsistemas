@@ -243,3 +243,11 @@ h1,h2,h3{font-weight:700}
 .seg{display:flex;width:100%;max-width:460px;border:1.5px solid var(--linha);border-radius:10px;overflow:hidden;margin-bottom:6px}
 .seg button{flex:1;border:0;background:#fff;padding:9px 10px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer;min-height:42px}
 .seg button[aria-pressed=true]{background:var(--cobalto);color:#fff}
+
+/* base de conhecimento */
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card.eq{display:flex;gap:14px;align-items:flex-start;margin:0}.qrbox{width:96px;flex:none;background:#fff;border:1px solid var(--linha);border-radius:8px;padding:4px}.qrbox svg{width:100%;height:auto;display:block}
+.eqtx{min-width:0}.eqtx b{display:block;font-size:16px}.eqtx small{display:block;color:var(--mut);font-size:13px}.eqtx .chips{margin-top:8px}
+.card.manual ol{margin:10px 0 6px;padding-left:22px;font-size:15px}.card.manual .tk-top small{display:block;color:var(--mut);font-size:13px}
+.card.acesso{border-left:5px solid var(--sinal)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}

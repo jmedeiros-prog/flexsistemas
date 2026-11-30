@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129g">
+<link rel="stylesheet" href="estilo.css?v=20261129h">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -19,6 +19,8 @@ main{max-width:640px;padding-top:18px}
 .sigbox{position:relative;border:2px dashed var(--linha);border-radius:10px;background:#fff;height:160px}.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sigbox span{position:absolute;left:12px;bottom:8px;font-size:12px;color:#8a97a8;pointer-events:none}
 .vidbox video{width:100%;max-height:320px;border-radius:10px;background:#000;display:block;margin-top:4px}
+
+.card.emerg{border:2px solid var(--alarme);background:#fff5f5}.card.emerg b{color:#a11d1d}
 h3.dia{margin:20px 0 8px;font-size:20px}
 .hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary::after{content:" ▾";color:var(--mut)}
 .hi{padding:10px 0;border-top:1px solid var(--suave);font-size:15px}.hi:first-of-type{margin-top:10px}.hi small{color:var(--mut)}
@@ -26,14 +28,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261129g"></script>
+<script src="config.js?v=20261129h"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
-let cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
+let EMERG = [], cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
 const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're', 'Aguardando morador': 'enc' }[s] || 'ab');
@@ -98,11 +100,12 @@ async function enviaOuGuarda(dados, desc, pronto) {
 }
 window.addEventListener('online', () => processaFila());
 setInterval(() => { if (lerFila().length) processaFila(); }, 30000);
+setInterval(() => { if (!sel && !nova && cred.senha && !document.hidden) carregar(); }, 60000);
 
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -117,7 +120,7 @@ async function carregar(login) {
     document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
-    lista = r.os; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
+    lista = r.os; EMERG = r.emergencias || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
     if (lerFila().length) processaFila();
   } catch (e) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (x) { }
@@ -173,11 +176,16 @@ function telaNova() {
 function tela() {
   if (nova) { telaNova(); return; }
   if (!sel) { clearInterval(espera); espera = null;
-    app.innerHTML = `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
+    app.innerHTML = EMERG.map(o => `<div class="card emerg"><b>🚨 Emergência ${esc(o.n)}</b><p style="margin:6px 0 0"><b>${esc(o.cond)}</b> · ${esc(String(o.apto).replace(/^Área comum · /, ''))}</p><p style="margin:4px 0 0">${esc(o.desc)}</p><small class="hint">Aberta ${esc(o.criada)}${o.nome ? ' · pedida por ' + esc(o.nome) : ''}</small>${o.endereco ? `<div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Maps</a></div>` : ''}<div class="row"><button class="btn perigo" data-assumir="${esc(o.n)}" style="width:100%">Assumir esta emergência</button></div></div>`).join('') +
+      `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
       (lista.length ? lista.map((o, i) => (i === 0 || lista[i - 1].diaTxt !== o.diaTxt ? `<h3 class="dia">${esc(o.diaTxt || 'Sem data')}</h3>` : '') + `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
       <span><b>${esc(o.cond)}</b><br>${esc(o.apto)} · ${esc(o.nome)}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span>${lerFila().some(f => f.dados.os === o.n) ? ' <span class="st enc">envio guardado</span>' : ''}<br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`).join('') : '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>') +
       `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button></div>`;
     document.getElementById('atual').onclick = () => carregar();
+    app.querySelectorAll('[data-assumir]').forEach(b => b.onclick = async () => {
+      b.disabled = true; const x = await api(Object.assign({ acao: 'tec_assumir', os: b.dataset.assumir }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo.' }));
+      b.disabled = false; if (!x.ok) { aviso(x.erro, true); carregar(); return; } aviso('A emergência ' + x.n + ' é sua. Avise o condomínio que está a caminho.'); sel = x.n; carregar();
+    });
     document.getElementById('abrir').onclick = () => { nova = { tipo: L.tipos[0], agora: true }; tela(); window.scrollTo(0, 0); };
     return;
   }
