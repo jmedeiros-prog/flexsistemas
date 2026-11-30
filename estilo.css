@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 details.tl{margin-top:6px}details.tl summary{cursor:pointer;color:var(--cobalto,#0b3a8c);font-size:13px}details.tl div{font-size:13px;padding:3px 0;border-top:1px solid #eef1f6}details.tl small{color:#5b6b82;margin-right:4px}
 
 /* ===== Atendimento estilo WhatsApp Web ===== */
-.wa{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:calc(100vh - 150px);min-height:520px;background:var(--card);border-radius:var(--r2);box-shadow:var(--sombra);overflow:hidden}
+div.wa{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:calc(100vh - 150px);min-height:520px;background:var(--card);border-radius:var(--r2);box-shadow:var(--sombra);overflow:hidden}
 .wa-lista{display:flex;flex-direction:column;border-right:1px solid var(--linha);min-height:0}
 .wa-busca{padding:10px;border-bottom:1px solid var(--linha);background:var(--papel)}.wa-busca input{width:100%}
 .wa-itens{flex:1;overflow-y:auto;min-height:0}
@@ -177,10 +177,10 @@ details.tl{margin-top:6px}details.tl summary{cursor:pointer;color:var(--cobalto,
 .wa-comp textarea{flex:1;resize:none;min-height:44px;max-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff}
 .wa-vazio{margin:auto;text-align:center;max-width:340px;color:var(--mut)}.wa-vazio b{color:var(--tinta);font-size:18px}
 @media(max-width:900px){
-  .wa{grid-template-columns:minmax(0,1fr);height:calc(100vh - 190px)}
-  .wa.aberta .wa-lista{display:none}.wa:not(.aberta) .wa-conv{display:none}
+  div.wa{grid-template-columns:minmax(0,1fr);height:calc(100vh - 190px)}
+  div.wa.aberta .wa-lista{display:none}div.wa:not(.aberta) .wa-conv{display:none}
   .wa-volta{display:inline-flex}.wa-msgs{padding:12px}.wa-msgs .cm{max-width:88%}
-  .wa.aberta{position:fixed;inset:0;z-index:50;height:auto;min-height:0;border-radius:0}
+  div.wa.aberta{position:fixed;inset:0;z-index:50;height:auto;min-height:0;border-radius:0}
   .wa-topo{flex-wrap:wrap}.wa-acts{width:100%;justify-content:flex-start}
 }
 
