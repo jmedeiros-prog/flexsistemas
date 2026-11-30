@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130b">
+<link rel="stylesheet" href="estilo.css?v=20261130d">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -34,10 +34,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261130b"></script>
+<script src="config.js?v=20261130d"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
@@ -128,7 +128,7 @@ setInterval(() => { if (!sel && !nova && cred.senha && !document.hidden) carrega
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -144,7 +144,7 @@ async function carregar(login) {
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
-    lista = r.os; EMERG = r.emergencias || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
+    lista = r.os; EMERG = r.emergencias || []; PONTO = r.ponto || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
     if (lerFila().length) processaFila();
   } catch (e) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (x) { }
@@ -200,6 +200,42 @@ function telaNova() {
 /* lista do dia: atrasadas, hoje e amanhã aparecem; os outros dias ficam recolhidos */
 let verProx = false;
 function isoLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/* 🕘 ponto: entrada e saída do dia com GPS (a chegada em cada condomínio já vai junto com o botão "Cheguei") */
+let PONTO = [];
+function gps(ms) {
+  return new Promise(res => {
+    if (!navigator.geolocation) { res(null); return; }
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), () => res(null), { enableHighAccuracy: true, timeout: ms || 15000, maximumAge: 0 });
+  });
+}
+function distTxt(d) { return d == null ? '' : d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'; }
+function cardPonto() {
+  const ult = PONTO.filter(p => p.tipo !== 'Chegada').slice(-1)[0], tipo = !ult || ult.tipo === 'Saída' ? 'Entrada' : 'Saída';
+  const regs = PONTO.map(p => `<li><b>${esc(p.hora)}</b> ${esc(p.tipo)}${p.cond ? ' · ' + esc(p.cond) : ''}${p.dist != null ? ` <span class="st ${p.dentro === 'NÃO' ? 'fora' : 'ok'}">${p.dentro === 'NÃO' ? '⚠ ' : '✔ '}${distTxt(p.dist)}</span>` : ''}</li>`).join('');
+  return `<div class="card ponto"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><b>🕘 Ponto de hoje</b>
+    <button class="btn${tipo === 'Saída' ? ' g' : ''}" id="baterPonto" data-tipo="${tipo}" type="button">${tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'}</button></div>
+    ${regs ? `<ul class="pt">${regs}</ul>` : '<p class="hint" style="margin:6px 0 0">Registre a entrada quando começar o dia. A chegada em cada condomínio é registrada no botão "Cheguei" da O.S.</p>'}</div>`;
+}
+async function baterPonto(tipo, b) {
+  b.disabled = true; b.textContent = 'Pegando sua localização…';
+  const g = await gps(20000);
+  if (!g) { b.disabled = false; b.textContent = tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'; aviso('Não consegui sua localização. Ligue o GPS e permita a localização para este site nas permissões do navegador.', true); return; }
+  const j = await api(Object.assign({ acao: 'tec_ponto', tipo }, g, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }));
+  b.disabled = false; if (!j.ok) { aviso(j.erro, true); tela(); return; }
+  PONTO = j.ponto || PONTO; const r = j.registro || {};
+  aviso(tipo + ' registrada às ' + r.hora + (r.cond ? ' · ' + r.cond + ' (' + distTxt(r.dist) + ')' : '') + (g.acc > 100 ? ' · GPS impreciso (' + g.acc + ' m)' : '')); tela();
+}
+/* 💰 serviço extra (interno da unidade): o técnico manda o orçamento e o morador aceita pelo WhatsApp */
+function cardOrc(o) {
+  const q = o.orcamento;
+  if (q) return `<div class="orc ${q.status === 'Aceito' ? 'ok' : q.status === 'Recusado' ? 'nao' : ''}"><b>💰 Serviço extra</b><br>${esc(q.desc)} · <b>R$ ${esc(q.valor)}</b><br>
+    ${q.status === 'Aguardando' ? '⏳ Aguardando a resposta do morador no WhatsApp <button class="btn g mini" id="orcAtual" type="button">Ver resposta</button>' : q.status === 'Aceito' ? '✅ Morador autorizou em ' + esc(q.resposta || '') : '❌ Morador não autorizou. Não faça o serviço extra.'}</div>`;
+  return `<details class="orc"><summary><b>💰 Problema interno da unidade? Enviar orçamento</b></summary>
+    <p class="hint" style="margin:6px 0">Interfone/TV do apartamento, rabicho, cabo ou conector interno: o morador recebe no WhatsApp e responde se autoriza.</p>
+    <label class="lb" for="orcD">Serviço</label><textarea id="orcD" rows="2" placeholder="Ex.: troca do monofone do interfone"></textarea>
+    <label class="lb" for="orcV">Valor (R$)</label><input class="f" id="orcV" inputmode="decimal" placeholder="Ex.: 120,00" style="width:100%">
+    <div class="row"><button class="btn" id="orcEnv" type="button">Enviar orçamento ao morador</button></div></details>`;
+}
 function cardOS(o) {
   return `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
       <span><b>${esc(o.cond)}</b><br>${esc(o.apto)}${o.nome ? ' · ' + esc(o.nome) : ''}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span>${lerFila().some(f => f.dados.os === o.n) ? ' <span class="st enc">envio guardado</span>' : ''}<br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`;
@@ -225,10 +261,12 @@ function tela() {
   if (nova) { telaNova(); return; }
   if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = EMERG.map(o => `<div class="card emerg"><b>🚨 Emergência ${esc(o.n)}</b><p style="margin:6px 0 0"><b>${esc(o.cond)}</b> · ${esc(String(o.apto).replace(/^Área comum · /, ''))}</p><p style="margin:4px 0 0">${esc(o.desc)}</p><small class="hint">Aberta ${esc(o.criada)}${o.nome ? ' · pedida por ' + esc(o.nome) : ''}</small>${o.endereco ? `<div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Maps</a></div>` : ''}<div class="row"><button class="btn perigo" data-assumir="${esc(o.n)}" style="width:100%">Assumir esta emergência</button></div></div>`).join('') +
+      cardPonto() +
       `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
       listaDias() +
       `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button></div>`;
     document.getElementById('atual').onclick = () => carregar();
+    const bp = document.getElementById('baterPonto'); if (bp) bp.onclick = () => baterPonto(bp.dataset.tipo, bp);
     const vp = document.getElementById('verProx'); if (vp) vp.onclick = () => { verProx = !verProx; tela(); };
     app.querySelectorAll('[data-assumir]').forEach(b => b.onclick = async () => {
       b.disabled = true; const x = await api(Object.assign({ acao: 'tec_assumir', os: b.dataset.assumir }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo.' }));
@@ -242,6 +280,7 @@ function tela() {
   <div class="card"><b>${esc(o.n)} · ${esc(o.tipo)}</b> <span class="st ${cls(o.status)}">${esc(o.status)}</span><br>${esc(o.diaTxt)} às ${esc(o.Hora)}<br>${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome)}<br><small class="hint">${esc(o.desc)}</small>
   ${o.endereco ? `<p style="margin:10px 0 0">${esc(o.endereco)}</p><div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Abrir no Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Abrir no Maps</a></div>` : '<p class="hint" style="margin:8px 0 0">Endereço não cadastrado (aba Condominios da planilha).</p>'}</div>
   ${o.recorrencia >= 2 ? `<div class="card" style="border-left:5px solid var(--cobre)"><b>Atenção: chamado repetido</b><p style="margin:4px 0 0">${o.recorrencia} chamados de ${esc(o.tipo)} neste condomínio nos últimos 60 dias. Vale procurar a causa raiz.</p></div>` : ''}
+  ${(o.midiasMor || []).length ? `<div class="card"><b>📸 Fotos/vídeos que o morador mandou</b><div class="thumbs mor">${o.midiasMor.map((m, k) => m.thumb ? `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.thumb)}" alt="Foto ${k + 1} do morador" loading="lazy"></a>` : `<a class="btn g mini" href="${esc(m.url)}" target="_blank" rel="noopener">▶ Ver vídeo ${k + 1}</a>`).join('')}</div></div>` : ''}
   ${(o.historico || []).length ? `<details class="card hist"><summary><b>Histórico de ${esc(o.historicoDe)}</b> <small class="hint">(${o.historico.length} últimos)</small></summary>${o.historico.map(x => `<div class="hi"><b>${esc(x.n)}</b> · ${esc(x.data)} · ${esc(x.tipo)}${o.historicoDe === 'este condomínio' ? ' · ' + esc(x.unidade) : ''} <span class="st ${cls(x.status)}">${esc(x.status)}</span><br><small>${esc(x.servico)}</small></div>`).join('')}</details>` : ''}`;
   clearInterval(espera); espera = null;
   if (o.status === 'Aguardando morador') {
@@ -272,6 +311,7 @@ function tela() {
     <label class="lb" for="serv">${o.checklistBase && o.checklistBase.length ? 'Observações gerais (opcional)' : 'O que foi feito'}</label><textarea id="serv" rows="3" placeholder="Ex.: troca do amplificador do 13º andar, sinal normalizado">${esc(r.servico)}</textarea>
     <label class="lb" for="mat">Materiais usados (opcional: toque para adicionar ou escreva)</label><div class="chips">${MATS.map(m => `<button class="chip" data-mat="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>
     <input class="f" id="mat" style="width:100%;margin-top:6px" value="${esc(r.materiais)}" placeholder="Ex.: 2 conectores F">
+    ${o.temTel ? cardOrc(o) : ''}
     <p class="lb">Fotos (antes e depois)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="fotos" accept="image/*" multiple hidden></label> <small class="hint">${r.fotos.length ? r.fotos.length + ' de 8' : 'até 8 fotos'}</small>
     <div class="thumbs">${r.fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button data-rm="${i}" aria-label="Remover foto">×</button></span>`).join('')}</div>
     ${htmlVideo(r, 'vid_serv', 'Vídeo do serviço (opcional)', 'Ex.: TV com sinal, interfone tocando, portão abrindo. Vai no PDF da O.S.')}</div>
@@ -351,7 +391,9 @@ function ligaTela(o, r) {
   document.getElementById('volta').onclick = () => { sel = null; modo = null; tela(); };
   const ch = document.getElementById('chegar');
   if (ch) ch.onclick = async () => {
-    ch.disabled = true; const x = await api(Object.assign({ acao: 'tec_cheguei', os: o.n }, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
+    ch.disabled = true; ch.textContent = 'Pegando sua localização…'; const g = await gps(12000);
+    const x = await api(Object.assign({ acao: 'tec_cheguei', os: o.n }, g || {}, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
+    ch.textContent = 'Cheguei';
     ch.disabled = false; if (!x.ok) { aviso(x.erro, true); return; }
     aviso(x.liberada ? 'Área comum: O.S. liberada.' : 'Mensagem enviada ao morador. Aguardando a confirmação.'); carregar();
   };
@@ -384,6 +426,12 @@ function ligaTela(o, r) {
   const serv = document.getElementById('serv'); if (!serv) return;
   serv.oninput = () => { r.servico = serv.value; salvaRasc(); };
   const mat = document.getElementById('mat'); mat.oninput = () => { r.materiais = mat.value; salvaRasc(); };
+  const oe = document.getElementById('orcEnv'); if (oe) oe.onclick = async () => {
+    oe.disabled = true; let j;
+    try { j = await api({ acao: 'tec_orcamento', ...cred, os: o.n, descricao: document.getElementById('orcD').value, valor: document.getElementById('orcV').value }); } catch (e) { j = { ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }; }
+    oe.disabled = false; if (!j.ok) { aviso(j.erro, true); return; } o.orcamento = j.orcamento; aviso('Orçamento enviado! O morador vai responder pelo WhatsApp.'); tela();
+  };
+  const oa = document.getElementById('orcAtual'); if (oa) oa.onclick = () => carregar();
   app.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => {
     const nome = b.dataset.mat, m = r.materiais.match(new RegExp('(\\d+) ' + nome.replace(/[()]/g, '\\$&')));
     r.materiais = m ? r.materiais.replace(m[0], (+m[1] + 1) + ' ' + nome) : (r.materiais ? r.materiais + ', ' : '') + '1 ' + nome; mat.value = r.materiais; salvaRasc();
@@ -426,7 +474,7 @@ if (cred.tecnico && cred.senha) carregar(); else telaLogin();
 
 /* 🎤 ditado: o técnico fala e o texto aparece no campo (pode corrigir depois). Usa o reconhecimento de voz do próprio navegador (Chrome/Android, Safari/iPhone). */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let gravando = null;
+let gravandoVoz = null;
 const TXT_VOZ = '🎤 Falar em vez de digitar';
 function ativaVoz() {
   app.querySelectorAll('textarea').forEach(t => {
@@ -437,7 +485,7 @@ function ativaVoz() {
 }
 function falar(t, b) {
   if (!SR) { aviso('Este navegador não transcreve aqui. Toque no campo e use o 🎤 do teclado do celular.', true); t.focus(); return; }
-  if (gravando) { gravando.stop(); return; }
+  if (gravandoVoz) { gravandoVoz.stop(); return; }
   const rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
   const base = t.value.trim() ? t.value.trim() + ' ' : ''; let final = '';
   const poe = v => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -453,10 +501,10 @@ function falar(t, b) {
     else if (e.error !== 'no-speech' && e.error !== 'aborted') aviso('Não consegui ouvir (' + e.error + '). Tente de novo.', true);
   };
   rec.onend = () => {
-    gravando = null; b.classList.remove('ouvindo'); b.textContent = TXT_VOZ;
+    gravandoVoz = null; b.classList.remove('ouvindo'); b.textContent = TXT_VOZ;
     if (t.isConnected && final) { let v = (base + final).trim(); v = v.charAt(0).toUpperCase() + v.slice(1); if (!/[.!?]$/.test(v)) v += '.'; poe(v); }
   };
-  try { rec.start(); gravando = rec; b.classList.add('ouvindo'); b.textContent = '⏹ Parar · ouvindo…'; } catch (err) { aviso('Não consegui abrir o microfone. Tente de novo.', true); }
+  try { rec.start(); gravandoVoz = rec; b.classList.add('ouvindo'); b.textContent = '⏹ Parar · ouvindo…'; } catch (err) { aviso('Não consegui abrir o microfone. Tente de novo.', true); }
 }
 new MutationObserver(ativaVoz).observe(app, { childList: true, subtree: true });
 </script>

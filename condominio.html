@@ -5,7 +5,7 @@
 <title>Portal do condomínio · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130b">
+<link rel="stylesheet" href="estilo.css?v=20261130d">
 <style>
 main{max-width:1100px;padding-top:18px}
 .abas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
@@ -25,11 +25,11 @@ main{max-width:1100px;padding-top:18px}
 </style>
 </head>
 <body>
-<header class="topo trilhas" hidden><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div><small id="quem"></small></header>
+<header class="topo trilhas" hidden><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div><small id="quem"></small></header>
 <div id="bar"></div>
 <main id="app"></main>
-<script src="qrcode.js?v=20261130b"></script>
-<script src="config.js?v=20261130b"></script>
+<script src="qrcode.js?v=20261130d"></script>
+<script src="config.js?v=20261130d"></script>
 <script>
 {
 let cred = { login: pega('cond_login'), senha: pega('cond_senha') }, D = null, aba = 'chamados', filtro = 'abertos', novo = { urgente: false }, fotos = {};
@@ -40,7 +40,7 @@ const FECHADOS = ['Concluída', 'Cancelada', 'Visita improdutiva'];
 
 function login(msg) {
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
   <p class="hint">Para síndicos, zeladores e administradoras acompanharem os chamados, abrirem novos e verem os manuais dos equipamentos.</p>
   <form id="fl"><label class="lb" for="ll">Usuário</label><input class="f" id="ll" autocomplete="username" value="${esc(cred.login)}" style="width:100%">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password" style="width:100%">

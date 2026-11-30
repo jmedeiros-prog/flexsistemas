@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130b">
+<link rel="stylesheet" href="estilo.css?v=20261130d">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,8 +22,8 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="qrcode.js?v=20261130b"></script>
-<script src="config.js?v=20261130b"></script>
+<script src="qrcode.js?v=20261130d"></script>
+<script src="config.js?v=20261130d"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
@@ -107,7 +107,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -152,16 +152,17 @@ function tela() {
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['melhorias', 'Melhorias', novasMel]];
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes' }[aba];
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos' }[aba];
   if (aba === 'base' && !BASE) carregaBase();
   if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
   if (aba === 'melhorias' && !MEL) carregaMel();
+  if (aba === 'ponto' && !PT) carregaPonto();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
-    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase }[aba])();
+    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
@@ -329,6 +330,22 @@ function vContatos() {
       <td><div class="chips"><button class="btn g mini" data-cted="${esc(c.tel)}">Editar</button><button class="btn g mini" data-ctnova="${esc(c.tel)}">Nova O.S.</button>${c.tipo !== 'Morador' ? `<button class="btn g mini" data-ctportal="${esc(c.tel)}">${temPortal(c) ? 'Nova senha do portal' : 'Dar acesso ao portal'}</button>` : ''}${P.admin ? `<button class="btn perigo mini" data-ctdel="${esc(c.tel)}">Excluir</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`
       : `<p class="empty">${CT.length ? 'Nenhum contato com esse filtro.' : 'Nenhum contato ainda. Eles entram sozinhos quando o morador abre um chamado pelo WhatsApp, ou use + Novo contato.'}</p>`);
 }
+/* 🕘 ponto dos técnicos (entrada, saída e chegadas com GPS) */
+let PT = null; const PTF = { mes: '', tec: '' };
+async function carregaPonto() { const r = await api(Object.assign({ acao: 'ponto_lista', mes: PTF.mes, tecnico: PTF.tec }, cred)).catch(() => null); if (r && r.ok) { PT = r; if (!PTF.mes) PTF.mes = r.mes; tela(); } }
+function vPonto() {
+  if (!PT) return '<p class="empty">Carregando…</p>';
+  const dt = d => d.split('-').reverse().slice(0, 2).join('/'), hm = m => m == null ? '—' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+  const dist = d => d == null ? '' : d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m';
+  const tot = {}; PT.dias.forEach(d => { tot[d.tec] = (tot[d.tec] || 0) + (d.min || 0); });
+  return `<p class="hint">Entrada e saída batidas no portal do técnico, e chegada em cada condomínio pelo botão "Cheguei", sempre com o GPS do celular. ⚠ = longe do condomínio.</p>
+  <div class="row" style="gap:10px;margin:0 0 14px"><label>Mês <input type="month" class="f" id="ptMes" value="${esc(PTF.mes || PT.mes)}"></label>
+  <label>Técnico <select class="f" id="ptTec"><option value="">Todos</option>${PT.tecnicos.map(t => `<option ${PTF.tec === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+  ${Object.keys(tot).length ? `<div class="placar">${Object.keys(tot).map(t => `<div><b>${hm(tot[t])}</b><span>${esc(t)} no mês (dias com entrada e saída)</span></div>`).join('')}</div>` : ''}
+  ${PT.dias.length ? `<table class="stack"><thead><tr><th>Dia</th><th>Técnico</th><th>Entrada</th><th>Saída</th><th>Horas</th><th>Chegadas</th><th>Registros</th></tr></thead><tbody>${PT.dias.map(d => `<tr>
+    <td>${dt(d.dia)}</td><td>${esc(d.tec)}</td><td>${esc(d.entrada || '—')}</td><td>${esc(d.saida || '—')}</td><td>${hm(d.min)}</td><td>${d.chegadas}${d.fora ? ` <span class="st fora">⚠ ${d.fora} fora</span>` : ''}</td>
+    <td><details><summary>ver ${d.reg.length}</summary>${d.reg.map(r => `<div style="padding:3px 0"><b>${esc(r.hora)}</b> ${esc(r.tipo)}${r.cond ? ' · ' + esc(r.cond) : ''}${r.os ? ' · ' + esc(r.os) : ''}${r.dist != null ? ` <span class="st ${r.dentro === 'NÃO' ? 'fora' : 'ok'}">${r.dentro === 'NÃO' ? '⚠ ' : '✔ '}${dist(r.dist)}</span>` : ''}${r.obs ? ' <small>(' + esc(r.obs) + ')</small>' : ''}${r.mapa ? ` · <a href="${esc(r.mapa)}" target="_blank" rel="noopener">mapa</a>` : ''}</div>`).join('')}</details></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Nenhum registro de ponto nesse mês.</p>'}`;
+}
 async function carregaMel() { const r = await api(Object.assign({ acao: 'melhorias' }, cred)).catch(() => null); if (r && r.ok) { MEL = r.melhorias; tela(); } }
 function vMel() {
   if (!MEL) return '<p class="empty">Carregando…</p>';
@@ -395,7 +412,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.arq) { if (t.textContent !== 'Confirmar arquivar') { t.textContent = 'Confirmar arquivar'; return; } acao({ acao: 'fila_arquivar', id: t.dataset.arq }, 'Atendimento arquivado.', t); return; }
   if (t.dataset.osconv) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'todas'; selTel = t.dataset.osconv; busca = ''; P.conversas = null; P.thread = null; tela(); carregar(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
-  if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; if (aba === 'base') BASE = null; if (aba === 'contatos') { CT = null; ACESSOS = null; } carregar(true); return; }
+  if (t.id === 'atual') { if (aba === 'ponto') { PT = null; carregaPonto(); } if (aba === 'melhorias') MEL = null; if (aba === 'base') BASE = null; if (aba === 'contatos') { CT = null; ACESSOS = null; } carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true, para: 'unidade' }; tela(); return; }
   if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos), c = x.contato || {}, sind = c.tipo && c.tipo !== 'Morador'; form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', para: sind ? 'condominio' : 'unidade', cargo: sind ? c.tipo : '', bloco: c.bloco || '', aptoNum: c.apto || (c.bloco ? '' : x.apto || ''), nome: c.nome || x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'cancForm') { form = null; tela(); return; }
@@ -507,7 +524,7 @@ app.addEventListener('change', async e => {
   if (t.id === 'fosc') { fOS.cond = t.value; tela(); }
   if (t.id === 'fosloc') { fOS.loc = t.value; tela(); }
 });
-app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } });
+app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } if (e.target.id === 'ptMes' || e.target.id === 'ptTec') { PTF[e.target.id === 'ptMes' ? 'mes' : 'tec'] = e.target.value; PT = null; carregaPonto(); tela(); } });
 if (cred.usuario && cred.senha) carregar(true); else login();
 }
 </script>
