@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129h">
+<link rel="stylesheet" href="estilo.css?v=20261129i">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,8 +22,8 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="qrcode.js?v=20261129h"></script>
-<script src="config.js?v=20261129h"></script>
+<script src="qrcode.js?v=20261129i"></script>
+<script src="config.js?v=20261129i"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
@@ -107,7 +107,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -242,7 +242,7 @@ function vOS() {
   const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.loc || (fOS.loc === 'comum') === /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '')));
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
-    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
+    (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.nota ? `<br><small>Avaliação: ${'★'.repeat(o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1)}${'☆'.repeat(5 - (o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1))}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn g mini" data-osconv="${esc(o.telFull)}">Conversa</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -255,6 +255,7 @@ function vOS() {
       <div class="row"><button class="btn" data-edsalva="${esc(o.n)}">Salvar alterações</button><button class="btn g" id="edFecha">Fechar</button></div></div></td></tr>` : ''}
     ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
 }
+let pvF = null, relMes = '', histAberto = {};
 let BASE = null, bcond = '', eqForm = null, mnForm = null, ACESSOS = null, ctAcesso = null;
 async function carregaBase() { const r = await api(Object.assign({ acao: 'base' }, cred)).catch(() => null); if (r && r.ok) { BASE = r; if (!bcond) bcond = P.condominios[0] || ''; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
 function vBase() {
@@ -276,7 +277,21 @@ function vBase() {
     <label class="lb">Passo a passo (um passo por linha)</label><textarea data-m2="passos" rows="5" placeholder="Verifique se a fotocélula está acesa&#10;Desligue o disjuntor do motor por 30 segundos&#10;Ligue de novo e teste o controle">${esc(mnForm.passos || '')}</textarea>
     <label class="lb">Vídeo (link do YouTube ou do Drive, opcional)</label><input class="f" data-m2="video" style="width:100%" placeholder="https://youtu.be/..." value="${esc(mnForm.video || '')}">
     <div class="row"><button class="btn" id="mnSalva">Salvar manual</button><button class="btn g" id="mnFecha">Cancelar</button></div></div>`;
-  h += `<h3>Equipamentos (${eqs.length})</h3>` + (eqs.length ? `<div class="eqgrid">${eqs.map(e => `<div class="card eq"><div class="qrbox">${qrSvg(e.link, 3)}</div><div class="eqtx"><b>${esc(e.nome)}</b><small>${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}</small><small>Código ${esc(e.codigo)} · ${e.manuais} manua${e.manuais === 1 ? 'l' : 'is'}</small>
+  const pv = BASE.prev.find(x => x.cond === bcond), pf = pvF && pvF.cond === bcond ? pvF : (pvF = Object.assign({ cond: bcond, freq: 'Mensal', dia: 10, tec: '', ativo: true }, pv || {}));
+  const meses = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return d.toISOString().slice(0, 7); }); if (!relMes) relMes = meses[1];
+  const rels = BASE.relatorios.filter(r => r.cond === bcond);
+  h += bcond ? `<div class="duas"><div class="card"><h3 style="margin-top:0">Manutenção preventiva</h3><p class="hint" style="margin:0 0 8px">A O.S. preventiva é criada sozinha (uns dias antes do dia escolhido) e agendada com o técnico. No celular, ele marca OK ou Defeito em cada equipamento; cada defeito vira uma O.S. corretiva.</p>
+    <div class="row"><label class="lb" style="margin:0">Frequência<br><select data-pv="freq">${['Mensal', 'Bimestral', 'Trimestral', 'Semestral', 'Anual'].map(f => `<option ${pf.freq === f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+    <label class="lb" style="margin:0">Dia do mês<br><input class="f" data-pv="dia" type="number" min="1" max="28" style="width:80px" value="${esc(pf.dia)}"></label>
+    <label class="lb" style="margin:0">Técnico<br><select data-pv="tec"><option value="">primeiro livre</option>${P.tecnicos.map(t => `<option ${pf.tec === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+    <label class="opt"><input type="checkbox" data-pv="ativo" ${pf.ativo !== false ? 'checked' : ''}> preventiva ativa para este condomínio</label>
+    <p class="hint" style="margin:6px 0 0">${pv ? (pv.ultima ? 'Última preventiva gerada: ' + esc(pv.ultima.split('-').reverse().join('/')) : 'Ainda não foi gerada nenhuma.') : 'Ainda não configurada.'}</p>
+    <div class="row"><button class="btn mini" id="pvSalva">Salvar</button><button class="btn g mini" id="pvGera">Gerar preventiva agora</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Relatório mensal</h3><p class="hint" style="margin:0 0 8px">PDF com chamados, preventivas, emergências, melhorias e satisfação. Todo dia 1º vai sozinho para os síndicos com acesso ao portal.</p>
+    <div class="row"><select id="relMes">${meses.map(m => `<option value="${m}" ${relMes === m ? 'selected' : ''}>${m.split('-').reverse().join('/')}</option>`).join('')}</select><button class="btn g mini" id="relGera">Gerar PDF</button><button class="btn mini" id="relEnvia">Gerar e enviar aos síndicos</button></div>
+    ${rels.length ? `<div class="rels">${rels.slice(0, 6).map(r => `<div><a href="${esc(r.pdf)}" target="_blank" rel="noopener">📄 ${esc(r.mes.split('-').reverse().join('/'))}</a> <small class="hint">${esc(r.enviado || 'não enviado')}</small></div>`).join('')}</div>` : ''}</div></div>` : '';
+  h += `<h3>Equipamentos (${eqs.length})</h3>` + (eqs.length ? `<div class="eqgrid">${eqs.map(e => `<div class="card eq"><div class="qrbox">${qrSvg(e.link, 3)}</div><div class="eqtx"><b>${esc(e.nome)}</b><small>${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}</small><small>Código ${esc(e.codigo)} · ${e.manuais} manua${e.manuais === 1 ? 'l' : 'is'}${(BASE.historico[e.codigo] || []).length ? ` · <button class="lnk" data-hist="${esc(e.codigo)}">${(BASE.historico[e.codigo] || []).length} registro${(BASE.historico[e.codigo] || []).length > 1 ? 's' : ''} no histórico</button>` : ''}</small>
+    ${histAberto[e.codigo] ? `<div class="histeq">${(BASE.historico[e.codigo] || []).map(x => `<div><small>${esc(x.data)} · ${esc(x.n)}</small> <span class="st ${x.status === 'OK' ? 'ok' : x.status === 'Defeito' ? 're' : cls(x.status)}">${esc(x.status)}</span><br>${esc(x.problema)}</div>`).join('')}</div>` : ''}
     <div class="chips"><button class="btn g mini" data-eqed="${esc(e.codigo)}">Editar</button><a class="btn g mini" href="${esc(e.link)}" target="_blank" rel="noopener">Testar</a><button class="btn g mini" data-eqprint="${esc(e.codigo)}">Imprimir</button><button class="btn perigo mini" data-eqdel="${esc(e.codigo)}">Excluir</button></div></div></div>`).join('')}</div>`
     : `<p class="empty">${bcond ? 'Nenhum equipamento neste condomínio ainda. Comece em + Equipamento: portões, interfones, câmeras, cancelas…' : 'Escolha um condomínio.'}</p>`);
   h += `<h3>Manuais que aparecem neste condomínio (${mans.length})</h3>` + (mans.length ? mans.map(m => `<div class="card manual"><div class="tk-top"><span><b>${esc(m.titulo)}</b><small>${esc(alvo(m))}</small></span><span class="chips" style="margin-left:auto"><button class="btn g mini" data-mned="${esc(m.id)}">Editar</button><button class="btn perigo mini" data-mndel="${esc(m.id)}">Excluir</button></span></div>
@@ -396,6 +411,10 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
   if (t.dataset.ctportal) { const c = CT.find(x => x.tel === t.dataset.ctportal); if (t.textContent.indexOf('Confirmar') < 0) { t.textContent = 'Confirmar: criar senha e enviar'; return; } acaoOS({ acao: 'portal_acesso', telefone: c.tel, enviar: true }, t, r => { ctAcesso = Object.assign({ nome: c.nome, enviado: !c.teste }, r); ACESSOS = null; aviso('Acesso ao portal criado.'); }); return; }
   if (t.id === 'acessoX') { ctAcesso = null; tela(); return; }
+  if (t.dataset.hist) { histAberto[t.dataset.hist] = !histAberto[t.dataset.hist]; tela(); return; }
+  if (t.id === 'pvSalva') { acaoOS({ acao: 'prev_salvar', cond: bcond, freq: pvF.freq, dia: pvF.dia, tec: pvF.tec, ativo: pvF.ativo !== false }, t, () => { BASE = null; pvF = null; aviso('Preventiva salva.'); }); return; }
+  if (t.id === 'pvGera') { if (t.textContent !== 'Confirmar: gerar agora') { t.textContent = 'Confirmar: gerar agora'; return; } acaoOS({ acao: 'prev_gerar', cond: bcond }, t, r => { BASE = null; aviso('Preventiva ' + r.n + ' criada. Veja em Ordens de serviço.'); }); return; }
+  if (t.id === 'relGera' || t.id === 'relEnvia') { const env = t.id === 'relEnvia'; if (env && t.textContent !== 'Confirmar envio') { t.textContent = 'Confirmar envio'; return; } const w = env ? null : window.open('', '_blank'); acaoOS({ acao: 'rel_gerar', cond: bcond, mes: relMes, enviar: env }, t, r => { BASE = null; if (w) w.location = r.url; aviso(env ? 'Relatório enviado para ' + r.enviados + ' síndico(s).' : 'Relatório gerado.'); }); return; }
   if (t.id === 'eqNovo') { if (!bcond) { aviso('Escolha o condomínio primeiro.', true); return; } eqForm = { tipo: BASE.tiposEq[0] }; mnForm = null; tela(); return; }
   if (t.id === 'eqFecha') { eqForm = null; tela(); return; }
   if (t.dataset.eqed) { const e = BASE.equipamentos.find(x => x.codigo === t.dataset.eqed); eqForm = Object.assign({}, e); mnForm = null; tela(); window.scrollTo(0, 0); return; }
@@ -452,6 +471,7 @@ app.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
   if (t.dataset.q !== undefined && eqForm) eqForm[t.dataset.q] = t.value;
+  if (t.dataset.pv !== undefined && pvF && t.type !== 'checkbox') pvF[t.dataset.pv] = t.value;
   if (t.dataset.m2 !== undefined && mnForm) mnForm[t.dataset.m2] = t.value;
   if (t.id === 'rnA') respNova.atalho = t.value; if (t.id === 'rnT') respNova.texto = t.value;
   if (t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
@@ -470,7 +490,9 @@ app.addEventListener('change', async e => {
   if (t.tagName === 'SELECT' && t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
   if (t.tagName === 'SELECT' && t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   if (t.id === 'fctcond') { fCT.cond = t.value; tela(); }
-  if (t.id === 'bcond') { bcond = t.value; eqForm = null; mnForm = null; tela(); }
+  if (t.id === 'bcond') { bcond = t.value; eqForm = null; mnForm = null; pvF = null; tela(); }
+  if (t.id === 'relMes') relMes = t.value;
+  if (t.dataset.pv !== undefined && pvF) { pvF[t.dataset.pv] = t.type === 'checkbox' ? t.checked : t.value; }
   if (t.tagName === 'SELECT' && t.dataset.q !== undefined && eqForm) eqForm[t.dataset.q] = t.value;
   if (t.tagName === 'SELECT' && t.dataset.m2 !== undefined && mnForm) mnForm[t.dataset.m2] = t.value;
   if (t.id === 'fosc') { fOS.cond = t.value; tela(); }

@@ -5,7 +5,7 @@
 <title>Portal do condomínio · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129h">
+<link rel="stylesheet" href="estilo.css?v=20261129i">
 <style>
 main{max-width:1100px;padding-top:18px}
 .abas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
@@ -25,11 +25,11 @@ main{max-width:1100px;padding-top:18px}
 </style>
 </head>
 <body>
-<header class="topo trilhas" hidden><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div><small id="quem"></small></header>
+<header class="topo trilhas" hidden><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div><small id="quem"></small></header>
 <div id="bar"></div>
 <main id="app"></main>
-<script src="qrcode.js?v=20261129h"></script>
-<script src="config.js?v=20261129h"></script>
+<script src="qrcode.js?v=20261129i"></script>
+<script src="config.js?v=20261129i"></script>
 <script>
 {
 let cred = { login: pega('cond_login'), senha: pega('cond_senha') }, D = null, aba = 'chamados', filtro = 'abertos', novo = { urgente: false }, fotos = {};
@@ -40,7 +40,7 @@ const FECHADOS = ['Concluída', 'Cancelada', 'Visita improdutiva'];
 
 function login(msg) {
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Portal do condomínio</span></div>
   <p class="hint">Para síndicos, zeladores e administradoras acompanharem os chamados, abrirem novos e verem os manuais dos equipamentos.</p>
   <form id="fl"><label class="lb" for="ll">Usuário</label><input class="f" id="ll" autocomplete="username" value="${esc(cred.login)}" style="width:100%">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password" style="width:100%">
@@ -91,6 +91,7 @@ function vManuais() {
   return `<div class="filtros"><button class="btn g mini" id="printAll">🖨 Imprimir todas as etiquetas QR</button></div>` + D.equipamentos.map(e => `<div class="card eq2"><div><div class="qrbox">${qrSvg(e.link, 3)}</div><button class="btn g mini" data-print="${esc(e.codigo)}" style="margin-top:8px">Imprimir</button></div>
     <div><b style="font-size:18px">${esc(e.nome)}</b><br><small class="hint">${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}${D.conds.length > 1 ? ' · ' + esc(e.cond) : ''} · código ${esc(e.codigo)}</small>
     ${e.manuais.length ? e.manuais.map(m => `<details><summary>${esc(m.titulo)}</summary><ol>${m.passos.split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${m.video ? `<a href="${esc(m.video)}" target="_blank" rel="noopener">🎥 Ver vídeo</a>` : ''}</details>`).join('') : '<p class="hint" style="margin:10px 0 0">Ainda sem manuais para este equipamento.</p>'}
+    ${e.historico && e.historico.length ? `<details><summary>Histórico (${e.historico.length})</summary>${e.historico.map(x => `<div style="font-size:14px;padding:4px 0;border-top:1px solid var(--suave)"><small class="hint">${esc(x.data)} · ${esc(x.n)}</small> ${esc(x.problema)}</div>`).join('')}</details>` : ''}
     <div class="row"><button class="btn g mini" data-abrireq="${esc(e.codigo)}">Abrir chamado deste equipamento</button></div></div></div>`).join('');
 }
 function vMelhorias() {
@@ -103,7 +104,8 @@ function vResumo() {
   return `<p class="hint">Números de ${esc(mesTxt)}. Chamados das unidades entram só na contagem, sem dados dos moradores.</p><div class="tiles">
   <div><b>${m.total}</b><span>chamados no mês</span></div><div><b>${m.comuns}</b><span>em áreas comuns</span></div><div><b>${m.unidades}</b><span>em unidades</span></div>
   <div><b>${m.concluidos}</b><span>concluídos</span></div><div><b>${m.emergencias}</b><span>emergências</span></div><div><b>${m.abertos}</b><span>em andamento agora</span></div>
-  <div><b>${m.horas ? String(m.horas).replace('.', ',') + ' h' : '—'}</b><span>tempo médio até concluir</span></div></div>`;
+  <div><b>${m.horas ? String(m.horas).replace('.', ',') + ' h' : '—'}</b><span>tempo médio até concluir</span></div><div><b>${D.notaMedia ? String(D.notaMedia).replace('.', ',') + ' / 5' : '—'}</b><span>satisfação média</span></div></div>
+  <h3>Relatórios mensais</h3>${D.relatorios.length ? D.relatorios.map(r => `<div class="card" style="padding:12px 16px"><a href="${esc(r.pdf)}" target="_blank" rel="noopener">📄 Relatório de ${esc(r.mes.split('-').reverse().join('/'))}${D.conds.length > 1 ? ' · ' + esc(r.cond) : ''}</a></div>`).join('') : '<p class="empty">O relatório do mês chega aqui e no seu WhatsApp todo dia 1º.</p>'}`;
 }
 async function carregaFotos() {
   for (const img of app.querySelectorAll('img[data-foto]')) {

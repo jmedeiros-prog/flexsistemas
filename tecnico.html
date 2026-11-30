@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129h">
+<link rel="stylesheet" href="estilo.css?v=20261129i">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -21,6 +21,12 @@ main{max-width:640px;padding-top:18px}
 .vidbox video{width:100%;max-height:320px;border-radius:10px;background:#000;display:block;margin-top:4px}
 
 .card.emerg{border:2px solid var(--alarme);background:#fff5f5}.card.emerg b{color:#a11d1d}
+
+.ck{display:flex;flex-direction:column;gap:8px;margin-top:6px}.ckit{border:1.5px solid var(--linha);border-radius:10px;padding:10px 12px;background:#fff}
+.ckit.ok{border-color:#9bd8bd;background:#f2fbf6}.ckit.defeito{border-color:#f0b3b3;background:#fff6f6}
+.ckit b{display:block}.ckit small{color:var(--mut);font-size:13px}.ckb{display:flex;gap:8px;margin-top:8px}
+.ckb button{flex:1;border:1.5px solid var(--linha);background:#fff;border-radius:8px;padding:8px;font:600 14px Poppins,sans-serif;cursor:pointer;min-height:42px}
+.ckb button.on{border-color:var(--cobalto);background:var(--cobalto);color:#fff}.ckfoto{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;margin-top:6px}
 h3.dia{margin:20px 0 8px;font-size:20px}
 .hist summary{cursor:pointer;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary::after{content:" ▾";color:var(--mut)}
 .hi{padding:10px 0;border-top:1px solid var(--suave);font-size:15px}.hi:first-of-type{margin-top:10px}.hi small{color:var(--mut)}
@@ -28,13 +34,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261129h"></script>
+<script src="config.js?v=20261129i"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
+let RAST = pega('tec_rastreio') || '', geoId = null, geoUlt = 0;
 let EMERG = [], cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
@@ -68,6 +75,22 @@ function ligaVideo(obj, id, depois) {
     box.querySelector('[data-vstop]').onclick = parar;
     rec.start(1000);
   };
+}
+function iniciaRastreio(n) {
+  if (!navigator.geolocation) return;
+  RAST = n; guarda('tec_rastreio', n);
+  if (geoId !== null) navigator.geolocation.clearWatch(geoId);
+  geoId = navigator.geolocation.watchPosition(p => {
+    if (!RAST || Date.now() - geoUlt < 25000) return; geoUlt = Date.now();
+    api(Object.assign({ acao: 'tec_local', os: RAST, lat: p.coords.latitude, lng: p.coords.longitude, prec: p.coords.accuracy }, cred)).catch(() => { });
+  }, () => { aviso('Libere a localização no celular para o cliente acompanhar sua chegada.', true); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  barraRastreio();
+}
+function paraRastreio() { if (geoId !== null) navigator.geolocation.clearWatch(geoId); geoId = null; RAST = ''; guarda('tec_rastreio'); barraRastreio(); }
+function barraRastreio() {
+  let el = document.getElementById('rastBar'); if (!el) { el = document.createElement('div'); el.id = 'rastBar'; document.getElementById('filaBar').after(el); }
+  el.innerHTML = RAST ? `<div class="msgbar" style="background:var(--fibra);color:#04263f">📍 Compartilhando sua localização com o cliente (${esc(RAST)}). <button class="btn g mini" id="rastStop" style="margin-left:8px">Parar</button></div>` : '';
+  const b = document.getElementById('rastStop'); if (b) b.onclick = paraRastreio;
 }
 const RASC = 'tec_rasc', FILA = 'tec_fila', CACHE = 'tec_cache';
 try { rasc = JSON.parse(localStorage.getItem(RASC) || '{}') || {}; } catch (e) { rasc = {}; }
@@ -105,7 +128,7 @@ setInterval(() => { if (!sel && !nova && cred.senha && !document.hidden) carrega
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129h" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -120,6 +143,7 @@ async function carregar(login) {
     document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
+    if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
     lista = r.os; EMERG = r.emergencias || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila();
     if (lerFila().length) processaFila();
   } catch (e) {
@@ -218,7 +242,10 @@ function tela() {
     <div class="row"><button class="btn" id="chegar" style="width:100%">Cheguei</button></div></div>`;
   } else {
     h += `<div class="card"><div class="passo"><span>2</span><b>Serviço realizado</b></div><p class="hint" style="margin:4px 0 0">${esc(o.liberacao || 'Chegada registrada às ' + o.chegada)}</p>
-    <label class="lb" for="serv">O que foi feito</label><textarea id="serv" rows="3" placeholder="Ex.: troca do amplificador do 13º andar, sinal normalizado">${esc(r.servico)}</textarea>
+    ${o.checklistBase && o.checklistBase.length ? `<p class="lb">Checklist da preventiva (${o.checklistBase.filter(e => (r.ck || {})[e.codigo] && r.ck[e.codigo].status).length} de ${o.checklistBase.length})</p><div class="ck">${o.checklistBase.map(e => { const c = (r.ck || {})[e.codigo] || {}; return `<div class="ckit ${c.status || ''}"><div><b>${esc(e.nome)}</b><small>${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''}</small></div>
+      <div class="ckb"><button class="${c.status === 'ok' ? 'on' : ''}" data-ck="${esc(e.codigo)}" data-v="ok">✅ OK</button><button class="${c.status === 'defeito' ? 'on' : ''}" data-ck="${esc(e.codigo)}" data-v="defeito">❌ Defeito</button></div>
+      ${c.status === 'defeito' ? `<input class="f" data-ckobs="${esc(e.codigo)}" placeholder="Qual o defeito?" value="${esc(c.obs || '')}" style="width:100%;margin-top:8px"><label class="btn g mini" style="margin-top:6px">${c.foto ? '📷 Trocar foto' : '📷 Foto do defeito'}<input type="file" accept="image/*" capture="environment" data-ckfoto="${esc(e.codigo)}" hidden></label>${c.foto ? `<img src="${c.foto}" alt="" class="ckfoto">` : ''}` : ''}</div>`; }).join('')}</div>` : ''}
+    <label class="lb" for="serv">${o.checklistBase && o.checklistBase.length ? 'Observações gerais (opcional)' : 'O que foi feito'}</label><textarea id="serv" rows="3" placeholder="Ex.: troca do amplificador do 13º andar, sinal normalizado">${esc(r.servico)}</textarea>
     <label class="lb" for="mat">Materiais usados (opcional: toque para adicionar ou escreva)</label><div class="chips">${MATS.map(m => `<button class="chip" data-mat="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>
     <input class="f" id="mat" style="width:100%;margin-top:6px" value="${esc(r.materiais)}" placeholder="Ex.: 2 conectores F">
     <p class="lb">Fotos (antes e depois)</p><label class="btn g" style="display:inline-flex;align-items:center;gap:8px">+ Adicionar fotos<input type="file" id="fotos" accept="image/*" multiple hidden></label> <small class="hint">${r.fotos.length ? r.fotos.length + ' de 8' : 'até 8 fotos'}</small>
@@ -306,6 +333,7 @@ function ligaTela(o, r) {
   };
   const q = id => document.getElementById(id);
   app.querySelectorAll('[data-caminho]').forEach(b => b.onclick = async () => {
+    iniciaRastreio(o.n);
     b.disabled = true; const x = await api(Object.assign({ acao: 'tec_caminho', os: o.n, minutos: b.dataset.caminho }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo em instantes.' }));
     b.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('O morador foi avisado que você chega em ' + b.dataset.caminho + ' min.'); carregar();
   });
@@ -348,11 +376,17 @@ function ligaTela(o, r) {
   c.onpointermove = e => { if (!on) return; const [a, b] = p(e); x.lineTo(a, b); x.stroke(); };
   c.onpointerup = () => { on = false; r.sig = c.toDataURL('image/png'); salvaRasc(); };
   document.getElementById('limpa').onclick = () => { r.sig = ''; salvaRasc(); tela(); };
+  app.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => { r.ck = r.ck || {}; const c = r.ck[b.dataset.ck] = r.ck[b.dataset.ck] || {}; c.status = b.dataset.v; salvaRasc(); tela(); });
+  app.querySelectorAll('[data-ckobs]').forEach(i => i.oninput = () => { r.ck[i.dataset.ckobs].obs = i.value; salvaRasc(); });
+  app.querySelectorAll('[data-ckfoto]').forEach(i => i.onchange = async e => { const f = e.target.files[0]; if (!f) return; r.ck[i.dataset.ckfoto].foto = await reduzImagem(f, 1024, .6); salvaRasc(); tela(); });
   const fechar = async (modo, btn) => {
-    if (!r.servico.trim()) { aviso('Descreva o que foi feito antes de fechar.', true); return; }
+    const base = o.checklistBase || [], ck = base.map(e => Object.assign({ codigo: e.codigo, nome: e.nome }, (r.ck || {})[e.codigo] || {}));
+    if (base.length && ck.some(x => !x.status)) { aviso('Marque OK ou Defeito em todos os equipamentos do checklist.', true); return; }
+    if (ck.some(x => x.status === 'defeito' && !String(x.obs || '').trim())) { aviso('Descreva o defeito de cada equipamento marcado com Defeito.', true); return; }
+    if (!base.length && !r.servico.trim()) { aviso('Descreva o que foi feito antes de fechar.', true); return; }
     if (modo === 'sig' && !r.sig) { aviso('Falta a assinatura do morador.', true); return; }
     btn.disabled = true; aviso('Enviando… (fotos podem levar alguns segundos)');
-    enviaOuGuarda({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, video: r.video || '', modo, assinatura: modo === 'sig' ? r.sig : '' }, 'fechamento da ' + o.n, off => {
+    enviaOuGuarda({ acao: 'tec_fechar', os: o.n, servico: r.servico, materiais: r.materiais, fotos: r.fotos, video: r.video || '', checklist: ck, modo, assinatura: modo === 'sig' ? r.sig : '' }, 'fechamento da ' + o.n, off => {
       btn.disabled = false; delete rasc[o.n]; salvaRasc(); sel = null;
       if (!off) aviso(modo === 'sig' ? 'O.S. fechada com assinatura.' : 'O.S. fechada. O morador vai confirmar pelo WhatsApp.');
       off ? tela() : carregar();

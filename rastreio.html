@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acompanhe o técnico · Flex Sistemas</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><meta name="theme-color" content="#023059">
+<link rel="stylesheet" href="estilo.css?v=20261129i">
+<style>
+main{max-width:720px;padding-top:18px}
+.status{display:flex;gap:14px;align-items:center}.status .ic{font-size:34px}
+.mapa{width:100%;height:min(60vh,460px);border:0;border-radius:var(--r2);background:var(--suave);display:block}
+.pulso{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sinal);margin-right:6px;animation:p 1.6s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(30,158,106,.5)}100%{box-shadow:0 0 0 12px rgba(30,158,106,0)}}
+@media(prefers-reduced-motion:reduce){.pulso{animation:none}}
+</style>
+</head>
+<body>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129i" alt="Flex Sistemas"><span class="secao">Acompanhe o técnico</span></div></header>
+<main id="app"><p class="empty">Carregando…</p></main>
+<script src="config.js?v=20261129i"></script>
+<script>
+{
+const q = new URLSearchParams(location.search), os = q.get('os') || '', k = q.get('k') || '', app = document.getElementById('app');
+let ultimo = '';
+const ha = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'agora mesmo' : m === 1 ? 'há 1 minuto' : 'há ' + m + ' minutos'; };
+async function atualiza() {
+  let r; try { r = await api({ acao: 'rastreio', os, k }); } catch (e) { return; }
+  if (!r.ok) { app.innerHTML = `<div class="card"><b>Link inválido</b><p class="hint" style="margin:6px 0 0">${esc(r.erro || 'Confira o link recebido pelo WhatsApp.')}</p></div>`; return; }
+  const tec = esc(r.tec || 'O técnico');
+  if (r.chegou) { app.innerHTML = `<div class="card status"><span class="ic">✅</span><div><b>${tec} chegou ao ${esc(r.cond)}</b><p class="hint" style="margin:4px 0 0">${esc(r.n)} · ${esc(r.status)}. Você pode fechar esta página.</p></div></div>`; clearInterval(timer); return; }
+  const l = r.local, eta = r.aCaminho ? r.aCaminho.replace(/^(\d\d:\d\d)\s*\(chega em ~(\d+) min\)/, 'saiu às $1, previsão de $2 min') : '';
+  let h = `<div class="card status"><span class="ic">🚗</span><div><b>${tec} está a caminho</b><p class="hint" style="margin:4px 0 0">${esc(r.n)} · ${esc(r.cond)}${eta ? ' · ' + esc(eta) : ''}</p></div></div>`;
+  if (l) {
+    const d = 0.006, bbox = [l.lng - d, l.lat - d * .7, l.lng + d, l.lat + d * .7].join(',');
+    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${l.lat},${l.lng}`;
+    h += `<p style="margin:0 0 8px"><span class="pulso"></span>Localização atualizada ${ha(r.agora - l.ts)}</p>
+      ${ultimo === src ? document.getElementById('mapa').outerHTML : `<iframe id="mapa" class="mapa" title="Localização do técnico" src="${src}"></iframe>`}
+      <div class="row"><a class="btn g" href="https://www.google.com/maps?q=${l.lat},${l.lng}" target="_blank" rel="noopener">Abrir no Google Maps</a></div>`;
+    ultimo = src;
+  } else h += `<div class="card"><p style="margin:0">Aguardando a localização do técnico. A página atualiza sozinha.</p></div>`;
+  h += `<p class="hint">Quando ${tec} chegar, você recebe uma mensagem no WhatsApp para confirmar.</p>`;
+  app.innerHTML = h;
+}
+atualiza(); const timer = setInterval(atualiza, 20000);
+}
+</script>
+</body>
+</html>
