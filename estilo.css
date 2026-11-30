@@ -258,3 +258,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .histeq{margin-top:8px;max-height:220px;overflow:auto;font-size:13px}.histeq div{padding:5px 0;border-top:1px solid var(--suave)}.histeq .st{font-size:11px;padding:0 7px}
 
 .card.noite{border-left:5px solid #e59a2b;background:#fffaf2}.noite-os{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #f3e3c8;font-size:14px}
+
+/* ditado por voz */
+.btn.voz{margin:6px 0 4px;width:100%}
+.btn.voz.ouvindo{background:#fdecec;border-color:#d93025;color:#b3261e;animation:pulsaVoz 1.2s ease-in-out infinite}
+@keyframes pulsaVoz{50%{box-shadow:0 0 0 6px rgba(217,48,37,.15)}}
+@media (prefers-reduced-motion:reduce){.btn.voz.ouvindo{animation:none}}

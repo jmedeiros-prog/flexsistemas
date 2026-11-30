@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130a">
+<link rel="stylesheet" href="estilo.css?v=20261130b">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -34,10 +34,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130a" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261130a"></script>
+<script src="config.js?v=20261130b"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
@@ -128,7 +128,7 @@ setInterval(() => { if (!sel && !nova && cred.senha && !document.hidden) carrega
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130a" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130b" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -423,6 +423,42 @@ function ligaTela(o, r) {
 app.addEventListener('click', e => { const b = e.target.closest('[data-os]'); if (b) { sel = b.dataset.os; tela(); window.scrollTo(0, 0); } });
 if (cred.tecnico && cred.senha) carregar(); else telaLogin();
 }
+
+/* 🎤 ditado: o técnico fala e o texto aparece no campo (pode corrigir depois). Usa o reconhecimento de voz do próprio navegador (Chrome/Android, Safari/iPhone). */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let gravando = null;
+const TXT_VOZ = '🎤 Falar em vez de digitar';
+function ativaVoz() {
+  app.querySelectorAll('textarea').forEach(t => {
+    if (t.dataset.voz) return; t.dataset.voz = '1';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn g mini voz'; b.textContent = TXT_VOZ;
+    t.insertAdjacentElement('afterend', b); b.onclick = () => falar(t, b);
+  });
+}
+function falar(t, b) {
+  if (!SR) { aviso('Este navegador não transcreve aqui. Toque no campo e use o 🎤 do teclado do celular.', true); t.focus(); return; }
+  if (gravando) { gravando.stop(); return; }
+  const rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+  const base = t.value.trim() ? t.value.trim() + ' ' : ''; let final = '';
+  const poe = v => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+  rec.onresult = e => {
+    if (!t.isConnected) { rec.stop(); return; }
+    let parcial = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) final += x[0].transcript.trim() + ' '; else parcial += x[0].transcript; }
+    poe((base + final + parcial).replace(/\s+/g, ' '));
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') aviso('Libere o microfone para este site nas permissões do navegador e tente de novo.', true);
+    else if (e.error === 'network') aviso('A transcrição precisa de internet. Sem sinal, use o 🎤 do teclado ou digite.', true);
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') aviso('Não consegui ouvir (' + e.error + '). Tente de novo.', true);
+  };
+  rec.onend = () => {
+    gravando = null; b.classList.remove('ouvindo'); b.textContent = TXT_VOZ;
+    if (t.isConnected && final) { let v = (base + final).trim(); v = v.charAt(0).toUpperCase() + v.slice(1); if (!/[.!?]$/.test(v)) v += '.'; poe(v); }
+  };
+  try { rec.start(); gravando = rec; b.classList.add('ouvindo'); b.textContent = '⏹ Parar · ouvindo…'; } catch (err) { aviso('Não consegui abrir o microfone. Tente de novo.', true); }
+}
+new MutationObserver(ativaVoz).observe(app, { childList: true, subtree: true });
 </script>
 </body>
 </html>
