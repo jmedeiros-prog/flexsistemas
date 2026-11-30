@@ -1,10 +1,20 @@
 // Cole aqui o link do App da Web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTtdGuGCjRnwdWa67J7ytrHWBCXoHRDRoeqxE5PL3np8q4Bcena_7Wj4CKFzU_zzFS-A/exec';
 
+/* ⚡ barra fina no topo enquanto o sistema responde: o clique dá retorno na hora */
+let _pend = 0, _barT = null;
+function _barra(on) {
+  let b = document.getElementById('carregaBar');
+  if (!b) { b = document.createElement('div'); b.id = 'carregaBar'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', 'Carregando'); document.body.appendChild(b); }
+  if (on) { clearTimeout(_barT); _barT = setTimeout(() => b.classList.add('on'), 120); } else { clearTimeout(_barT); b.classList.remove('on'); }
+}
 async function api(dados) {
-  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(dados) });
-  if (!r.ok) throw new Error('Falha de conexão (' + r.status + ')');
-  return r.json();
+  _pend++; _barra(true);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(dados) });
+    if (!r.ok) throw new Error('Falha de conexão (' + r.status + ')');
+    return await r.json();
+  } finally { if (--_pend <= 0) { _pend = 0; _barra(false); } }
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const negrito = s => esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');

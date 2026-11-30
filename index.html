@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130d">
+<link rel="stylesheet" href="estilo.css?v=20261130f">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130f" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,8 +22,8 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="qrcode.js?v=20261130d"></script>
-<script src="config.js?v=20261130d"></script>
+<script src="qrcode.js?v=20261130f"></script>
+<script src="config.js?v=20261130f"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
@@ -107,23 +107,34 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130f" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
   document.getElementById('fl').onsubmit = e => { e.preventDefault(); cred = { usuario: document.getElementById('lu').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
 }
+/* ⚡ atualização: a cada 4 s com uma conversa aberta, 8 s na fila, 15 s nas outras abas; pausa com a aba do navegador escondida */
+let _ult = 0, _carregando = false;
+function tick() {
+  if (document.hidden || _carregando || !P) return;
+  const intervalo = aba === 'fila' && (conv || selTel) ? 4000 : aba === 'fila' ? 8000 : 15000;
+  if (Date.now() - _ult >= intervalo - 500) carregar();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && P && !_carregando) carregar(); });
 async function carregar(primeira) {
+  // ⚡ abre na hora com os dados da última vez (guardados só nesta aba do navegador) e atualiza em seguida
+  if (!P) { try { const c = JSON.parse(sessionStorage.getItem('central_cache') || 'null'); if (c && c.u === cred.usuario && c.r) { P = c.r; document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false; tela(); } } catch (x) { } }
+  _carregando = true; _ult = Date.now();
   try {
     const r = await api(Object.assign({ acao: 'painel', todas: aba === 'fila' && modoAt === 'todas', tel: aba === 'fila' && modoAt === 'todas' ? selTel : '' }, cred));
     if (!r.ok) { clearInterval(timer); login(r.erro); return; }
     if (primeira) { guarda('central_usuario', cred.usuario); guarda('central_senha', cred.senha); }
-    P = r;
+    P = r; try { sessionStorage.setItem('central_cache', JSON.stringify({ u: cred.usuario, r })); } catch (x) { }
     document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
     const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
     led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
     const aa = document.getElementById('ativaAviso'); if (aa) aa.onclick = () => Notification.requestPermission().then(p => { aviso(p === 'granted' ? 'Pronto: você vai ver um aviso na tela quando chegar mensagem.' : 'O navegador bloqueou os avisos. Libere em Configurações do site.', p !== 'granted'); aa.remove(); });
-    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; clearInterval(timer); timer = null; login(); };
+    document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; try { sessionStorage.removeItem('central_cache'); } catch (x) { } P = null; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;
     delta = Date.now() - (r.agora || Date.now());
     const novos = r.fila.filter(x => morAnt[x.id] !== undefined ? morN(x) > morAnt[x.id] : somAnt !== null);
@@ -143,8 +154,9 @@ async function carregar(primeira) {
     const ms2 = document.getElementById('waMsgs'); if (ms2 && !noFim) ms2.scrollTop = topo;
     const li2 = app.querySelector('.wa-itens'); if (li2) li2.scrollTop = liTop;
     if (foco) { const el = document.getElementById(foco.id); if (el) { el.focus(); try { el.setSelectionRange(foco.a, foco.b); } catch (e) { } } }
-    if (!timer) timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000);
+    if (!timer) timer = setInterval(tick, 1000);
   } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
+  finally { _carregando = false; if (!timer && P) timer = setInterval(tick, 1000); }
 }
 function tela() {
   const pend = P.fila.filter(f => f.status === 'Aguardando').length, hj = hoje();
@@ -397,7 +409,7 @@ document.getElementById('shell').addEventListener('click', e => {
   const cp = e.target.closest('[data-copia]');
   if (cp) { const u = new URL(cp.dataset.copia, location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => aviso('Link copiado: ' + u)).catch(() => aviso('Link do portal: ' + u)); return; }
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); clearInterval(timer); timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000); tela(); return; }
+  if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
   if (t.dataset.respdel || e.target.dataset.respdel) { const el = e.target.closest('[data-respdel]'); acaoOS({ acao: 'resposta_excluir', l: el.dataset.respdel, atalho: el.dataset.respat }, t, () => { RESP = undefined; carregaRespostas(); }); return; }
   if (t.dataset.resp) { const r = RESP.find(z => String(z.l) === t.dataset.resp), x = P.fila.find(f => f.id === conv); if (!r || !x) return; const nome = String((x.contato && x.contato.nome) || x.nome || '').split(' ')[0], txt = r.texto.replace(/\{nome\}/g, nome || '').replace(/\{atendente\}/g, String(P.nome).split(' ')[0]).replace(/Olá, !/, 'Olá!'); const ta = document.getElementById('waTxt'); rascMsg[conv] = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; ta.value = rascMsg[conv]; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (t.id === 'respGer') { respGer = !respGer; tela(); return; }
