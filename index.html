@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129d">
+<link rel="stylesheet" href="estilo.css?v=20261129e">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129e" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,7 +22,7 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="config.js?v=20261129d"></script>
+<script src="config.js?v=20261129e"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
@@ -46,6 +46,22 @@ try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { v
 const iniciais = n => esc((n || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
 const morN = x => x.morN !== undefined ? x.morN : x.chat.filter(m => m.de === 'mor').length;
 let modoAt = 'fila', selTel = '';
+let RESP = null, respGer = false, respNova = { atalho: '', texto: '' }, anexo = null, delta = 0, morAnt = {}, aud = {};
+const minEspera = x => x.esperaDesde ? Math.floor((Date.now() - delta - x.esperaDesde) / 60000) : -1;
+function corEspera(x) { const m = minEspera(x); if (m < 0 || !P.espera) return ''; return m >= P.espera[1] ? 'esp2' : m >= P.espera[0] ? 'esp1' : ''; }
+function txtMin(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+function htmlMidia(md) {
+  if (!md || !md.id) return '';
+  const u = fotos['m' + md.id];
+  if (md.tipo === 'imagem') return `<img class="mid-img" data-midia="${esc(md.id)}" ${u ? `src="${u}"` : ''} alt="Foto enviada">`;
+  if (md.tipo === 'audio') return `<audio controls preload="none" data-midia="${esc(md.id)}" ${u ? `src="${u}"` : ''}></audio>`;
+  return `<a class="mid-doc" href="https://drive.google.com/file/d/${esc(md.id)}/view" target="_blank" rel="noopener">${md.tipo === 'video' ? '🎬 Abrir vídeo' : '📎 ' + esc(md.nome || 'Abrir arquivo')}</a>`;
+}
+function textoBolha(m) { if (!m.midia) return esc(m.texto); const i = m.texto.indexOf(': '); return htmlMidia(m.midia) + (i > 0 ? `<span class="leg">${esc(m.texto.slice(i + 2))}</span>` : ''); }
+async function carregaRespostas() { const r = await api(Object.assign({ acao: 'respostas' }, cred)).catch(() => null); if (r && r.ok) { RESP = r.respostas; if (aba === 'fila') tela(); } }
+function avisoTela(titulo, corpo, id) {
+  try { if (!('Notification' in window) || Notification.permission !== 'granted') return; const n = new Notification(titulo, { body: corpo, icon: 'icone.png', tag: 'flex-' + id }); n.onclick = () => { window.focus(); aba = 'fila'; modoAt = 'fila'; conv = id; tela(); n.close(); }; } catch (e) { }
+}
 const naoLidas = x => vistos[x.id] === undefined ? -1 : Math.max(0, morN(x) - vistos[x.id]);
 function marcaVisto(x) { if (vistos[x.id] !== morN(x)) { vistos[x.id] = morN(x); const ids = new Set(P.fila.map(f => f.id)); Object.keys(vistos).forEach(k => { if (!ids.has(k)) delete vistos[k]; }); guarda('central_vistos', JSON.stringify(vistos)); } }
 function bip() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .35); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .35); } catch (e) { } }
@@ -75,7 +91,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129e" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -89,13 +105,19 @@ async function carregar(primeira) {
     P = r;
     document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
     const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
-    led.innerHTML = `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
+    led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
+    const aa = document.getElementById('ativaAviso'); if (aa) aa.onclick = () => Notification.requestPermission().then(p => { aviso(p === 'granted' ? 'Pronto: você vai ver um aviso na tela quando chegar mensagem.' : 'O navegador bloqueou os avisos. Libere em Configurações do site.', p !== 'granted'); aa.remove(); });
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;
+    delta = Date.now() - (r.agora || Date.now());
+    const novos = r.fila.filter(x => morAnt[x.id] !== undefined ? morN(x) > morAnt[x.id] : somAnt !== null);
+    if (somAnt !== null && novos.length && (document.hidden || aba !== 'fila' || conv !== novos[0].id)) { const x = novos[0]; avisoTela('Nova mensagem · ' + (x.nome || x.tel || 'Morador'), (x.ultTexto || x.motivo || '').replace(/^Bot: /, ''), x.id); }
+    morAnt = {}; r.fila.forEach(x => morAnt[x.id] = morN(x));
     const somAgora = r.fila.reduce((a, x) => a + morN(x), 0) + r.fila.length;
     if (somAnt !== null && somAgora > somAnt) bip();
     somAnt = somAgora;
-    const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca');
+    if ([...document.querySelectorAll('#waMsgs audio')].some(a => !a.paused)) return; // não corta o áudio que está tocando
+    const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca' || ativo.id === 'rnA' || ativo.id === 'rnT');
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
     if ((form || agOS || edOS || ctForm || idF) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
@@ -118,6 +140,7 @@ function tela() {
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
   const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos' }[aba];
   if (aba === 'contatos' && !CT) carregaCT();
+  if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
   if (aba === 'melhorias' && !MEL) carregaMel();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
@@ -132,7 +155,7 @@ function bolhas(msgs, marco) {
   let h = '', sep = false;
   msgs.forEach(m => {
     if (marco && !sep && m.ts >= marco.ts) { h += `<div class="wa-sep">${esc(marco.txt)}</div>`; sep = true; }
-    h += `<div class="cm ${m.de}${m.envio ? ' envio' : ''}"><small>${m.de === 'mor' ? 'Morador' : m.de === 'bot' ? 'Bot' : esc(m.quem || 'Atendente')} · ${esc(m.t)}${m.envio ? ' · enviando…' : ''}</small>${esc(m.texto)}</div>`;
+    h += `<div class="cm ${m.de}${m.envio ? ' envio' : ''}"><small>${m.de === 'mor' ? 'Morador' : m.de === 'bot' ? 'Bot' : esc(m.quem || 'Atendente')} · ${esc(m.t)}${m.envio ? ' · enviando…' : ''}</small>${textoBolha(m)}</div>`;
   });
   if (marco && !sep) h += `<div class="wa-sep">${esc(marco.txt)}</div>`;
   return h || '<div class="wa-sep" style="background:none">Nenhuma mensagem ainda.</div>';
@@ -162,10 +185,10 @@ function vFila() {
   if (!conv && f.length && window.innerWidth > 900) conv = f[0].id;
   const lista = f.filter(x => !q || [x.nome, x.cond, x.apto, x.os, x.motivo, x.tel].join(' ').toLowerCase().includes(q));
   const x = f.find(y => y.id === conv); if (x) marcaVisto(x);
-  const itens = lista.map(y => { const n = naoLidas(y); return `<button class="wa-it ${y.id === conv ? 'sel' : ''} ${y.pessoas ? 'facial' : ''} ${y.fora ? 'fora' : ''}" data-conv="${esc(y.id)}">
+  const itens = lista.map(y => { const n = naoLidas(y), me = minEspera(y), ce = corEspera(y); return `<button class="wa-it ${y.id === conv ? 'sel' : ''} ${y.pessoas ? 'facial' : ''} ${y.fora ? 'fora' : ''} ${ce}" data-conv="${esc(y.id)}">
     <span class="av">${iniciais(y.nome)}</span>
     <span class="wa-meio"><b>${esc(y.nome || y.tel || 'Morador')}</b><small>${esc(y.cond || 'condomínio não informado')}${y.apto ? ', ' + esc(y.apto) : ''}</small><span class="prev">${esc(y.ultTexto || y.motivo)}</span></span>
-    <span class="wa-dir"><small>${esc(y.ultHora || '')}</small>${n === -1 ? '<span class="nv">nova</span>' : n ? `<span class="nv">${n}</span>` : ''}${y.status === 'Aguardando foto' ? '<span class="tag">foto</span>' : y.pessoas ? '<span class="tag">facial</span>' : y.fora ? '<span class="tag">fora do horário</span>' : ''}</span></button>`; }).join('');
+    <span class="wa-dir"><small>${esc(y.ultHora || '')}</small>${n === -1 ? '<span class="nv">nova</span>' : n ? `<span class="nv">${n}</span>` : ''}${me >= 0 && ce ? `<span class="espera ${ce}">⏱ ${txtMin(me)}</span>` : ''}${y.atendente ? `<span class="tag">${y.atendente === P.nome ? 'com você' : 'com ' + esc(y.atendente.split(' ')[0])}</span>` : ''}${y.status === 'Aguardando foto' ? '<span class="tag">foto</span>' : y.pessoas ? '<span class="tag">facial</span>' : y.fora ? '<span class="tag">fora do horário</span>' : ''}</span></button>`; }).join('');
   const enc = P.encerrados.length ? `<details class="wa-enc"><summary>Encerrados recentemente (${P.encerrados.length})</summary>${P.encerrados.map(e => `<div><b>${esc(e.nome || 'Morador')}</b> <small>${esc(e.criada)} · ${esc(e.cond || '')}</small><br><small>${esc(e.motivo)} · ${e.nota ? 'avaliação: ' + esc(NOTA[e.nota]) : 'sem avaliação'}</small></div>`).join('')}</details>` : '';
   let dir;
   if (!x) dir = `<div class="wa-vazio"><b>${f.length ? 'Escolha uma conversa' : 'Ninguém na fila'}</b><p>${f.length ? 'As conversas que o bot passou para o atendente estão na lista ao lado. A mais recente fica em cima.' : 'Quando o bot passar uma conversa para o atendente, ela aparece aqui com som de aviso.'}</p></div>`;
@@ -189,7 +212,11 @@ function vFila() {
     <div class="wa-msgs" id="waMsgs">
       ${bolhas(x.thread || [], { ts: x.criadaTs || 0, txt: 'Chegou na central · ' + x.criada + ' · ' + x.motivo })}
     </div>
-    <div class="wa-comp"><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`;
+    ${x.atendente && x.atendente !== P.nome ? `<div class="wa-dono"><span>Esta conversa está com <b>${esc(x.atendente)}</b>. Para responder, assuma a conversa.</span><button class="btn mini" data-dono="${esc(x.id)}">Assumir conversa</button></div>` : `
+    ${RESP ? `<div class="wa-resp">${RESP.map(r => `<button class="chip" data-resp="${r.l}" title="${esc(r.texto)}">${esc(r.atalho)}${respGer ? `<span class="x" data-respdel="${r.l}" data-respat="${esc(r.atalho)}" aria-label="Apagar">×</span>` : ''}</button>`).join('')}<button class="chip ger" id="respGer" aria-label="Editar respostas rápidas">${respGer ? 'Fechar' : '✎ Editar'}</button></div>
+      ${respGer ? `<div class="wa-respnova"><input class="f" id="rnA" placeholder="Nome do atalho" value="${esc(respNova.atalho)}"><input class="f" id="rnT" placeholder="Texto (use {nome} e {atendente})" value="${esc(respNova.texto)}" style="flex:1"><button class="btn mini" id="respAdd">Adicionar</button></div>` : ''}` : ''}
+    ${anexo ? `<div class="wa-anexo">${/^image/.test(anexo.mime) ? `<img src="${anexo.base64}" alt="">` : '<span class="pdf">PDF</span>'}<span>${esc(anexo.nome)}<small>O texto da caixa abaixo vai como legenda.</small></span><button class="btn mini" id="anexoEnvia">Enviar anexo</button><button class="btn g mini" id="anexoX" aria-label="Remover anexo">×</button></div>` : ''}
+    <div class="wa-comp"><label class="btn g clip" title="Anexar foto ou PDF" aria-label="Anexar foto ou PDF">📎<input type="file" id="anexoIn" accept="image/*,application/pdf" hidden></label><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`}`;
   }
   return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista">${abasAt()}<div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
     <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
@@ -249,7 +276,15 @@ function vAgenda() {
   P.horas.forEach(hr => { h += `<div class="h">${esc(hr)}</div>` + P.dias.map(d => `<div>${P.tecnicos.map(t => { const v = P.agenda[d + '|' + hr + '|' + t]; return `<div class="slot ${v ? (v === 'Bloqueado' ? 'x' : 'b') : ''}">${esc(t.split(' ')[0])} · ${v ? esc(v) : 'livre'}</div>`; }).join('')}</div>`).join(''); });
   return h + '</div></div>';
 }
+async function carregaMidias() {
+  for (const el of app.querySelectorAll('[data-midia]:not([src])')) {
+    const id = el.dataset.midia, k = 'm' + id;
+    if (!fotos[k] && !aud[k]) { aud[k] = 1; const r = await api(Object.assign({ acao: 'midia', id }, cred)).catch(() => null); if (r && r.ok) fotos[k] = r.data || ''; if (r && r.ok && !r.data) el.outerHTML = `<a class="mid-doc" href="${esc(r.url)}" target="_blank" rel="noopener">Abrir arquivo</a>`; }
+    if (fotos[k]) app.querySelectorAll(`[data-midia="${id}"]`).forEach(e => { if (!e.getAttribute('src')) e.src = fotos[k]; });
+  }
+}
 async function carregaFotos() {
+  carregaMidias();
   for (const img of app.querySelectorAll('img[data-foto]')) {
     const id = img.dataset.foto; if (!id) continue;
     if (!fotos[id]) { const r = await api(Object.assign({ acao: 'foto', id }, cred)).catch(() => null); if (r && r.ok) fotos[id] = r.data; }
@@ -271,10 +306,18 @@ async function acao(dados, ok, btn) {
   aviso(ok); document.activeElement && document.activeElement.blur(); carregar(true);
 }
 document.getElementById('shell').addEventListener('click', e => {
+  const im = e.target.closest('img.mid-img'); if (im && im.src) { const d = document.createElement('div'); d.className = 'lightbox'; d.innerHTML = `<img src="${im.src}" alt="Foto ampliada">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
   const cp = e.target.closest('[data-copia]');
   if (cp) { const u = new URL(cp.dataset.copia, location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => aviso('Link copiado: ' + u)).catch(() => aviso('Link do portal: ' + u)); return; }
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); clearInterval(timer); timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000); tela(); return; }
+  if (t.dataset.respdel || e.target.dataset.respdel) { const el = e.target.closest('[data-respdel]'); acaoOS({ acao: 'resposta_excluir', l: el.dataset.respdel, atalho: el.dataset.respat }, t, () => { RESP = undefined; carregaRespostas(); }); return; }
+  if (t.dataset.resp) { const r = RESP.find(z => String(z.l) === t.dataset.resp), x = P.fila.find(f => f.id === conv); if (!r || !x) return; const nome = String((x.contato && x.contato.nome) || x.nome || '').split(' ')[0], txt = r.texto.replace(/\{nome\}/g, nome || '').replace(/\{atendente\}/g, String(P.nome).split(' ')[0]).replace(/Olá, !/, 'Olá!'); const ta = document.getElementById('waTxt'); rascMsg[conv] = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; ta.value = rascMsg[conv]; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (t.id === 'respGer') { respGer = !respGer; tela(); return; }
+  if (t.id === 'respAdd') { acaoOS({ acao: 'resposta_salvar', atalho: respNova.atalho, texto: respNova.texto }, t, () => { respNova = { atalho: '', texto: '' }; RESP = undefined; carregaRespostas(); aviso('Resposta rápida adicionada.'); }); return; }
+  if (t.dataset.dono) { acaoOS({ acao: 'fila_assumir', id: t.dataset.dono }, t, () => aviso('Agora a conversa está com você.')); return; }
+  if (t.id === 'anexoX') { anexo = null; tela(); return; }
+  if (t.id === 'anexoEnvia') { const x = P.fila.find(f => f.id === conv); if (!x || !anexo) return; const leg = (document.getElementById('waTxt').value || '').trim(); acaoOS({ acao: 'fila_arquivo', id: x.id, base64: anexo.base64, nome: anexo.nome, legenda: leg }, t, () => { anexo = null; rascMsg[x.id] = ''; aviso('Anexo enviado.'); }); return; }
   if (t.dataset.modo) { modoAt = t.dataset.modo; busca = ''; if (modoAt === 'todas') P.conversas = null; tela(); carregar(); return; }
   if (t.dataset.tel !== undefined) { selTel = t.dataset.tel; P.thread = null; tela(); if (selTel) carregar(); return; }
   if (t.dataset.irfila) { modoAt = 'fila'; conv = t.dataset.irfila; tela(); return; }
@@ -326,7 +369,8 @@ async function enviaMsg(id) {
   const m = { de: 'atd', texto, t: new Date().toTimeString().slice(0, 5), quem: P.nome, envio: true };
   m.ts = Date.now(); (x.thread || (x.thread = [])).push(m); x.ultTexto = 'Atendente: ' + texto; x.ultHora = m.t; rascMsg[id] = ''; tela(); document.getElementById('waTxt').focus();
   const r = await api(Object.assign({}, cred, { acao: 'fila_msg', id, texto })).catch(() => ({ ok: false, erro: 'Sem conexão: a mensagem não foi enviada.' }));
-  if (!r.ok) { x.thread.splice(x.thread.indexOf(m), 1); rascMsg[id] = texto; tela(); aviso(r.erro, true); return; }
+  if (!r.ok) { x.thread.splice(x.thread.indexOf(m), 1); rascMsg[id] = texto; if (r.outro) x.atendente = r.outro; tela(); aviso(r.erro, true); return; }
+  x.atendente = P.nome;
   delete m.envio; carregar();
 }
 app.addEventListener('keydown', e => { if (e.target.id === 'waTxt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (conv) enviaMsg(conv); } });
@@ -343,12 +387,20 @@ app.addEventListener('input', campo);
 app.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
+  if (t.id === 'rnA') respNova.atalho = t.value; if (t.id === 'rnT') respNova.texto = t.value;
   if (t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   const filtros = { fctq: [fCT, 'q'], fctbl: [fCT, 'bloco'], fctap: [fCT, 'apto'], fosbl: [fOS, 'bloco'], fosap: [fOS, 'apto'] }[t.id];
   if (filtros) { filtros[0][filtros[1]] = t.value; const p = t.selectionStart, id = t.id; tela(); refoco(id, p); }
 });
-app.addEventListener('change', e => {
+app.addEventListener('change', async e => {
   const t = e.target;
+  if (t.id === 'anexoIn' && t.files[0]) {
+    const f = t.files[0];
+    if (/^image\//.test(f.type)) { const u = await reduzImagem(f, 1600, .82); if (u) anexo = { base64: u, nome: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg' }; }
+    else if (f.type === 'application/pdf') { if (f.size > 8e6) { aviso('PDF muito grande (máx. 8 MB).', true); return; } anexo = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok({ base64: fr.result, nome: f.name, mime: f.type }); fr.readAsDataURL(f); }); }
+    else { aviso('Envie uma imagem ou um PDF.', true); return; }
+    tela(); return;
+  }
   if (t.tagName === 'SELECT' && t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
   if (t.tagName === 'SELECT' && t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   if (t.id === 'fctcond') { fCT.cond = t.value; tela(); }
