@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129b">
+<link rel="stylesheet" href="estilo.css?v=20261129d">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129b" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,17 +22,30 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="config.js?v=20261129b"></script>
+<script src="config.js?v=20261129d"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
+let CT = null, ctForm = null, fCT = { q: '', cond: '', bloco: '', apto: '' }, fOS = { cond: '', bloco: '', apto: '' }, idF = null;
+const TIPOS_CT = ['Morador', 'Síndico', 'Zelador', 'Portaria', 'Administradora', 'Outro'];
+const semAc = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const reEsc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function bateUnidade(u, bl, ap) {
+  u = semAc(u);
+  if (bl) { const b = semAc(bl).replace(/^(bloco|bl|torre|t)\.?\s*/, ''); if (!new RegExp('(^|[^a-z])(bloco|bl|torre|t|quadra|qd)\\.?\\s*0*' + reEsc(b) + '(?![a-z0-9])').test(u)) return false; }
+  if (ap) { const a = semAc(ap).replace(/^(apto|ap|apartamento|casa)\.?\s*/, ''); const u2 = u.replace(/(^|[^a-z])(bloco|bl|torre|t|quadra|qd)\.?\s*[a-z0-9]+/g, ' '); if (!new RegExp('(^|[^a-z0-9])0*' + reEsc(a) + '(?![a-z0-9])').test(u2)) return false; }
+  return true;
+}
+function selCond(attr, val, vazio) { return `<select ${attr}><option value="">${vazio}</option>${P.condominios.concat(P.condominios.includes(val) || !val ? [] : [val]).map(c => `<option ${val === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`; }
+function refoco(id, a) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(a, a); } catch (e) { } } }
 let MEL = null, conv = pega('central_conv') || null, busca = '', rascMsg = {}, vistos = {}, somAnt = null;
 try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { vistos = {}; }
 const iniciais = n => esc((n || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
-const morN = x => x.chat.filter(m => m.de === 'mor').length;
+const morN = x => x.morN !== undefined ? x.morN : x.chat.filter(m => m.de === 'mor').length;
+let modoAt = 'fila', selTel = '';
 const naoLidas = x => vistos[x.id] === undefined ? -1 : Math.max(0, morN(x) - vistos[x.id]);
 function marcaVisto(x) { if (vistos[x.id] !== morN(x)) { vistos[x.id] = morN(x); const ids = new Set(P.fila.map(f => f.id)); Object.keys(vistos).forEach(k => { if (!ids.has(k)) delete vistos[k]; }); guarda('central_vistos', JSON.stringify(vistos)); } }
 function bip() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .35); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .35); } catch (e) { } }
@@ -62,7 +75,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129b" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129d" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -70,7 +83,7 @@ function login(msg) {
 }
 async function carregar(primeira) {
   try {
-    const r = await api(Object.assign({ acao: 'painel' }, cred));
+    const r = await api(Object.assign({ acao: 'painel', todas: aba === 'fila' && modoAt === 'todas', tel: aba === 'fila' && modoAt === 'todas' ? selTel : '' }, cred));
     if (!r.ok) { clearInterval(timer); login(r.erro); return; }
     if (primeira) { guarda('central_usuario', cred.usuario); guarda('central_senha', cred.senha); }
     P = r;
@@ -84,7 +97,7 @@ async function carregar(primeira) {
     somAnt = somAgora;
     const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca');
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
-    if ((form || agOS || edOS) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    if ((form || agOS || edOS || ctForm || idF) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
     const li = app.querySelector('.wa-itens'), liTop = li ? li.scrollTop : 0;
     const foco = chatAtivo ? { id: ativo.id, a: ativo.selectionStart, b: ativo.selectionEnd } : null;
@@ -101,20 +114,49 @@ function tela() {
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['melhorias', 'Melhorias', novasMel]];
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['melhorias', 'Melhorias', novasMel]];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria' }[aba];
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos' }[aba];
+  if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'melhorias' && !MEL) carregaMel();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
-    ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel }[aba])();
+    ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
   document.title = (naoLid ? '(' + naoLid + ') ' : '') + 'Central · Flex Sistemas';
   carregaFotos();
 }
+function bolhas(msgs, marco) {
+  let h = '', sep = false;
+  msgs.forEach(m => {
+    if (marco && !sep && m.ts >= marco.ts) { h += `<div class="wa-sep">${esc(marco.txt)}</div>`; sep = true; }
+    h += `<div class="cm ${m.de}${m.envio ? ' envio' : ''}"><small>${m.de === 'mor' ? 'Morador' : m.de === 'bot' ? 'Bot' : esc(m.quem || 'Atendente')} · ${esc(m.t)}${m.envio ? ' · enviando…' : ''}</small>${esc(m.texto)}</div>`;
+  });
+  if (marco && !sep) h += `<div class="wa-sep">${esc(marco.txt)}</div>`;
+  return h || '<div class="wa-sep" style="background:none">Nenhuma mensagem ainda.</div>';
+}
+function abasAt() { return `<div class="wa-modo" role="tablist"><button data-modo="fila" aria-selected="${modoAt === 'fila'}">Na fila${P.fila.length ? ' (' + P.fila.length + ')' : ''}</button><button data-modo="todas" aria-selected="${modoAt === 'todas'}">Todas as conversas</button></div>`; }
+function vTodas() {
+  const l = P.conversas, q = busca.trim().toLowerCase();
+  if (!l) return `<div class="wa"><aside class="wa-lista">${abasAt()}<p class="empty" style="margin:16px">Carregando…</p></aside><section class="wa-conv"></section></div>`;
+  const lista = l.filter(c => !q || [c.nome, c.cond, c.unidade, c.telFmt].join(' ').toLowerCase().includes(q));
+  const itens = lista.map(c => `<button class="wa-it ${c.tel === selTel ? 'sel' : ''} ${c.tecnico ? 'fora' : ''}" data-tel="${esc(c.tel)}"><span class="av">${iniciais(c.nome || 'W')}</span>
+    <span class="wa-meio"><b>${esc(c.nome || c.telFmt)}</b><small>${c.tecnico ? 'técnico' : esc(c.cond ? c.cond + (c.unidade ? ', ' + c.unidade : '') : c.telFmt)}</small><span class="prev">${esc((c.ult.de === 'mor' ? '' : c.ult.de === 'bot' ? 'Bot: ' : 'Atendente: ') + c.ult.texto.split('\n')[0])}</span></span>
+    <span class="wa-dir"><small>${esc(c.ult.t.slice(6))}</small>${c.filaId ? '<span class="tag">na fila</span>' : `<span class="tag">${esc(c.etapa)}</span>`}</span></button>`).join('');
+  const c = l.find(x => x.tel === selTel), t = P.thread && P.thread.tel === selTel ? P.thread : null;
+  const dir = !c ? `<div class="wa-vazio"><b>Espelho do WhatsApp</b><p>Aqui aparecem todas as conversas dos últimos 7 dias, inclusive as que estão só com o bot. Escolha uma para ver tudo o que foi falado.</p></div>`
+    : `<header class="wa-topo"><button class="btn g mini wa-volta" data-tel="" aria-label="Voltar para a lista">←</button><span class="av">${iniciais(c.nome || 'W')}</span>
+      <span class="wa-quem"><b>${esc(c.nome || c.telFmt)}</b><small>${esc(c.cond ? c.cond + (c.unidade ? ', ' + c.unidade : '') + ' · ' : '')}${esc(c.telFmt)}</small></span>
+      <span class="wa-acts">${c.filaId ? `<button class="btn g mini" data-irfila="${esc(c.filaId)}">Ver na fila</button>` : `<button class="btn mini" data-assumir="${esc(c.tel)}">Assumir conversa</button>`}</span></header>
+    <div class="wa-info"><span>Agora: <b>${esc(t ? t.etapa : c.etapa)}</b></span><span class="hint" style="margin:0">${c.filaId ? 'Está na fila do atendente.' : 'O bot está conduzindo. "Assumir" pausa o bot e coloca a conversa na fila para você responder.'}</span></div>
+    <div class="wa-msgs" id="waMsgs">${t ? bolhas(t.msgs) : '<div class="wa-sep">Carregando…</div>'}</div>`;
+  return `<div class="wa ${c ? 'aberta' : ''}"><aside class="wa-lista">${abasAt()}<div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou número" value="${esc(busca)}" aria-label="Buscar conversa"></div>
+    <div class="wa-itens">${itens || '<p class="empty" style="margin:16px">Nenhuma conversa nos últimos 7 dias.</p>'}</div></aside><section class="wa-conv">${dir}</section></div>`;
+}
 function vFila() {
+  if (modoAt === 'todas') return vTodas();
   const f = P.fila, q = busca.trim().toLowerCase();
   if (conv && !f.find(x => x.id === conv)) conv = null;
   if (!conv && f.length && window.innerWidth > 900) conv = f[0].id;
@@ -132,8 +174,11 @@ function vFila() {
     const bot = x.bot || [], hist = x.historico || [];
     dir = `<header class="wa-topo"><button class="btn g mini wa-volta" data-conv="" aria-label="Voltar para a lista">←</button><span class="av">${iniciais(x.nome)}</span>
       <span class="wa-quem"><b>${esc(x.nome || x.tel || 'Morador')}</b><small>${esc(x.cond || 'condomínio não informado')}${x.apto ? ', ' + esc(x.apto) : ''} · ${esc(x.tel || '')}</small></span>
-      <span class="wa-acts">${x.os ? `<span class="st ag">${esc(x.os)}</span>` : `<button class="btn g mini" data-abreos="${esc(x.id)}">Abrir O.S.</button>`}<button class="btn mini" data-fim="${esc(x.id)}">Encerrar atendimento</button></span></header>
-    <div class="wa-info"><span><b>${esc(x.motivo)}</b> · desde ${esc(x.criada)}</span>${hist.length ? `<span class="wa-hist">O.S. deste número: ${hist.map(h => `<span class="st ${cls(h.status)}" title="${esc(h.tipo)} · ${esc(h.status)}">${esc(h.n)} · ${esc(h.tipo)} · ${esc(h.data)}</span>`).join(' ')}</span>` : ''}</div>
+      <span class="wa-acts">${x.os ? `<span class="st ag">${esc(x.os)}</span>` : `<button class="btn g mini" data-abreos="${esc(x.id)}">Abrir O.S.</button>`}<button class="btn g mini" data-arq="${esc(x.id)}" title="Tira da fila sem mandar mensagem ao morador">Arquivar</button><button class="btn mini" data-fim="${esc(x.id)}">Encerrar atendimento</button></span></header>
+    <div class="wa-info"><span><b>${esc(x.motivo)}</b> · desde ${esc(x.criada)}${x.etapa && x.etapa !== 'com atendente' ? ` · <span class="st enc">bot: ${esc(x.etapa)}</span>` : ''}</span>${hist.length ? `<span class="wa-hist">O.S. deste número: ${hist.map(h => `<span class="st ${cls(h.status)}" title="${esc(h.tipo)} · ${esc(h.status)}">${esc(h.n)} · ${esc(h.tipo)} · ${esc(h.data)}</span>`).join(' ')}</span>` : ''}</div>
+    ${idF && idF.id === x.id ? `<div class="wa-faixa col ident">${formContato(idF, 'i', 'Identificar morador', `<button class="btn mini" data-idsalva="${esc(x.id)}">Salvar e vincular</button><button class="btn g mini" id="idFecha">Cancelar</button>`)}</div>`
+      : x.contato && x.contato.cond ? `<div class="wa-faixa idok"><span>👤 <b>${esc(x.contato.nome)}</b> · ${esc(x.contato.tipo)} · ${esc(x.contato.cond)}${x.contato.unidade ? ', ' + esc(x.contato.unidade) : ''}</span><button class="btn g mini" data-ident="${esc(x.id)}">Editar dados</button></div>`
+      : `<div class="wa-faixa alerta"><span><b>Morador não identificado.</b> Pergunte nome, condomínio, bloco e apto e salve aqui: da próxima vez o bot já reconhece.</span><button class="btn mini" data-ident="${esc(x.id)}">Identificar</button></div>`}
     ${x.os && !x.encaixado ? `<div class="wa-faixa"><b>Encaixe da ${esc(x.os)}</b><select id="d${esc(x.id)}" aria-label="Dia">${P.encaixeDias.map(d => `<option value="${d}">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</option>`).join('')}</select>
       <input class="f" id="h${esc(x.id)}" value="17:00" size="5" aria-label="Horário"><select id="t${esc(x.id)}" aria-label="Técnico">${P.tecnicos.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn mini" data-encaixe="${esc(x.id)}">Confirmar encaixe</button></div>` : ''}
     ${x.encaixado ? '<div class="wa-faixa ok">Visita agendada e enviada ao morador.</div>' : ''}
@@ -142,21 +187,19 @@ function vFila() {
       ${x.facialOk ? '' : `<button class="btn g mini" style="margin-top:6px" data-refoto="${esc(x.id)}" data-idx="${i}">Pedir outra foto</button>`}</div></div>`).join('')}</div>
       ${x.facialOk ? '<p class="hint" style="color:var(--sinal);font-weight:600;margin:8px 0 0">Cadastro feito, morador avisado e dados apagados.</p>' : `<div class="row" style="margin-top:8px"><button class="btn mini" data-facok="${esc(x.id)}">Cadastro feito: avisar e apagar dados</button></div>`}</div>` : ''}
     <div class="wa-msgs" id="waMsgs">
-      ${bot.length ? `<div class="wa-sep">Conversa com o bot</div>` + bot.map(m => `<div class="cm ${m.de === 'mor' ? 'mor' : 'bot'}"><small>${m.de === 'mor' ? 'Morador' : 'Bot'} · ${esc(m.t)}</small>${esc(m.texto)}</div>`).join('') : ''}
-      <div class="wa-sep">Passou para o atendente · ${esc(x.criada)}</div>
-      ${x.chat.map(m => `<div class="cm ${m.de}${m.envio ? ' envio' : ''}"><small>${m.de === 'mor' ? 'Morador' : esc(m.quem || 'Atendente')} · ${esc(m.t)}${m.envio ? ' · enviando…' : ''}</small>${esc(m.texto)}</div>`).join('') || '<div class="wa-sep" style="background:none">Nenhuma mensagem trocada ainda. Escreva abaixo para começar.</div>'}
+      ${bolhas(x.thread || [], { ts: x.criadaTs || 0, txt: 'Chegou na central · ' + x.criada + ' · ' + x.motivo })}
     </div>
     <div class="wa-comp"><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`;
   }
-  return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista"><div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
+  return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista">${abasAt()}<div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
     <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
 }
 function vOS() {
-  const l = P.os.filter(o => !filtro || o.status === filtro);
+  const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel));
   const sts = [...new Set(P.os.map(o => o.status))];
-  return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="row" style="margin:0 0 12px"><label for="filtro">Status:</label><select id="filtro"><option value="">Todos</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` +
+  return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
     (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
-    <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
+    <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn g mini" data-osconv="${esc(o.telFull)}">Conversa</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="lb" style="margin:0;flex:1 1 200px">Condomínio<br><select data-e="cond" style="width:100%">${P.condominios.concat(['Outro condomínio']).concat(P.condominios.includes(edF.cond) || edF.cond === 'Outro condomínio' ? [] : [edF.cond]).map(c => `<option ${edF.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
@@ -167,6 +210,27 @@ function vOS() {
       ${o.servico ? `<label class="lb">Serviço realizado</label><textarea data-e="servico" rows="2">${esc(edF.servico)}</textarea><label class="lb">Materiais</label><input class="f" data-e="materiais" style="width:100%" value="${esc(edF.materiais)}">` : ''}
       <div class="row"><button class="btn" data-edsalva="${esc(o.n)}">Salvar alterações</button><button class="btn g" id="edFecha">Fechar</button></div></div></td></tr>` : ''}
     ${agOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0">${campoAgenda(agF, 'a')}<label class="opt"><input type="checkbox" data-a="avisar" ${agF.avisar !== false ? 'checked' : ''}> avisar o morador pelo WhatsApp</label><div class="row"><button class="btn" data-agsalva="${esc(o.n)}">Salvar agendamento</button><button class="btn g" id="agFecha">Fechar</button></div></div></td></tr>` : ''}`).join('')}</tbody></table>` : '<p class="empty">Nenhuma O.S. com esse filtro. Use + Nova O.S. para abrir uma.</p>');
+}
+async function carregaCT() { const r = await api(Object.assign({ acao: 'contatos' }, cred)).catch(() => null); if (r && r.ok) { CT = r.contatos; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
+function formContato(f, pre, titulo, botoes) {
+  return `<div class="card ctform"><h3 style="margin-top:0">${titulo}</h3>
+  <div class="row"><label class="lb" style="margin:0;flex:2 1 200px">Nome<br><input class="f" data-${pre}="nome" style="width:100%" value="${esc(f.nome || '')}" placeholder="Nome completo"></label>
+  ${pre === 'c' ? `<label class="lb" style="margin:0;flex:1 1 170px">WhatsApp<br><input class="f" data-c="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}" ${f.teste ? 'disabled' : ''}></label>` : ''}
+  <label class="lb" style="margin:0;flex:1 1 150px">Tipo<br><select data-${pre}="tipo" style="width:100%">${TIPOS_CT.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  <div class="row"><label class="lb" style="margin:0;flex:2 1 200px">Condomínio<br>${selCond(`data-${pre}="cond" style="width:100%"`, f.cond || '', 'escolha')}</label>
+  <label class="lb" style="margin:0;flex:1 1 110px">Bloco / torre<br><input class="f" data-${pre}="bloco" style="width:100%" placeholder="Ex.: 1, A, Torre 2" value="${esc(f.bloco || '')}"></label>
+  <label class="lb" style="margin:0;flex:1 1 110px">Apto / casa<br><input class="f" data-${pre}="apto" style="width:100%" placeholder="Ex.: 128" value="${esc(f.apto || '')}"></label></div>
+  <label class="lb">Observação (opcional)</label><input class="f" data-${pre}="obs" style="width:100%" placeholder="Ex.: prefere contato à tarde" value="${esc(f.obs || '')}">
+  <div class="row">${botoes}</div></div>`;
+}
+function vContatos() {
+  if (!CT) return '<p class="empty">Carregando…</p>';
+  const q = semAc(fCT.q), l = CT.filter(c => (!fCT.cond || c.cond === fCT.cond) && (!q || semAc([c.nome, c.telFmt, c.tel, c.obs].join(' ')).includes(q)) && bateUnidade(c.bloco || c.apto ? 'bloco ' + c.bloco + ' apto ' + c.apto : c.unidade, fCT.bloco, fCT.apto));
+  return (ctForm ? formContato(ctForm, 'c', ctForm.original ? 'Editar contato' : 'Novo contato', `<button class="btn" id="ctSalva">Salvar contato</button><button class="btn g" id="ctFecha">Cancelar</button>`) : `<div class="row" style="margin:0 0 12px"><button class="btn" id="ctNovo">+ Novo contato</button></div>`) +
+    `<div class="filtros"><input class="f" id="fctq" placeholder="Buscar nome ou WhatsApp" value="${esc(fCT.q)}">${selCond('id="fctcond"', fCT.cond, 'Todos os condomínios')}<input class="f" id="fctbl" placeholder="Bloco" value="${esc(fCT.bloco)}" size="6"><input class="f" id="fctap" placeholder="Apto" value="${esc(fCT.apto)}" size="6"><span class="hint" style="margin:0">${l.length} de ${CT.length}</span></div>` +
+    (l.length ? `<table class="stack"><thead><tr><th>Nome</th><th>WhatsApp</th><th>Condomínio</th><th>Unidade</th><th>Tipo</th><th>O.S.</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td><b>${esc(c.nome)}</b>${c.obs ? `<br><small class="hint">${esc(c.obs)}</small>` : ''}</td><td>${esc(c.telFmt)}</td><td>${esc(c.cond)}</td><td>${esc(c.unidade || '—')}</td><td>${esc(c.tipo)}</td><td>${c.os ? `<button class="lnk" data-ctos="${esc(c.tel)}">${c.os}</button>` : '0'}</td>
+      <td><div class="chips"><button class="btn g mini" data-cted="${esc(c.tel)}">Editar</button><button class="btn g mini" data-ctnova="${esc(c.tel)}">Nova O.S.</button>${P.admin ? `<button class="btn perigo mini" data-ctdel="${esc(c.tel)}">Excluir</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`
+      : `<p class="empty">${CT.length ? 'Nenhum contato com esse filtro.' : 'Nenhum contato ainda. Eles entram sozinhos quando o morador abre um chamado pelo WhatsApp, ou use + Novo contato.'}</p>`);
 }
 async function carregaMel() { const r = await api(Object.assign({ acao: 'melhorias' }, cred)).catch(() => null); if (r && r.ok) { MEL = r.melhorias; tela(); } }
 function vMel() {
@@ -211,6 +275,12 @@ document.getElementById('shell').addEventListener('click', e => {
   if (cp) { const u = new URL(cp.dataset.copia, location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => aviso('Link copiado: ' + u)).catch(() => aviso('Link do portal: ' + u)); return; }
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); clearInterval(timer); timer = setInterval(() => carregar(), aba === 'fila' ? 8000 : 15000); tela(); return; }
+  if (t.dataset.modo) { modoAt = t.dataset.modo; busca = ''; if (modoAt === 'todas') P.conversas = null; tela(); carregar(); return; }
+  if (t.dataset.tel !== undefined) { selTel = t.dataset.tel; P.thread = null; tela(); if (selTel) carregar(); return; }
+  if (t.dataset.irfila) { modoAt = 'fila'; conv = t.dataset.irfila; tela(); return; }
+  if (t.dataset.assumir) { acaoOS({ acao: 'assumir', tel: t.dataset.assumir }, t, r => { modoAt = 'fila'; conv = r.id; aviso('Conversa assumida: o bot pausou e ela está na fila para você responder.'); }); return; }
+  if (t.dataset.arq) { if (t.textContent !== 'Confirmar arquivar') { t.textContent = 'Confirmar arquivar'; return; } acao({ acao: 'fila_arquivar', id: t.dataset.arq }, 'Atendimento arquivado.', t); return; }
+  if (t.dataset.osconv) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'todas'; selTel = t.dataset.osconv; busca = ''; P.conversas = null; P.thread = null; tela(); carregar(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
   if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true }; tela(); return; }
@@ -231,6 +301,18 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.edsalva) { const o = P.os.find(x => x.n === t.dataset.edsalva), d = Object.assign({ acao: 'os_editar', n: t.dataset.edsalva }, edF); if (o && !o.servico) { delete d.servico; delete d.materiais; } if (o && o.teste) delete d.telefone; acaoOS(d, t, () => { edOS = null; aviso('Alterações salvas.'); }); return; }
   if (t.dataset.del) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'os_excluir', n: t.dataset.del }, t, () => { if (edOS === t.dataset.del) edOS = null; if (agOS === t.dataset.del) agOS = null; aviso('O.S. excluída.'); }); return; }
   if (t.dataset.canc) { if (t.textContent !== 'Confirmar cancelamento') { t.textContent = 'Confirmar cancelamento'; return; } acaoOS({ acao: 'os_cancelar', n: t.dataset.canc, avisar: true }, t, () => aviso('O.S. cancelada e morador avisado.')); return; }
+  if (t.id === 'ctNovo') { ctForm = { tipo: 'Morador', cond: fCT.cond }; tela(); return; }
+  if (t.id === 'ctFecha') { ctForm = null; tela(); return; }
+  if (t.dataset.cted) { const c = CT.find(x => x.tel === t.dataset.cted); ctForm = { original: c.tel, telefone: c.teste ? c.tel : c.telFmt, teste: c.teste, nome: c.nome, cond: c.cond, bloco: c.bloco, apto: c.apto || (!c.bloco ? c.unidade : ''), tipo: c.tipo, obs: c.obs }; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'ctSalva') { const f = ctForm; acaoOS({ acao: 'contato_salvar', original: f.original || '', telefone: f.teste ? f.original : f.telefone, nome: f.nome, cond: f.cond, bloco: f.bloco, apto: f.apto, tipo: f.tipo, obs: f.obs }, t, () => { ctForm = null; CT = null; aviso('Contato salvo.'); }); return; }
+  if (t.dataset.ctdel) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'contato_excluir', telefone: t.dataset.ctdel }, t, () => { CT = null; aviso('Contato excluído.'); }); return; }
+  if (t.dataset.ctnova) { const c = CT.find(x => x.tel === t.dataset.ctnova); form = { tipo: P.tipos[0], cond: P.condominios.includes(c.cond) ? c.cond : '', apto: c.unidade, nome: c.nome, telefone: c.teste ? '' : c.telFmt, avisar: true }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
+  if (t.dataset.ctos) { const c = CT.find(x => x.tel === t.dataset.ctos); fOS = { cond: '', bloco: '', apto: '', tel: c.tel, telNome: c.nome }; filtro = ''; aba = 'os'; tela(); return; }
+  if (t.id === 'fosLimpa') { fOS = { cond: '', bloco: '', apto: '' }; filtro = ''; tela(); return; }
+  if (t.id === 'fosTelX') { delete fOS.tel; delete fOS.telNome; tela(); return; }
+  if (t.dataset.ident) { const x = P.fila.find(f => f.id === t.dataset.ident), c = x.contato || {}; idF = { id: x.id, nome: c.nome || x.nome || '', cond: c.cond || (P.condominios.includes(x.cond) ? x.cond : ''), bloco: c.bloco || '', apto: c.apto || (!c.bloco && x.apto ? x.apto : ''), tipo: c.tipo || 'Morador', obs: c.obs || '' }; tela(); return; }
+  if (t.id === 'idFecha') { idF = null; tela(); return; }
+  if (t.dataset.idsalva) { const f = idF; acaoOS({ acao: 'fila_identificar', id: f.id, nome: f.nome, cond: f.cond, bloco: f.bloco, apto: f.apto, tipo: f.tipo, obs: f.obs }, t, () => { idF = null; CT = null; aviso('Morador identificado e salvo nos contatos.'); }); return; }
   if (t.dataset.melsalva) { const id = t.dataset.melsalva; acaoOS({ acao: 'melhoria_status', id, status: app.querySelector(`[data-melst="${id}"]`).value, obs: app.querySelector(`[data-melobs="${id}"]`).value }, t, () => { MEL = null; aviso('Sugestão atualizada.'); }); return; }
   if (t.dataset.msg) { enviaMsg(t.dataset.msg); return; }
   if (t.dataset.fim) { if (t.textContent !== 'Confirmar encerramento') { t.textContent = 'Confirmar encerramento'; return; } acao({ acao: 'fila_encerrar', id: t.dataset.fim }, 'Atendimento encerrado.', t); return; }
@@ -242,9 +324,9 @@ async function enviaMsg(id) {
   const ta = document.getElementById('waTxt'), texto = (ta ? ta.value : rascMsg[id] || '').trim(); if (!texto) return;
   const x = P.fila.find(f => f.id === id); if (!x) return;
   const m = { de: 'atd', texto, t: new Date().toTimeString().slice(0, 5), quem: P.nome, envio: true };
-  x.chat.push(m); x.ultTexto = 'Você: ' + texto; x.ultHora = m.t; rascMsg[id] = ''; tela(); document.getElementById('waTxt').focus();
+  m.ts = Date.now(); (x.thread || (x.thread = [])).push(m); x.ultTexto = 'Atendente: ' + texto; x.ultHora = m.t; rascMsg[id] = ''; tela(); document.getElementById('waTxt').focus();
   const r = await api(Object.assign({}, cred, { acao: 'fila_msg', id, texto })).catch(() => ({ ok: false, erro: 'Sem conexão: a mensagem não foi enviada.' }));
-  if (!r.ok) { x.chat.splice(x.chat.indexOf(m), 1); rascMsg[id] = texto; tela(); aviso(r.erro, true); return; }
+  if (!r.ok) { x.thread.splice(x.thread.indexOf(m), 1); rascMsg[id] = texto; tela(); aviso(r.erro, true); return; }
   delete m.envio; carregar();
 }
 app.addEventListener('keydown', e => { if (e.target.id === 'waTxt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (conv) enviaMsg(conv); } });
@@ -258,6 +340,20 @@ function campo(e) {
   alvo[k] = v; if (e.type === 'change' && t.type === 'checkbox' && k === 'agendar') tela();
 }
 app.addEventListener('input', campo);
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
+  if (t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
+  const filtros = { fctq: [fCT, 'q'], fctbl: [fCT, 'bloco'], fctap: [fCT, 'apto'], fosbl: [fOS, 'bloco'], fosap: [fOS, 'apto'] }[t.id];
+  if (filtros) { filtros[0][filtros[1]] = t.value; const p = t.selectionStart, id = t.id; tela(); refoco(id, p); }
+});
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.tagName === 'SELECT' && t.dataset.c !== undefined && ctForm) ctForm[t.dataset.c] = t.value;
+  if (t.tagName === 'SELECT' && t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
+  if (t.id === 'fctcond') { fCT.cond = t.value; tela(); }
+  if (t.id === 'fosc') { fOS.cond = t.value; tela(); }
+});
 app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } });
 if (cred.usuario && cred.senha) carregar(true); else login();
 }

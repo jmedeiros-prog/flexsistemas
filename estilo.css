@@ -203,3 +203,18 @@ h1,h2,h3{font-weight:700}
 .pt-tag{white-space:nowrap;font-size:11px;color:#0b2a44;background:var(--fibra);border-radius:20px;padding:2px 9px;font-weight:600}
 @media(max-width:900px){.portais{flex-direction:row;flex-wrap:wrap;gap:6px 18px;border-top:0;padding-top:0}.pt-tit{display:none}}
 @media(max-width:600px){.topo .logo-img{height:34px}.topo .marca .secao{font-size:12px}}
+
+/* filtros e contatos */
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.filtros input.f{min-width:0}.filtros #fctq{flex:1 1 220px}.filtros select{max-width:260px}
+.lnk{background:none;border:0;color:var(--azul);font:600 14px Poppins,sans-serif;cursor:pointer;padding:0 2px;text-decoration:underline}
+.wa-faixa.alerta{background:#fff4e5;justify-content:space-between}.wa-faixa.idok{background:#eef6fb;justify-content:space-between}
+.wa-faixa.ident{background:#eef6fb;max-height:none}.wa-faixa.ident .card{margin:0;box-shadow:none;background:transparent;padding:0}
+.ctform h3{font-size:18px}
+
+/* espelho do WhatsApp */
+.wa-modo{display:flex;gap:4px;padding:8px 10px 0;background:var(--papel)}
+.wa-modo button{flex:1;border:0;background:none;padding:9px 6px;font:600 13.5px Poppins,sans-serif;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+.wa-modo button[aria-selected=true]{color:var(--cobalto);border-bottom-color:var(--fibra)}
+.cm.bot{align-self:flex-end;background:#f4f6f9;color:#3d4b5e;font-size:14px}
+.cm.atd{align-self:flex-end;background:var(--me)}
