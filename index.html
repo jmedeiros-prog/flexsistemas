@@ -5,13 +5,13 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129f">
+<link rel="stylesheet" href="estilo.css?v=20261129g">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="rail trilhas">
-    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129f" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+    <div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
     <nav class="nav" id="nav" aria-label="Seções"></nav>
     <div class="portais"><span class="pt-tit">Portais</span>
       <div class="pt"><a href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a></div>
@@ -22,13 +22,29 @@
   <div class="main"><div id="bar"></div><main id="app"></main></div>
 </div>
 <div id="porta"></div>
-<script src="config.js?v=20261129f"></script>
+<script src="config.js?v=20261129g"></script>
 <script>
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
+
+const LOCAIS = ['Portaria', 'Guarita', 'Portão de pedestres', 'Portão da garagem', 'Garagem', 'Hall de entrada', 'Elevador', 'Salão de festas', 'Piscina', 'Academia', 'Playground', 'Perímetro', 'Casa de máquinas', 'Telhado / cobertura', 'Rack / sala de equipamentos', 'Central de interfone', 'Antena coletiva'];
+const CARGOS = ['Síndico', 'Zelador', 'Portaria', 'Administradora', 'Conselho', 'Outro'];
+function uniTxt(bl, ap) { bl = String(bl || '').trim(); ap = String(ap || '').trim(); const b = bl ? (/^\d+$|^[a-z]$/i.test(bl) ? 'Bloco ' + bl.toUpperCase() : bl) : ''; return [b, ap ? (/^\d/.test(ap) ? 'apto ' + ap : ap) : ''].filter(Boolean).join(', '); }
+function aptoDe(f) { return f.para === 'condominio' ? 'Área comum · ' + (String(f.local || '').trim() || 'geral') : (uniTxt(f.bloco, f.aptoNum) || String(f.apto || '').trim()); }
+function campoLocal(f, k) {
+  const cond = f.para === 'condominio';
+  return `<p class="lb">Para quem é?</p><div class="seg" role="group" aria-label="Para quem é"><button type="button" data-para="unidade" aria-pressed="${!cond}">Unidade do morador</button><button type="button" data-para="condominio" aria-pressed="${cond}">Área comum</button></div>
+  ${cond ? `<div class="row"><label class="lb" style="margin:0;flex:2 1 220px">Local ou equipamento<br><input class="f" data-${k}="local" list="locaisLista" style="width:100%" placeholder="Ex.: Portão da garagem, Hall da torre 2" value="${esc(f.local || '')}"></label>
+    <label class="lb" style="margin:0;flex:1 1 150px">Quem pediu<br><select data-${k}="cargo" style="width:100%">${CARGOS.map(c => `<option ${(f.cargo || 'Síndico') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label class="lb" style="margin:0;flex:1 1 170px">Nome (opcional)<br><input class="f" data-${k}="nome" style="width:100%" placeholder="Ex.: Orlando" value="${esc(f.nome || '')}"></label></div>
+    <datalist id="locaisLista">${LOCAIS.map(l => `<option value="${l}">`).join('')}</datalist>`
+  : `<div class="row"><label class="lb" style="margin:0;flex:1 1 110px">Bloco / torre<br><input class="f" data-${k}="bloco" style="width:100%" placeholder="Ex.: 1, A, Torre 2" value="${esc(f.bloco || '')}"></label>
+    <label class="lb" style="margin:0;flex:1 1 110px">Apto / casa<br><input class="f" data-${k}="aptoNum" style="width:100%" placeholder="Ex.: 128" value="${esc(f.aptoNum || '')}"></label>
+    <label class="lb" style="margin:0;flex:2 1 200px">Nome do morador<br><input class="f" data-${k}="nome" style="width:100%" value="${esc(f.nome || '')}"></label></div>`}`;
+}
 let CT = null, ctForm = null, fCT = { q: '', cond: '', bloco: '', apto: '' }, fOS = { cond: '', bloco: '', apto: '' }, idF = null;
 const TIPOS_CT = ['Morador', 'Síndico', 'Zelador', 'Portaria', 'Administradora', 'Outro'];
 const semAc = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -79,9 +95,8 @@ function vNova() {
   return `<div class="card" id="novaOS"><h2>${fila ? 'Abrir O.S. deste atendimento' : 'Nova O.S.'}</h2><p class="hint">${fila ? `Ligada à conversa com ${esc(fila.nome || 'o morador')}: ele recebe o número da O.S. ${''}e, se agendar, o código de chegada.` : 'Para chamados que chegam por telefone, áudio, e-mail ou pessoalmente.'}</p>
   <div class="row"><label class="lb" style="margin:0;flex:1 1 200px">Tipo de serviço<br><select data-f="tipo" style="width:100%">${P.tipos.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
   <label class="lb" style="margin:0;flex:1 1 220px">Condomínio<br><select data-f="cond" style="width:100%"><option value="">escolha</option>${P.condominios.concat(['Outro condomínio']).map(c => `<option ${f.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
-  <div class="row"><label class="lb" style="margin:0;flex:1 1 160px">Unidade / local<br><input class="f" data-f="apto" style="width:100%" placeholder="Torre B, apto 132 ou Área comum" value="${esc(f.apto || '')}"></label>
-  <label class="lb" style="margin:0;flex:1 1 180px">Nome do solicitante<br><input class="f" data-f="nome" style="width:100%" value="${esc(f.nome || '')}"></label>
-  ${fila ? '' : `<label class="lb" style="margin:0;flex:1 1 170px">WhatsApp (opcional)<br><input class="f" data-f="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}"></label>`}</div>
+  ${campoLocal(f, 'f')}
+  ${fila ? '' : `<div class="row"><label class="lb" style="margin:0;flex:0 1 240px">WhatsApp de quem pediu (opcional)<br><input class="f" data-f="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}"></label></div>`}
   <label class="lb">Problema relatado</label><textarea data-f="problema" rows="3" placeholder="Ex.: portão da garagem não fecha, fotocélula apagada">${esc(f.problema || '')}</textarea>
   <label class="opt"><input type="checkbox" data-f="agendar" ${f.agendar ? 'checked' : ''}> agendar a visita agora</label>
   ${f.agendar ? campoAgenda(f, 'f') : ''}
@@ -91,7 +106,7 @@ function vNova() {
 
 function login(msg) {
   document.getElementById('shell').hidden = true;
-  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129f" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
+  document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
@@ -222,9 +237,9 @@ function vFila() {
     <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
 }
 function vOS() {
-  const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel));
+  const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.loc || (fOS.loc === 'comum') === /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '')));
   const sts = [...new Set(P.os.map(o => o.status))];
-  return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
+  return `<datalist id="horasLista">${P.horas.map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
     (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn g mini" data-osconv="${esc(o.telFull)}">Conversa</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
@@ -326,13 +341,15 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.osconv) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'todas'; selTel = t.dataset.osconv; busca = ''; P.conversas = null; P.thread = null; tela(); carregar(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
   if (t.id === 'atual') { if (aba === 'melhorias') MEL = null; carregar(true); return; }
-  if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true }; tela(); return; }
-  if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos); form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', apto: x.apto, nome: x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true, para: 'unidade' }; tela(); return; }
+  if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos), c = x.contato || {}, sind = c.tipo && c.tipo !== 'Morador'; form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', para: sind ? 'condominio' : 'unidade', cargo: sind ? c.tipo : '', bloco: c.bloco || '', aptoNum: c.apto || (c.bloco ? '' : x.apto || ''), nome: c.nome || x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'cancForm') { form = null; tela(); return; }
+  if (t.dataset.para && form) { form.para = t.dataset.para; if (form.para === 'condominio' && !form.cargo) form.cargo = 'Síndico'; tela(); return; }
   if (t.dataset.fdia) { form.dia = t.dataset.fdia; tela(); return; }
   if (t.dataset.adia) { agF.dia = t.dataset.adia; tela(); return; }
   if (t.id === 'criaOS') {
-    const f = form, d = { acao: 'os_nova', id: f.filaId || '', tipo: f.tipo, cond: f.cond, apto: f.apto, nome: f.nome, telefone: f.telefone, problema: f.problema, avisar: f.avisar !== false };
+    const f = form; if (f.para === 'condominio' && !String(f.local || '').trim()) { aviso('Informe o local ou equipamento da área comum.', true); return; }
+    const d = { acao: 'os_nova', id: f.filaId || '', tipo: f.tipo, cond: f.cond, apto: aptoDe(f), cargo: f.para === 'condominio' ? (f.cargo || 'Síndico') : '', bloco: f.bloco || '', aptoNum: f.aptoNum || '', nome: f.nome, telefone: f.telefone, problema: f.problema, avisar: f.avisar !== false };
     if (f.agendar) Object.assign(d, { dia: f.dia, hora: f.hora, tecnico: f.tecnico, forcar: !!f.forcar });
     acaoOS(d, t, r => { form = null; aviso('O.S. ' + r.n + ' aberta.'); }); return;
   }
@@ -349,7 +366,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.cted) { const c = CT.find(x => x.tel === t.dataset.cted); ctForm = { original: c.tel, telefone: c.teste ? c.tel : c.telFmt, teste: c.teste, nome: c.nome, cond: c.cond, bloco: c.bloco, apto: c.apto || (!c.bloco ? c.unidade : ''), tipo: c.tipo, obs: c.obs }; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'ctSalva') { const f = ctForm; acaoOS({ acao: 'contato_salvar', original: f.original || '', telefone: f.teste ? f.original : f.telefone, nome: f.nome, cond: f.cond, bloco: f.bloco, apto: f.apto, tipo: f.tipo, obs: f.obs }, t, () => { ctForm = null; CT = null; aviso('Contato salvo.'); }); return; }
   if (t.dataset.ctdel) { if (t.textContent !== 'Confirmar exclusão') { t.textContent = 'Confirmar exclusão'; return; } acaoOS({ acao: 'contato_excluir', telefone: t.dataset.ctdel }, t, () => { CT = null; aviso('Contato excluído.'); }); return; }
-  if (t.dataset.ctnova) { const c = CT.find(x => x.tel === t.dataset.ctnova); form = { tipo: P.tipos[0], cond: P.condominios.includes(c.cond) ? c.cond : '', apto: c.unidade, nome: c.nome, telefone: c.teste ? '' : c.telFmt, avisar: true }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
+  if (t.dataset.ctnova) { const c = CT.find(x => x.tel === t.dataset.ctnova); form = { tipo: P.tipos[0], cond: P.condominios.includes(c.cond) ? c.cond : '', para: c.tipo !== 'Morador' ? 'condominio' : 'unidade', cargo: c.tipo !== 'Morador' ? c.tipo : '', bloco: c.bloco, aptoNum: c.apto || (c.bloco ? '' : c.unidade), nome: c.nome, telefone: c.teste ? '' : c.telFmt, avisar: true }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.dataset.ctos) { const c = CT.find(x => x.tel === t.dataset.ctos); fOS = { cond: '', bloco: '', apto: '', tel: c.tel, telNome: c.nome }; filtro = ''; aba = 'os'; tela(); return; }
   if (t.id === 'fosLimpa') { fOS = { cond: '', bloco: '', apto: '' }; filtro = ''; tela(); return; }
   if (t.id === 'fosTelX') { delete fOS.tel; delete fOS.telNome; tela(); return; }
@@ -405,6 +422,7 @@ app.addEventListener('change', async e => {
   if (t.tagName === 'SELECT' && t.dataset.i !== undefined && idF) idF[t.dataset.i] = t.value;
   if (t.id === 'fctcond') { fCT.cond = t.value; tela(); }
   if (t.id === 'fosc') { fOS.cond = t.value; tela(); }
+  if (t.id === 'fosloc') { fOS.loc = t.value; tela(); }
 });
 app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } });
 if (cred.usuario && cred.senha) carregar(true); else login();

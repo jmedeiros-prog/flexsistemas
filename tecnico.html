@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261129f">
+<link rel="stylesheet" href="estilo.css?v=20261129g">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -26,10 +26,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129f" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261129f"></script>
+<script src="config.js?v=20261129g"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
@@ -102,7 +102,7 @@ setInterval(() => { if (lerFila().length) processaFila(); }, 30000);
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129f" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261129g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -125,14 +125,29 @@ async function carregar(login) {
     aviso(c ? 'Sem sinal: mostrando as O.S. salvas às ' + new Date(c.ts).toTimeString().slice(0, 5) + '. O que você registrar fica guardado e é enviado quando a internet voltar.' : 'Sem conexão com o sistema. Tente de novo.', true); barraFila();
   }
 }
+
+const LOCAIS = ['Portaria', 'Guarita', 'Portão de pedestres', 'Portão da garagem', 'Garagem', 'Hall de entrada', 'Elevador', 'Salão de festas', 'Piscina', 'Academia', 'Playground', 'Perímetro', 'Casa de máquinas', 'Telhado / cobertura', 'Rack / sala de equipamentos', 'Central de interfone', 'Antena coletiva'];
+const CARGOS = ['Síndico', 'Zelador', 'Portaria', 'Administradora', 'Conselho', 'Outro'];
+function uniTxt(bl, ap) { bl = String(bl || '').trim(); ap = String(ap || '').trim(); const b = bl ? (/^\d+$|^[a-z]$/i.test(bl) ? 'Bloco ' + bl.toUpperCase() : bl) : ''; return [b, ap ? (/^\d/.test(ap) ? 'apto ' + ap : ap) : ''].filter(Boolean).join(', '); }
+function aptoDe(f) { return f.para === 'condominio' ? 'Área comum · ' + (String(f.local || '').trim() || 'geral') : (uniTxt(f.bloco, f.aptoNum) || String(f.apto || '').trim()); }
+function campoLocal(f, k) {
+  const cond = f.para === 'condominio';
+  return `<p class="lb">Para quem é?</p><div class="seg" role="group" aria-label="Para quem é"><button type="button" data-para="unidade" aria-pressed="${!cond}">Unidade do morador</button><button type="button" data-para="condominio" aria-pressed="${cond}">Área comum</button></div>
+  ${cond ? `<div class="row"><label class="lb" style="margin:0;flex:2 1 220px">Local ou equipamento<br><input class="f" data-${k}="local" list="locaisLista" style="width:100%" placeholder="Ex.: Portão da garagem, Hall da torre 2" value="${esc(f.local || '')}"></label>
+    <label class="lb" style="margin:0;flex:1 1 150px">Quem pediu<br><select data-${k}="cargo" style="width:100%">${CARGOS.map(c => `<option ${(f.cargo || 'Síndico') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label class="lb" style="margin:0;flex:1 1 170px">Nome (opcional)<br><input class="f" data-${k}="nome" style="width:100%" placeholder="Ex.: Orlando" value="${esc(f.nome || '')}"></label></div>
+    <datalist id="locaisLista">${LOCAIS.map(l => `<option value="${l}">`).join('')}</datalist>`
+  : `<div class="row"><label class="lb" style="margin:0;flex:1 1 110px">Bloco / torre<br><input class="f" data-${k}="bloco" style="width:100%" placeholder="Ex.: 1, A, Torre 2" value="${esc(f.bloco || '')}"></label>
+    <label class="lb" style="margin:0;flex:1 1 110px">Apto / casa<br><input class="f" data-${k}="aptoNum" style="width:100%" placeholder="Ex.: 128" value="${esc(f.aptoNum || '')}"></label>
+    <label class="lb" style="margin:0;flex:2 1 200px">Nome do morador<br><input class="f" data-${k}="nome" style="width:100%" value="${esc(f.nome || '')}"></label></div>`}`;
+}
 function telaNova() {
   const f = nova;
   app.innerHTML = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
   <div class="card"><h2>Abrir O.S.</h2><p class="hint">Para um problema que você encontrou no local ou que pediram para você.</p>
   <label class="lb" for="n_tipo">Tipo de serviço</label><select id="n_tipo" data-n="tipo" style="width:100%">${L.tipos.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
   <label class="lb" for="n_cond">Condomínio</label><select id="n_cond" data-n="cond" style="width:100%"><option value="">escolha</option>${L.condominios.concat(['Outro condomínio']).map(c => `<option ${f.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-  <label class="lb" for="n_apto">Unidade ou local</label><input class="f" id="n_apto" data-n="apto" style="width:100%" placeholder="Torre B, apto 132 ou Área comum" value="${esc(f.apto || '')}">
-  <label class="lb" for="n_nome">Quem pediu (opcional)</label><input class="f" id="n_nome" data-n="nome" style="width:100%" placeholder="Ex.: Carlos, zelador" value="${esc(f.nome || '')}">
+  ${campoLocal(f, 'n')}
   <label class="lb" for="n_tel">WhatsApp de quem pediu (opcional)</label><input class="f" id="n_tel" data-n="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}">
   <label class="lb" for="n_prob">Problema</label><textarea id="n_prob" data-n="problema" rows="3" placeholder="Ex.: câmera do hall sem imagem">${esc(f.problema || '')}</textarea>
   <p class="lb">Quando vai ser feito?</p>
@@ -141,11 +156,13 @@ function telaNova() {
   <div class="row"><button class="btn" id="criar" style="width:100%">Abrir O.S.</button></div></div>`;
   document.getElementById('volta').onclick = () => { nova = null; tela(); };
   app.querySelectorAll('[data-n]').forEach(el => el.oninput = el.onchange = () => { f[el.dataset.n] = el.value; });
+  app.querySelectorAll('[data-para]').forEach(b => b.onclick = () => { f.para = b.dataset.para; if (f.para === 'condominio' && !f.cargo) f.cargo = 'Síndico'; telaNova(); });
   app.querySelectorAll('[name=quando]').forEach(el => el.onchange = () => { f.agora = el.value === 'agora'; });
   document.getElementById('criar').onclick = async e => {
     if (!f.cond || !String(f.problema || '').trim()) { aviso('Escolha o condomínio e descreva o problema.', true); return; }
+    if (f.para === 'condominio' && !String(f.local || '').trim()) { aviso('Informe o local ou equipamento da área comum.', true); return; }
     e.target.disabled = true;
-    const r = await api(Object.assign({ acao: 'tec_nova', tipo: f.tipo || L.tipos[0], cond: f.cond, apto: f.apto, nome: f.nome, telefone: f.telefone, problema: f.problema, agora: f.agora !== false }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    const r = await api(Object.assign({ acao: 'tec_nova', tipo: f.tipo || L.tipos[0], cond: f.cond, apto: aptoDe(f), cargo: f.para === 'condominio' ? (f.cargo || 'Síndico') : '', bloco: f.bloco || '', aptoNum: f.aptoNum || '', nome: f.nome, telefone: f.telefone, problema: f.problema, agora: f.agora !== false }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
     e.target.disabled = false;
     if (!r.ok) { aviso(r.erro, true); return; }
     nova = null; sel = r.agora ? r.n : null;

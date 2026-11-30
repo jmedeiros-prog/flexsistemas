@@ -238,3 +238,8 @@ h1,h2,h3{font-weight:700}
 .espera.esp1{background:#fde7c7;color:#8a4b06}.espera.esp2{background:#fbd5d5;color:#a11d1d}
 .wa-it.esp1{box-shadow:inset 4px 0 0 #e59a2b}.wa-it.esp2{box-shadow:inset 4px 0 0 var(--alarme)}
 .ativa-aviso{display:block;width:100%;margin:0 0 10px;background:var(--fibra);color:#04263f;border:0;border-radius:8px;padding:8px;font:600 13px Poppins,sans-serif;cursor:pointer}
+
+/* para quem é a O.S. */
+.seg{display:flex;width:100%;max-width:460px;border:1.5px solid var(--linha);border-radius:10px;overflow:hidden;margin-bottom:6px}
+.seg button{flex:1;border:0;background:#fff;padding:9px 10px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--cobalto);color:#fff}
