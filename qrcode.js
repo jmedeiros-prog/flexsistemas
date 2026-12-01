@@ -2306,19 +2306,22 @@ function qrSvg(texto, cel) {
 function imprimirEtiquetas(eqs) {
   const w = window.open('', '_blank'); if (!w) { alert('Libere as janelas pop-up para imprimir as etiquetas.'); return; }
   const esc2 = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const logo = new URL('logo.png', location.href).href;
+  const logo = new URL('logo.png', location.href).href, flexi = new URL('flexi.png', location.href).href;
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas QR · Flex Sistemas</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>@page{size:A4;margin:10mm}body{margin:0;font-family:Poppins,Arial,sans-serif;color:#252525}
+  <style>@page{size:A4;margin:10mm}body{margin:0;font-family:Poppins,Arial,sans-serif;color:#252525;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:6mm}
-  .et{border:1.5px solid #023059;border-radius:4mm;padding:5mm;display:grid;grid-template-columns:1fr 38mm;gap:4mm;align-items:center;break-inside:avoid;height:58mm;box-sizing:border-box}
-  .et img{height:10mm}.et h2{margin:2mm 0 1mm;font-size:15pt;color:#023059;line-height:1.15}.et p{margin:0;font-size:9pt;color:#555}
-  .et .ch{margin-top:2.5mm;font-size:9.5pt;font-weight:600;color:#023059}.et .cod{font-size:8pt;color:#888;margin-top:1mm}
-  .qr svg{width:38mm;height:38mm;display:block}.qr{background:#fff}
+  .et{border:1.5px solid #023059;border-radius:4mm;overflow:hidden;break-inside:avoid;height:62mm;box-sizing:border-box;display:grid;grid-template-rows:auto 1fr}
+  .topo{background:#023059;color:#fff;display:flex;align-items:center;gap:3mm;padding:2mm 4mm}
+  .topo b{font-size:11.5pt;line-height:1.1}.topo span{font-size:8pt;opacity:.85;display:block}
+  .corpo{display:grid;grid-template-columns:17mm 1fr 34mm;gap:3mm;align-items:center;padding:3mm 4mm}
+  .corpo .fx{width:17mm}.corpo h2{margin:0 0 1mm;font-size:13pt;color:#023059;line-height:1.15}.corpo p{margin:0;font-size:8.5pt;color:#555}
+  .corpo .lg{height:6mm;margin-top:2mm}.corpo .cod{font-size:7.5pt;color:#888;margin-top:1mm}
+  .qr svg{width:34mm;height:34mm;display:block}.qr{background:#fff}
   .dica{font-size:10pt;color:#555;margin:0 0 6mm}@media print{.dica{display:none}}</style></head><body>
-  <p class="dica">Dica: imprima em papel adesivo e cole cada etiqueta no equipamento. Use Ctrl+P para imprimir.</p>
-  <div class="grade">${eqs.map(e => `<div class="et"><div><img src="${logo}" alt="Flex Sistemas"><h2>${esc2(e.nome)}</h2><p>${esc2(e.cond)}${e.local ? ' · ' + esc2(e.local) : ''}</p>
-  <div class="ch">Problema com este equipamento? Aponte a câmera do celular para o QR code.</div><div class="cod">Código ${esc2(e.codigo)} · Suporte via WhatsApp</div></div><div class="qr">${qrSvg(e.link, 5)}</div></div>`).join('')}</div>
-  <script>setTimeout(()=>print(),700)<\/script></body></html>`);
+  <p class="dica">Dica: imprima em papel adesivo e cole cada etiqueta no equipamento. Use Ctrl+P para imprimir (no celular: Compartilhar › Imprimir).</p>
+  <div class="grade">${eqs.map(e => `<div class="et"><div class="topo"><div><b>Problema aqui? Aponte a câmera do celular</b><span>O Flexi te ajuda pelo WhatsApp, 24 horas</span></div></div>
+  <div class="corpo"><img class="fx" src="${flexi}" alt="Flexi"><div><h2>${esc2(e.nome)}</h2><p>${esc2(e.cond)}${e.local ? ' · ' + esc2(e.local) : ''}</p><img class="lg" src="${logo}" alt="Flex Sistemas"><div class="cod">Código ${esc2(e.codigo)}</div></div><div class="qr">${qrSvg(e.link, 5)}</div></div></div>`).join('')}</div>
+  <script>window.onload=()=>setTimeout(()=>print(),500)<\/script></body></html>`);
   w.document.close();
 }

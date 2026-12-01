@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261130g">
+<link rel="stylesheet" href="estilo.css?v=20261201a">
 <style>
 main{max-width:640px;padding-top:18px}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
@@ -34,10 +34,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261130g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261201a" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><small id="quem"></small></header>
 <div id="bar"></div><div id="filaBar"></div>
 <main id="app"></main>
-<script src="config.js?v=20261130g"></script>
+<script src="qrcode.js?v=20261201a"></script>
+<script src="config.js?v=20261201a"></script>
 <script>
 {
 const MATS = ['Conector F', 'Cabo coaxial (m)', 'Amplificador de linha', 'Divisor/derivador', 'Fonte 12V', 'Fotocélula', 'Tag', 'Controle remoto', 'Bateria do controle', 'Placa do motor', 'Aparelho de interfone'];
@@ -128,7 +129,7 @@ setInterval(() => { if (!sel && !nova && cred.senha && !document.hidden) carrega
 function telaLogin(msg) {
   document.getElementById('quem').textContent = '';
   document.querySelector('header').hidden = true;
-  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261130g" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
+  app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261201a" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
   <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
@@ -233,7 +234,7 @@ async function baterPonto(tipo, b) {
 function cardOrc(o) {
   const q = o.orcamento;
   if (q) return `<div class="orc ${q.status === 'Aceito' ? 'ok' : q.status === 'Recusado' ? 'nao' : ''}"><b>💰 Serviço extra</b><br>${esc(q.desc)} · <b>R$ ${esc(q.valor)}</b><br>
-    ${q.status === 'Aguardando' ? '⏳ Aguardando a resposta do morador no WhatsApp <button class="btn g mini" id="orcAtual" type="button">Ver resposta</button>' : q.status === 'Aceito' ? '✅ Morador autorizou em ' + esc(q.resposta || '') : '❌ Morador não autorizou. Não faça o serviço extra.'}</div>`;
+    ${q.status === 'Aguardando' ? '⏳ Aguardando a resposta do morador no WhatsApp <button class="btn g mini" id="orcAtual" type="button">Ver resposta</button>' : q.status === 'Aceito' ? '✅ Morador autorizou em ' + esc(q.resposta || '') + (q.pago ? '<br>💵 <b>Pagamento recebido</b> em ' + esc(q.pago) : '<br><button class="btn mini" id="orcPago" type="button">💵 Pagamento recebido</button>' + (q.copiaCola ? ' <small class="hint">o morador recebeu o Pix copia e cola com o valor</small>' : '')) : '❌ Morador não autorizou. Não faça o serviço extra.'}</div>`;
   return `<details class="orc"><summary><b>💰 Problema interno da unidade? Enviar orçamento</b></summary>
     <p class="hint" style="margin:6px 0">Interfone/TV do apartamento, rabicho, cabo ou conector interno: o morador recebe no WhatsApp e responde se autoriza.</p>
     <label class="lb" for="orcD">Serviço</label><textarea id="orcD" rows="2" placeholder="Ex.: troca do monofone do interfone"></textarea>
@@ -261,14 +262,54 @@ function listaDias() {
   }
   return h;
 }
+let eqT = null;
+async function carregaEquip() {
+  let r; try { r = await api({ acao: 'tec_equip', ...cred, cond: eqT.cond }); } catch (e) { r = { ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }; }
+  if (!r.ok) { aviso(r.erro, true); return; } eqT.lista = r.equipamentos; eqT.tipos = r.tipos; if (eqT) telaEquip();
+}
+function telaEquip() {
+  const f = eqT.form, tipos = eqT.tipos || ['Portão', 'Interfone', 'Câmeras / CFTV', 'Antena coletiva', 'Controle de acesso', 'Cancela', 'Alarme de incêndio', 'Fechadura / eclusa', 'Outro'];
+  app.innerHTML = `<div class="row" style="margin:0 0 10px"><button class="btn g" id="volta">← Voltar</button></div>
+  <div class="card"><h2>🏷️ Equipamentos e QR codes</h2><p class="hint">Cadastre os equipamentos da área comum durante a visita. Cada um ganha uma etiqueta com QR code: o zelador aponta a câmera, o bot mostra o manual e, se não resolver, abre o chamado já com o equipamento certo.</p>
+  <label class="lb" for="eq_cond">Condomínio</label><select id="eq_cond" style="width:100%"><option value="">escolha</option>${L.condominios.map(c => `<option ${eqT.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` +
+  (eqT.ok ? `<div class="card eqcad" style="border-left:5px solid #1e8e3e"><b>✅ ${esc(eqT.ok.nome)} cadastrado</b> <small class="hint">código ${esc(eqT.ok.codigo)}</small><div class="row" style="align-items:center"><div class="qrbox">${qrSvg(eqT.ok.link, 4)}</div><div><button class="btn" id="eqPrintOk">🖨 Imprimir etiqueta</button><p class="hint" style="margin:8px 0 0">Imprima em papel adesivo e cole no equipamento. Se não tiver impressora agora, a central também imprime.</p></div></div></div>` : '') +
+  (!eqT.cond ? '' : f ? `<div class="card"><h3 style="margin-top:0">${f.codigo ? 'Editar equipamento' : 'Novo equipamento'}</h3>
+    <label class="lb" for="eq_tipo">Tipo</label><select id="eq_tipo" data-eq="tipo" style="width:100%">${tipos.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <label class="lb" for="eq_nome">Nome</label><input class="f" id="eq_nome" data-eq="nome" style="width:100%" placeholder="Ex.: Portão da garagem" value="${esc(f.nome || '')}">
+    <label class="lb" for="eq_local">Onde fica (opcional)</label><input class="f" id="eq_local" data-eq="local" style="width:100%" placeholder="Ex.: Subsolo, Torre 2" value="${esc(f.local || '')}">
+    <label class="lb" for="eq_foto">Foto do equipamento (opcional)</label><input type="file" id="eq_foto" accept="image/*" capture="environment">${f.foto ? `<div class="thumbs"><img src="${esc(f.foto)}" alt="Foto do equipamento"></div>` : ''}
+    <div class="row"><button class="btn" id="eqSalvar" style="flex:1">Salvar e gerar QR</button><button class="btn g" id="eqCancelar">Cancelar</button></div></div>`
+    : `<div class="row"><button class="btn" id="eqNovo" style="flex:1">+ Cadastrar equipamento</button>${(eqT.lista || []).length ? '<button class="btn g" id="eqPrintAll">🖨 Todas as etiquetas</button>' : ''}</div>`) +
+  (eqT.cond ? (eqT.lista ? `<div class="card eqlist"><b>Já cadastrados (${eqT.lista.length})</b>${eqT.lista.length ? eqT.lista.map(e => `<div class="eqi">${e.foto ? `<img src="${esc(e.foto)}" alt="">` : ''}<span style="flex:1"><b>${esc(e.nome)}</b><br><small class="hint">${esc(e.tipo)}${e.local ? ' · ' + esc(e.local) : ''} · ${esc(e.codigo)}</small></span><button class="btn g mini" data-eqp="${esc(e.codigo)}">Etiqueta</button><button class="btn g mini" data-eqe="${esc(e.codigo)}">Editar</button></div>`).join('') : '<p class="hint">Nenhum ainda. Comece pelos portões, cancelas, central de interfone e leitores de acesso.</p>'}</div>` : '<p class="hint">Carregando…</p>') : '');
+  document.getElementById('volta').onclick = () => { eqT = null; tela(); };
+  document.getElementById('eq_cond').onchange = e => { eqT = { cond: e.target.value, lista: null, form: null }; telaEquip(); if (eqT.cond) carregaEquip(); };
+  const po = document.getElementById('eqPrintOk'); if (po) po.onclick = () => imprimirEtiquetas([eqT.ok]);
+  const pa = document.getElementById('eqPrintAll'); if (pa) pa.onclick = () => imprimirEtiquetas(eqT.lista);
+  const nv = document.getElementById('eqNovo'); if (nv) nv.onclick = () => { eqT.form = { tipo: tipos[0] }; eqT.ok = null; telaEquip(); };
+  app.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => imprimirEtiquetas(eqT.lista.filter(x => x.codigo === b.dataset.eqp)));
+  app.querySelectorAll('[data-eqe]').forEach(b => b.onclick = () => { const e = eqT.lista.find(x => x.codigo === b.dataset.eqe); eqT.form = { codigo: e.codigo, tipo: e.tipo, nome: e.nome, local: e.local }; eqT.ok = null; telaEquip(); window.scrollTo(0, 0); });
+  if (!f) return;
+  app.querySelectorAll('[data-eq]').forEach(el => el.oninput = el.onchange = () => { f[el.dataset.eq] = el.value; });
+  document.getElementById('eq_foto').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; const u = await reduzImagem(fl, 1024, .6); if (u) { f.foto = u; f.fotoNova = true; telaEquip(); } };
+  document.getElementById('eqCancelar').onclick = () => { eqT.form = null; telaEquip(); };
+  document.getElementById('eqSalvar').onclick = async e => {
+    if (!String(f.nome || '').trim()) { aviso('Dê um nome ao equipamento (ex.: Portão da garagem).', true); return; }
+    e.target.disabled = true; let r;
+    try { r = await api({ acao: 'tec_equip_salvar', ...cred, cond: eqT.cond, codigo: f.codigo || '', tipo: f.tipo || tipos[0], nome: f.nome, local: f.local || '', foto: f.fotoNova ? f.foto : '' }); } catch (x) { r = { ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }; }
+    e.target.disabled = false; if (!r.ok) { aviso(r.erro, true); return; }
+    eqT.ok = r.equip; eqT.form = null; aviso(r.manuais ? 'Equipamento salvo. Já tem ' + r.manuais + ' manual(is) para ele.' : 'Equipamento salvo.'); carregaEquip(); window.scrollTo(0, 0);
+  };
+}
 function tela() {
+  if (eqT) { telaEquip(); return; }
   if (nova) { telaNova(); return; }
   if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = EMERG.map(o => `<div class="card emerg"><b>🚨 Emergência ${esc(o.n)}</b><p style="margin:6px 0 0"><b>${esc(o.cond)}</b> · ${esc(String(o.apto).replace(/^Área comum · /, ''))}</p><p style="margin:4px 0 0">${esc(o.desc)}</p><small class="hint">Aberta ${esc(o.criada)}${o.nome ? ' · pedida por ' + esc(o.nome) : ''}</small>${o.endereco ? `<div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Maps</a></div>` : ''}<div class="row"><button class="btn perigo" data-assumir="${esc(o.n)}" style="width:100%">Assumir esta emergência</button></div></div>`).join('') +
       cardPonto() +
       `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
       listaDias() +
-      `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button></div>`;
+      `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button><button class="btn g" id="equips">🏷️ Equipamentos e QR</button></div>`;
+    document.getElementById('equips').onclick = () => { eqT = { cond: '', lista: null, form: null }; tela(); window.scrollTo(0, 0); };
     document.getElementById('atual').onclick = () => carregar();
     const bp = document.getElementById('baterPonto'); if (bp) bp.onclick = () => baterPonto(bp.dataset.tipo, bp);
     const vp = document.getElementById('verProx'); if (vp) vp.onclick = () => { verProx = !verProx; tela(); };
@@ -436,6 +477,12 @@ function ligaTela(o, r) {
     oe.disabled = false; if (!j.ok) { aviso(j.erro, true); return; } o.orcamento = j.orcamento; aviso('Orçamento enviado! O morador vai responder pelo WhatsApp.'); tela();
   };
   const oa = document.getElementById('orcAtual'); if (oa) oa.onclick = () => carregar();
+  const op = document.getElementById('orcPago'); if (op) op.onclick = async () => {
+    if (!confirm('Confirmar que você recebeu o pagamento de R$ ' + o.orcamento.valor + '? O morador recebe a confirmação no WhatsApp.')) return;
+    op.disabled = true; let j;
+    try { j = await api({ acao: 'tec_orc_pago', ...cred, os: o.n }); } catch (e) { j = { ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }; }
+    op.disabled = false; if (!j.ok) { aviso(j.erro, true); return; } o.orcamento = j.orcamento; aviso('Pagamento registrado. O morador foi avisado.'); tela();
+  };
   app.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => {
     const nome = b.dataset.mat, m = r.materiais.match(new RegExp('(\\d+) ' + nome.replace(/[()]/g, '\\$&')));
     r.materiais = m ? r.materiais.replace(m[0], (+m[1] + 1) + ' ' + nome) : (r.materiais ? r.materiais + ', ' : '') + '1 ' + nome; mat.value = r.materiais; salvaRasc();

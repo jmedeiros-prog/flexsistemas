@@ -284,3 +284,10 @@ ul.pt{list-style:none;margin:10px 0 0;padding:0}ul.pt li{padding:4px 0;border-to
 #carregaBar.on{opacity:1;width:100%;animation:carrega 1.4s ease-in-out infinite;background:linear-gradient(90deg,transparent,var(--fibra,#00AAC8),transparent);background-size:50% 100%;background-repeat:no-repeat}
 @keyframes carrega{0%{background-position:-50% 0}100%{background-position:150% 0}}
 @media (prefers-reduced-motion:reduce){#carregaBar.on{animation:none;background:var(--fibra,#00AAC8)}}
+.orcb{margin-top:6px;padding:6px 8px;border-radius:8px;background:#f4f8fc;font-size:.88em}
+.orcb .btn{margin-left:6px}
+.sugbox{border-left:5px solid #f2b705}
+.eqcad .qrbox svg{width:120px;height:120px}
+.eqlist .eqi{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6edf5}
+.eqlist .eqi:first-child{border-top:0}
+.eqlist .eqi img{width:46px;height:46px;object-fit:cover;border-radius:8px}
