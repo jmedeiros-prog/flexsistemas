@@ -46,6 +46,7 @@ let RAST = pega('tec_rastreio') || '', geoId = null, geoUlt = 0;
 let EMERG = [], cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 4000); };
+window.aviso = aviso;   // usado também pelo 🎤 ditado, que fica em outro bloco
 const cls = s => ({ 'Agendada': 'ag', 'Em atendimento': 'em', 'Reaberta': 're', 'Aguardando morador': 'enc' }[s] || 'ab');
 let espera = null, lib = { quem: '', motivo: '' }, aus = { obs: '', foto: '', video: '' }, pend = { falta: '', fotos: [] }, melh = { local: '', descricao: '', prioridade: 'Média', fotos: [] };
 let gravando = false; const VID_MAX = 30;
