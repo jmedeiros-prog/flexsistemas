@@ -215,10 +215,10 @@ function gps(ms) {
 }
 function distTxt(d) { return d == null ? '' : d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'; }
 function cardPonto() {
-  const ult = PONTO.filter(p => p.tipo !== 'Chegada').slice(-1)[0], tipo = !ult || ult.tipo === 'Saída' ? 'Entrada' : 'Saída';
+  const ent = PONTO.find(p => p.tipo === 'Entrada'), sai = PONTO.find(p => p.tipo === 'Saída'), tipo = !ent ? 'Entrada' : !sai ? 'Saída' : '';   // entrada e saída: uma vez cada por dia
   const regs = PONTO.map(p => `<li><b>${esc(p.hora)}</b> ${esc(p.tipo)}${p.cond ? ' · ' + esc(p.cond) : ''}${p.dist != null ? ` <span class="st ${p.dentro === 'NÃO' ? 'fora' : 'ok'}">${p.dentro === 'NÃO' ? '⚠ ' : '✔ '}${distTxt(p.dist)}</span>` : ''}</li>`).join('');
   return `<div class="card ponto"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><b>🕘 Ponto de hoje</b>
-    <button class="btn${tipo === 'Saída' ? ' g' : ''}" id="baterPonto" data-tipo="${tipo}" type="button">${tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'}</button></div>
+    ${tipo ? `<button class="btn${tipo === 'Saída' ? ' g' : ''}" id="baterPonto" data-tipo="${tipo}" type="button">${tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'}</button>` : '<span class="st ok">✔ Dia encerrado</span>'}</div>
     ${regs ? `<ul class="pt">${regs}</ul>` : '<p class="hint" style="margin:6px 0 0">Registre a entrada quando começar o dia. A chegada em cada condomínio é registrada no botão "Cheguei" da O.S.</p>'}</div>`;
 }
 async function baterPonto(tipo, b) {
@@ -226,7 +226,7 @@ async function baterPonto(tipo, b) {
   const g = await gps(20000);
   if (!g) { b.disabled = false; b.textContent = tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'; aviso('Não consegui sua localização. Ligue o GPS e permita a localização para este site nas permissões do navegador.', true); return; }
   const j = await api(Object.assign({ acao: 'tec_ponto', tipo }, g, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }));
-  b.disabled = false; if (!j.ok) { aviso(j.erro, true); tela(); return; }
+  b.disabled = false; if (!j.ok) { if (j.ponto) PONTO = j.ponto; aviso(j.erro, true); tela(); return; }
   PONTO = j.ponto || PONTO; const r = j.registro || {};
   aviso(tipo + ' registrada às ' + r.hora + (r.cond ? ' · ' + r.cond + ' (' + distTxt(r.dist) + ')' : '') + (g.acc > 100 ? ' · GPS impreciso (' + g.acc + ' m)' : '')); tela();
 }
