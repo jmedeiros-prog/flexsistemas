@@ -47,6 +47,12 @@ function campoLocal(f, k) {
     <label class="lb" style="margin:0;flex:2 1 200px">Nome do morador<br><input class="f" data-${k}="nome" style="width:100%" value="${esc(f.nome || '')}"></label></div>`}`;
 }
 let CT = null, ctForm = null, fCT = { q: '', cond: '', bloco: '', apto: '' }, fOS = { cond: '', bloco: '', apto: '' }, idF = null;
+/* link do lembrete de fechamento (index.html?fin=1): abre o Financeiro */
+{ if (new URLSearchParams(location.search).get('fin')) { aba = 'fin'; try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
+/* link do aviso de orçamento/vistoria (index.html?lev=FLX2026001): abre direto nele */
+{ const n = (new URLSearchParams(location.search).get('lev') || '').toUpperCase(); if (n) { aba = 'lev'; LEVSEL = n; try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
+/* link do alerta de emergência (index.html?os=OS-0012): abre a aba O.S. já filtrada nessa O.S. */
+{ const n = (new URLSearchParams(location.search).get('os') || '').toUpperCase(); if (n) { aba = 'os'; fOS.n = n; try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
 const TIPOS_CT = ['Morador', 'Síndico', 'Zelador', 'Portaria', 'Administradora', 'Outro'];
 const semAc = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const reEsc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -58,6 +64,8 @@ function bateUnidade(u, bl, ap) {
 }
 function selCond(attr, val, vazio) { return `<select ${attr}><option value="">${vazio}</option>${P.condominios.concat(P.condominios.includes(val) || !val ? [] : [val]).map(c => `<option ${val === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`; }
 function refoco(id, a) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(a, a); } catch (e) { } } }
+let LEV = null, LEVSEL = null, LEVED = null;
+let FIN = null; const FINF = { ate: '', mes: '', fora: {}, novo: null };
 let MEL = null, conv = pega('central_conv') || null, busca = '', rascMsg = {}, vistos = {}, somAnt = null;
 try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { vistos = {}; }
 const iniciais = n => esc((n || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
@@ -146,7 +154,7 @@ async function carregar(primeira) {
     if ([...document.querySelectorAll('#waMsgs audio')].some(a => !a.paused)) return; // não corta o áudio que está tocando
     const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca' || ativo.id === 'rnA' || ativo.id === 'rnT');
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
-    if ((form || agOS || edOS || ctForm || idF || eqForm || mnForm) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    if ((form || agOS || edOS || ctForm || idF || eqForm || mnForm || (aba === 'lev' && LEVED) || (aba === 'fin' && FINF.novo)) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
     const li = app.querySelector('.wa-itens'), liTop = li ? li.scrollTop : 0;
     const foco = chatAtivo ? { id: ativo.id, a: ativo.selectionStart, b: ativo.selectionEnd } : null;
@@ -164,17 +172,19 @@ function tela() {
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0], ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos' }[aba];
+  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', fin: 'Financeiro' }[aba];
   if (aba === 'base' && !BASE) carregaBase();
   if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
   if (aba === 'melhorias' && !MEL) carregaMel();
   if (aba === 'ponto' && !PT) carregaPonto();
+  if (aba === 'lev' && !LEV) carregaLev();
+  if (aba === 'fin' && !FIN) carregaFin();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
-    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto }[aba])();
+    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, fin: vFin }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
@@ -258,9 +268,9 @@ function vNoites() {
     ${x.os.map(o => `<div class="noite-os"><span><b>${esc(o.hora)}</b> · ${esc(o.n)} · ${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome || 'morador')}</span><span class="chips">${o.tel ? `<button class="btn g mini" data-osconv="${esc(o.tel)}">Conversar</button>` : ''}<button class="btn mini" data-reag="${esc(o.n)}">Remarcar para o dia</button></span></div>`).join('')}</div>`).join('');
 }
 function vOS() {
-  const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.loc || (fOS.loc === 'comum') === /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '')));
+  const l = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.n || o.n === fOS.n) && (!fOS.loc || (fOS.loc === 'comum') === /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '')));
   const sts = [...new Set(P.os.map(o => o.status))];
-  return `<datalist id="horasLista">${(P.horasDia || []).concat(P.horas).map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button><button class="btn g" id="relSem" title="PDF com os números dos últimos 7 dias. Toda segunda às 7h40 ele também chega no seu WhatsApp.">📊 Relatório da semana</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
+  return `<datalist id="horasLista">${(P.horasDia || []).concat(P.horas).map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button><button class="btn g" id="relSem" title="PDF com os números dos últimos 7 dias. Toda segunda às 7h40 ele também chega no seu WhatsApp.">📊 Relatório da semana</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.n ? `<span class="st ag">${esc(fOS.n)} <button class="lnk" id="fosNX" aria-label="Mostrar todas as O.S.">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.n || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
     (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.orcamento ? `<div class="orcb">💰 Serviço extra R$ ${esc(o.orcamento.valor)} · ${o.orcamento.pago ? '✅ pago em ' + esc(o.orcamento.pago) : o.orcamento.status === 'Aceito' ? 'autorizado, aguardando pagamento <button class="btn g mini" data-orcpago="' + esc(o.n) + '">Pagamento recebido</button>' : o.orcamento.status === 'Recusado' ? 'recusado' : 'aguardando o morador'}</div>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.nota ? `<br><small>Avaliação: ${'★'.repeat(o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1)}${'☆'.repeat(5 - (o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1))}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.atualizacao ? `<br><small>📣 ${esc(o.atualizacao)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn mini" data-oschat="${esc(o.n)}" title="Pausa o bot e abre a conversa com o morador para você escrever">💬 Chamar no chat</button><button class="btn g mini" data-osconv="${esc(o.telFull)}">Histórico</button>` : ''}${o.telFull && !['Concluída', 'Cancelada'].includes(o.status) ? `<button class="btn mini" data-upd="${esc(o.n)}">📣 Atualizar morador</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
@@ -392,6 +402,155 @@ function vContatos() {
       : `<p class="empty">${CT.length ? 'Nenhum contato com esse filtro.' : 'Nenhum contato ainda. Eles entram sozinhos quando o morador abre um chamado pelo WhatsApp, ou use + Novo contato.'}</p>`);
 }
 /* 🕘 ponto dos técnicos (entrada, saída e chegadas com GPS) */
+/* ═══ 📋 Orçamentos e 🔎 vistorias (Flexi Orça / Flexi Vistoria) ═══ */
+async function carregaLev() { const r = await api(Object.assign({ acao: 'levs' }, cred)).catch(() => null); if (r && r.ok) { LEV = r.levs; if (LEVSEL && !LEVED) { const x = LEV.find(v => v.id === LEVSEL); LEVED = x ? JSON.parse(JSON.stringify(x)) : null; if (!x) LEVSEL = null; } tela(); } }
+const rsBR = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const numBR = v => { if (typeof v === 'number') return v; const t = String(v == null ? '' : v).trim(); return Number(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : /^\d+\.\d{1,2}$/.test(t) ? t : t.replace(/\./g, '')) || 0; };
+const LEV_CLS = { 'Aguardando preço': 'enc', 'Pronto para enviar': 'ab', 'Enviado': 'ab', 'Enviada': 'ag', 'Aceito': 'ag', 'Concluída': 'ag', 'Recusado': 'fora', 'Em andamento': 'ok' };
+function levTot(e) {
+  let mat = 0, serv = 0; e.pontos.forEach(p => (p.itens || []).forEach(it => { const v = numBR(it.preco) * (numBR(it.qtd) || 1); if (it.tipo === 'servico') serv += v; else mat += v; }));
+  const mo = numBR(e.maoObra && e.maoObra.valor), d = numBR(e.desconto); return { mat, serv: serv + mo, total: Math.max(0, mat + serv + mo - d) };
+}
+function vLev() {
+  if (!LEV) return '<p class="empty">Carregando…</p>';
+  if (LEVED) return vLevEd();
+  const hint = `<p class="hint">O técnico manda <b>orçar</b> ou <b>vistoria</b> no WhatsApp do bot e vai falando, fotografando e filmando no local. Tudo chega aqui: você coloca os preços (eles ficam guardados para os próximos), gera o PDF e manda para o cliente. Quando o cliente responde <b>APROVADO</b>, a O.S. é aberta sozinha.</p>`;
+  if (!LEV.length) return hint + '<p class="empty">Nenhum orçamento ou vistoria ainda. Para testar, mande <b>orçar</b> no WhatsApp do bot pelo celular de um técnico.</p>';
+  return hint + `<table class="stack"><thead><tr><th>Número</th><th>Cliente</th><th>Técnico</th><th>Criado</th><th>Situação</th><th>Total</th><th></th></tr></thead><tbody>${LEV.map(x => `<tr>
+    <td><b>${esc(x.id)}</b><br><small>${x.tipo === 'Vistoria' ? '🔎 Vistoria' : x.modo === 'Proposta' ? '📋 Proposta comercial' : '📋 Orçamento'}</small></td>
+    <td>${esc(x.cliente || '—')}${x.os ? `<br><small>${esc(x.os)}</small>` : ''}${x.origem ? `<br><small>da vistoria ${esc(x.origem)}</small>` : ''}</td><td>${esc(x.tecnico)}</td><td>${esc(x.criado)}</td>
+    <td><span class="st ${LEV_CLS[x.status] || 'ok'}">${esc(x.status)}</span>${x.osGerada ? `<br><small>O.S. ${esc(x.osGerada)}</small>` : ''}</td>
+    <td>${x.tipo === 'Vistoria' ? '—' : rsBR(x.totais && x.totais.total)}</td><td><button class="btn mini" data-levab="${esc(x.id)}">Abrir</button></td></tr>`).join('')}</tbody></table>`;
+}
+function vLevEd() {
+  const e = LEVED, orc = e.tipo === 'Orçamento', t = levTot(e), fim = ['Aceito', 'Recusado'].includes(e.status);
+  const inp = (k, v, ph, w) => `<input class="f" data-lvf="${k}" value="${esc(v == null ? '' : v)}" placeholder="${esc(ph || '')}" style="${w ? 'width:' + w : ''}">`;
+  const foto = f => f.tipo === 'video' ? `<a class="lnk" target="_blank" href="https://drive.google.com/file/d/${esc(f.id)}/view">🎬 vídeo</a>` : `<a target="_blank" href="https://drive.google.com/file/d/${esc(f.id)}/view"><img src="https://drive.google.com/thumbnail?id=${esc(f.id)}&sz=w240" alt="${esc(f.leg || 'foto do local')}" style="width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--suave)"></a>`;
+  const ponto = (p, pi) => `<div class="card" style="margin:0 0 14px"><h3 style="margin:0 0 8px">📍 ${esc(p.nome)}</h3>
+    ${p.fotos.length ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px">${p.fotos.map(foto).join('')}</div>` : ''}
+    ${(p.achados || []).length ? `<table class="stack"><thead><tr><th>Verificado</th><th>Situação</th><th>O que foi visto</th><th>Recomendação</th></tr></thead><tbody>${p.achados.map((a, ai) => `<tr>
+      <td><input class="f" data-lva="${pi}.${ai}.item" value="${esc(a.item)}"></td><td><select class="f" data-lva="${pi}.${ai}.estado">${[['defeito', 'Defeito'], ['atencao', 'Atenção'], ['ok', 'OK']].map(([v, l]) => `<option value="${v}" ${a.estado === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td><input class="f" data-lva="${pi}.${ai}.obs" value="${esc(a.obs)}"></td><td><input class="f" data-lva="${pi}.${ai}.recomendacao" value="${esc(a.recomendacao)}"></td></tr>`).join('')}</tbody></table>` : ''}
+    ${(p.itens || []).length || orc ? `<table class="stack"><thead><tr><th>Descrição</th><th>Qtd.</th><th>Un.</th><th>Tipo</th>${orc ? '<th>Preço unit.</th><th>Total</th>' : ''}<th></th></tr></thead><tbody>${(p.itens || []).map((it, ii) => `<tr>
+      <td><input class="f" data-lvi="${pi}.${ii}.desc" value="${esc(it.desc)}" style="min-width:220px"></td><td><input class="f" data-lvi="${pi}.${ii}.qtd" value="${esc(String(it.qtd).replace('.', ','))}" style="width:70px" inputmode="decimal"></td>
+      <td><input class="f" data-lvi="${pi}.${ii}.un" value="${esc(it.un)}" style="width:60px"></td><td><select class="f" data-lvi="${pi}.${ii}.tipo"><option value="material" ${it.tipo !== 'servico' ? 'selected' : ''}>Material</option><option value="servico" ${it.tipo === 'servico' ? 'selected' : ''}>Serviço</option></select></td>
+      ${orc ? `<td><input class="f" data-lvi="${pi}.${ii}.preco" value="${it.preco ? esc(String(it.preco).replace('.', ',')) : ''}" placeholder="0,00" style="width:100px" inputmode="decimal">${!it.preco && it.sugerido ? `<br><button class="lnk" data-lvsug="${pi}.${ii}">usar ${rsBR(it.sugerido)}${it.sugeridoDe ? ' (' + esc(it.sugeridoDe) + ')' : ''}</button>` : ''}</td><td><b>${rsBR(numBR(it.preco) * (numBR(it.qtd) || 1))}</b></td>` : ''}
+      <td><button class="lnk" data-lvdel="${pi}.${ii}" aria-label="Tirar item">✕</button></td></tr>`).join('')}</tbody></table><button class="btn g mini" data-lvadd="${pi}" style="margin-top:8px">+ Item</button>` : ''}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin:0 0 12px"><button class="btn g mini" id="lvVolta">← Voltar à lista</button><span class="st ${LEV_CLS[e.status] || 'ok'}">${esc(e.status)}</span></div>
+  <div class="card" style="margin:0 0 14px"><h3 style="margin:0 0 4px">${e.tipo === 'Vistoria' ? '🔎 Vistoria' : '📋 Orçamento'} ${esc(e.id)}</h3><p class="hint" style="margin:0 0 10px">Levantamento de ${esc(e.tecnico)} em ${esc(e.criado)}${e.os ? ' · ' + esc(e.os) : ''}${e.origem ? ' · da vistoria ' + esc(e.origem) : ''}${e.sistemas ? ' · ' + esc(e.sistemas) : ''}</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><label>Cliente ${inp('cliente', e.cliente, '', '260px')}</label><label>Contato (nome) ${inp('nomeContato', e.nomeContato, 'ex.: Nelson')}</label><label>WhatsApp do cliente ${inp('contato', e.contato, '11 98888-7777')}</label>
+    ${orc ? `<label>Modelo <select class="f" data-lvf="modo"><option value="Simples" ${e.modo !== 'Proposta' ? 'selected' : ''}>Orçamento simples</option><option value="Proposta" ${e.modo === 'Proposta' ? 'selected' : ''}>Proposta comercial</option></select></label>` : ''}</div></div>
+  ${e.pontos.map(ponto).join('')}
+  ${orc ? `<div class="card" style="margin:0 0 14px"><div class="row" style="gap:10px;flex-wrap:wrap">
+    <label>Mão de obra (R$)${e.maoObra && e.maoObra.tec ? ` <small>${esc(e.maoObra.tec)} técnico(s) · ${esc(e.maoObra.dias)} dia(s)</small>` : ''} <input class="f" data-lvf="mo" value="${e.maoObra && e.maoObra.valor ? esc(String(e.maoObra.valor).replace('.', ',')) : ''}" placeholder="0,00" inputmode="decimal" style="width:120px"></label>
+    <label>Desconto (R$) <input class="f" data-lvf="desconto" value="${e.desconto ? esc(String(e.desconto).replace('.', ',')) : ''}" placeholder="0,00" inputmode="decimal" style="width:110px"></label>
+    <label>Validade ${inp('c.validade', (e.cond || {}).validade, '30 dias', '110px')}</label><label>Pagamento ${inp('c.pagamento', (e.cond || {}).pagamento, 'A combinar', '220px')}</label><label>Prazo ${inp('c.prazo', (e.cond || {}).prazo, 'A combinar', '140px')}</label><label>Observações ${inp('c.obs', (e.cond || {}).obs, '', '260px')}</label></div>
+    <div class="placar" style="margin:14px 0 0"><div><b>${rsBR(t.mat)}</b><span>materiais</span></div><div><b>${rsBR(t.serv)}</b><span>mão de obra e serviços</span></div><div class="q"><b>${rsBR(t.total)}</b><span>total para o cliente</span></div></div></div>` : ''}
+  <div class="row" style="gap:10px;flex-wrap:wrap;margin:0 0 30px">
+    <button class="btn" id="lvSalva">Salvar</button><button class="btn g" id="lvPdf">📄 Ver PDF</button><button class="btn g" id="lvEnvia">📲 Enviar ao cliente no WhatsApp</button>
+    ${orc && !fim ? '<button class="btn g" id="lvAceito">✅ Cliente aprovou</button><button class="btn g" id="lvRecusa">Cliente recusou</button>' : ''}
+    ${!orc ? '<button class="btn g" id="lvOrc">📋 Gerar orçamento desta vistoria</button>' : ''}</div>`;
+}
+function levPayload() { const e = LEVED; return Object.assign({ acao: 'lev_salvar', id: e.id, pontos: e.pontos.map(p => ({ itens: (p.itens || []).map(it => Object.assign({}, it, { qtd: numBR(it.qtd), preco: numBR(it.preco) })), achados: p.achados })), maoObra: { valor: numBR(e.maoObra && e.maoObra.valor) }, desconto: numBR(e.desconto), cond: e.cond || {}, cliente: e.cliente, contato: e.contato, nomeContato: e.nomeContato, modo: e.modo }, cred); }
+async function levSalva(btn, depois) {
+  if (btn) btn.disabled = true; const r = await api(levPayload()).catch(() => ({ ok: false, erro: 'Sem conexão' })); if (btn) btn.disabled = false;
+  if (!r.ok) { aviso(r.erro, true); return null; }
+  LEVED = JSON.parse(JSON.stringify(r.lev)); const i = LEV.findIndex(x => x.id === r.lev.id); if (i >= 0) LEV[i] = r.lev; if (depois) return r; aviso('Salvo.'); tela(); return r;
+}
+app.addEventListener('input', e => {
+  const t = e.target; if (!LEVED) return;
+  if (t.dataset.lvi) { const [pi, ii, k] = t.dataset.lvi.split('.'); LEVED.pontos[pi].itens[ii][k] = t.value; if (k === 'preco' || k === 'qtd') { const tr = t.closest('tr'), it = LEVED.pontos[pi].itens[ii], b = tr && tr.querySelector('td:nth-child(6) b'); if (b) b.textContent = rsBR(numBR(it.preco) * (numBR(it.qtd) || 1)); levPlacar(); } }
+  if (t.dataset.lva) { const [pi, ai, k] = t.dataset.lva.split('.'); LEVED.pontos[pi].achados[ai][k] = t.value; }
+  if (t.dataset.lvf) { const k = t.dataset.lvf; if (k === 'mo') { LEVED.maoObra = Object.assign({}, LEVED.maoObra, { valor: t.value }); levPlacar(); } else if (k === 'desconto') { LEVED.desconto = t.value; levPlacar(); } else if (k.startsWith('c.')) { LEVED.cond = Object.assign({}, LEVED.cond, { [k.slice(2)]: t.value }); } else LEVED[k] = t.value; }
+});
+app.addEventListener('change', e => { const t = e.target; if (!LEVED) return; if (t.tagName === 'SELECT' && (t.dataset.lvi || t.dataset.lva || t.dataset.lvf)) { if (t.dataset.lvi) { const [pi, ii, k] = t.dataset.lvi.split('.'); LEVED.pontos[pi].itens[ii][k] = t.value; levPlacar(); } else if (t.dataset.lva) { const [pi, ai, k] = t.dataset.lva.split('.'); LEVED.pontos[pi].achados[ai][k] = t.value; } else LEVED[t.dataset.lvf] = t.value; } });
+function levPlacar() { const pl = app.querySelectorAll('.placar b'), t = levTot(LEVED); if (pl.length >= 3) { const n = pl.length; pl[n - 3].textContent = rsBR(t.mat); pl[n - 2].textContent = rsBR(t.serv); pl[n - 1].textContent = rsBR(t.total); } }
+app.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.levab) { LEVSEL = t.dataset.levab; const x = LEV.find(v => v.id === LEVSEL); LEVED = x ? JSON.parse(JSON.stringify(x)) : null; tela(); window.scrollTo(0, 0); return; }
+  if (!LEVED) return;
+  if (t.id === 'lvVolta') { LEVED = null; LEVSEL = null; tela(); return; }
+  if (t.dataset.lvadd !== undefined) { LEVED.pontos[t.dataset.lvadd].itens.push({ desc: '', qtd: 1, un: 'un', tipo: 'material', preco: '' }); tela(); return; }
+  if (t.dataset.lvdel) { const [pi, ii] = t.dataset.lvdel.split('.'); LEVED.pontos[pi].itens.splice(ii, 1); tela(); return; }
+  if (t.dataset.lvsug) { const [pi, ii] = t.dataset.lvsug.split('.'), it = LEVED.pontos[pi].itens[ii]; it.preco = it.sugerido; tela(); return; }
+  if (t.id === 'lvSalva') { levSalva(t); return; }
+  if (t.id === 'lvPdf') { const w = window.open('', '_blank'); if (!(await levSalva(t, true))) { if (w) w.close(); return; } t.disabled = true; const r = await api(Object.assign({ acao: 'lev_pdf', id: LEVED.id }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { if (w) w.close(); aviso(r.erro, true); return; } if (w) w.location = r.url; tela(); return; }
+  if (t.id === 'lvEnvia') { if (!(await levSalva(t, true))) return; t.disabled = true; const r = await api(Object.assign({ acao: 'lev_enviar', id: LEVED.id }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { aviso(r.erro, true); tela(); return; } LEVED = JSON.parse(JSON.stringify(r.lev)); carregaLev(); aviso('Enviado para o cliente no WhatsApp.'); tela(); return; }
+  if (t.id === 'lvAceito' || t.id === 'lvRecusa') { if (!(await levSalva(t, true))) return; t.disabled = true; const r = await api(Object.assign({ acao: 'lev_status', id: LEVED.id, status: t.id === 'lvAceito' ? 'Aceito' : 'Recusado' }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { aviso(r.erro, true); return; } LEVED = JSON.parse(JSON.stringify(r.lev)); carregaLev(); aviso(r.os ? 'Aprovado. O.S. ' + r.os + ' criada.' : 'Situação atualizada.'); tela(); return; }
+  if (t.id === 'lvOrc') { t.disabled = true; const r = await api(Object.assign({ acao: 'lev_orc_vistoria', id: LEVED.id }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { aviso(r.erro, true); return; } LEVSEL = r.id; LEVED = null; LEV = null; await carregaLev(); aviso('Orçamento ' + r.id + ' criado a partir da vistoria.'); return; }
+});
+/* ═══ 💰 Financeiro (Flexi Gastos): a cobrar por cliente, demonstrativos, reembolsos e gastos ═══ */
+async function carregaFin() { const r = await api(Object.assign({ acao: 'fin' }, cred)).catch(() => null); if (r && r.ok) { FIN = r; tela(); } }
+const mesRef = g => { const m = String(g.data || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] : ''; };
+const mesNome = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(m.slice(5)) - 1] + '/' + m.slice(0, 4) : '';
+const vCob = g => Number(g.valorCobrar) || Number(g.valor) * (1 + (Number(g.margem) || FIN.margem) / 100);
+function vFin() {
+  if (!FIN) return '<p class="empty">Carregando…</p>';
+  const G = FIN.gastos, aCob = G.filter(g => g.status === 'A cobrar'), dec = G.filter(g => g.status === 'Decidir'), reemb = G.filter(g => g.reembolso === 'Pendente');
+  const mesAt = new Date().toISOString().slice(0, 7), doMes = G.filter(g => mesRef(g) === mesAt);
+  const meses = [...new Set(aCob.map(mesRef).filter(Boolean))].sort().reverse();
+  const ate = FINF.ate || '', lista = aCob.filter(g => !ate || mesRef(g) <= ate);
+  const porCli = {}; lista.forEach(g => (porCli[g.cliente] = porCli[g.cliente] || []).push(g));
+  const comp = g => g.comprovantes.length ? g.comprovantes.map((c, i) => `<a class="lnk" target="_blank" href="https://drive.google.com/file/d/${esc(c)}/view">📎${g.comprovantes.length > 1 ? i + 1 : ''}</a>`).join(' ') : '';
+  const itensTxt = g => esc(g.itens.length ? g.itens.map(i => (Number(i.qtd) !== 1 ? String(i.qtd).replace('.', ',') + ' ' + i.un + ' ' : '') + i.desc).join(', ') : g.categoria || 'Gasto');
+  let h = `<p class="hint">Técnicos e você lançam gastos mandando <b>gasto</b> no WhatsApp do bot, com foto da nota, áudio ou texto. O que é para cobrar do condomínio entra aqui com a margem de <b>${FIN.margem}%</b> (muda em Config, MARGEM_MATERIAL). No dia 1 de cada mês chega o lembrete do fechamento no seu WhatsApp.</p>
+  <div class="placar"><div class="q"><b>${rsBR(aCob.reduce((t, g) => t + vCob(g), 0))}</b><span>a cobrar de ${[...new Set(aCob.map(g => g.cliente))].length} cliente(s)</span></div><div><b>${rsBR(doMes.reduce((t, g) => t + Number(g.valor), 0))}</b><span>gastos neste mês</span></div><div class="c"><b>${rsBR(reemb.reduce((t, g) => t + Number(g.valor), 0))}</b><span>reembolsos pendentes</span></div><div><b>${dec.length}</b><span>esperando decidir se cobra</span></div></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 10px"><h3 style="margin:0">A cobrar</h3><div class="row" style="gap:8px"><label>Fechar até <select class="f" id="finAte"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}" ${ate === m ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select></label><button class="btn" id="finNovo">+ Lançar gasto</button></div></div>`;
+  if (FINF.novo) h += vFinForm();
+  h += Object.keys(porCli).length ? Object.keys(porCli).sort((a, b) => porCli[b].reduce((t, g) => t + vCob(g), 0) - porCli[a].reduce((t, g) => t + vCob(g), 0)).map(c => { const gs = porCli[c], marc = gs.filter(g => !FINF.fora[g.id]);
+    return `<div class="card" style="margin:0 0 14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">🏢 ${esc(c)}</h3><div class="row" style="gap:8px"><b>${rsBR(marc.reduce((t, g) => t + vCob(g), 0))}</b><button class="btn mini" data-cobgera="${esc(c)}">📄 Gerar demonstrativo</button></div></div>
+    <table class="stack" style="margin-top:8px"><thead><tr><th></th><th>Data</th><th>O.S.</th><th>Itens</th><th>Quem</th><th>Custo</th><th>Cobrar</th><th></th></tr></thead><tbody>${gs.map(g => `<tr><td><input type="checkbox" data-cobmarca="${esc(g.id)}" ${FINF.fora[g.id] ? '' : 'checked'} aria-label="Incluir no demonstrativo"></td><td>${esc(g.data)}</td><td>${esc(g.os || g.obra || '—')}</td><td>${itensTxt(g)} ${comp(g)}</td><td>${esc(g.quem)}</td><td>${rsBR(g.valor)}</td><td><b>${rsBR(vCob(g))}</b></td><td><button class="lnk" data-gsted="${esc(g.id)}">editar</button></td></tr>`).join('')}</tbody></table></div>`; }).join('') : '<p class="empty">Nada a cobrar' + (ate ? ' até ' + mesNome(ate) : '') + '. 👍</p>';
+  if (dec.length) h += `<h3>Decidir se cobra</h3><table class="stack"><tbody>${dec.map(g => `<tr><td>${esc(g.data)}</td><td><b>${esc(g.cliente)}</b>${g.os ? ' · ' + esc(g.os) : ''}</td><td>${itensTxt(g)} ${comp(g)}</td><td>${rsBR(g.valor)}</td><td><button class="btn mini" data-gstcob="${esc(g.id)}" data-v="Sim">Cobrar</button> <button class="btn g mini" data-gstcob="${esc(g.id)}" data-v="Não">Não cobrar</button></td></tr>`).join('')}</tbody></table>`;
+  if (FIN.cobrancas.length) h += `<h3>Demonstrativos</h3><table class="stack"><thead><tr><th>Número</th><th>Cliente</th><th>Mês</th><th>Total</th><th>Situação</th><th></th></tr></thead><tbody>${FIN.cobrancas.map(c => `<tr><td><b>${esc(c.id)}</b><br><small>${esc(c.criada)}</small></td><td>${esc(c.cliente)}</td><td>${esc(mesNome(c.mes))}</td><td><b>${rsBR(c.total)}</b></td><td><span class="st ${c.status === 'Paga' ? 'ag' : c.status === 'Enviada' ? 'ab' : 'enc'}">${esc(c.status)}</span></td>
+    <td><a class="btn g mini" target="_blank" href="${esc(c.pdf)}">📄 PDF</a> ${c.status !== 'Paga' ? `<button class="btn g mini" data-cobenv="${esc(c.id)}">📲 Enviar</button> <button class="btn mini" data-cobpaga="${esc(c.id)}">✅ Recebido</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
+  if (reemb.length) { const pt = {}; reemb.forEach(g => (pt[g.quem] = pt[g.quem] || []).push(g));
+    h += `<h3>Reembolsos pendentes</h3><table class="stack"><tbody>${Object.keys(pt).map(q => `<tr><td><b>${esc(q)}</b></td><td>${pt[q].length} gasto(s): ${pt[q].map(g => esc(g.data) + ' ' + rsBR(g.valor)).join(' · ')}</td><td><b>${rsBR(pt[q].reduce((t, g) => t + Number(g.valor), 0))}</b></td><td><button class="btn mini" data-reemb="${esc(pt[q].map(g => g.id).join(','))}">💸 Marcar pago</button></td></tr>`).join('')}</tbody></table>`; }
+  const fm = FINF.mes || mesAt, gm = G.filter(g => mesRef(g) === fm), mesesG = [...new Set(G.map(mesRef).filter(Boolean).concat([mesAt]))].sort().reverse();
+  const cat = {}; gm.forEach(g => cat[g.categoria || 'Outro'] = (cat[g.categoria || 'Outro'] || 0) + Number(g.valor));
+  h += `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:22px"><h3 style="margin:0">Todos os gastos</h3><label>Mês <select class="f" id="finMes">${mesesG.map(m => `<option value="${m}" ${fm === m ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select></label></div>
+  <p class="hint" style="margin:6px 0">${gm.length} gasto(s) · ${rsBR(gm.reduce((t, g) => t + Number(g.valor), 0))}${Object.keys(cat).length ? ' · ' + Object.keys(cat).map(k => esc(k) + ' ' + rsBR(cat[k])).join(' · ') : ''}</p>
+  ${gm.length ? `<table class="stack"><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Fornecedor</th><th>Quem</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${gm.map(g => `<tr><td>${esc(g.data)}<br><small>${esc(g.id)}</small></td><td>${esc(g.cliente)}${g.os ? '<br><small>' + esc(g.os) + '</small>' : ''}</td><td>${itensTxt(g)} ${comp(g)}</td><td>${esc(g.fornecedor || '—')}</td><td>${esc(g.quem)}${g.pagamento === 'Técnico' ? '<br><small>reembolso ' + esc(g.reembolso || '') + '</small>' : ''}</td><td><b>${rsBR(g.valor)}</b></td><td><span class="st ${g.status === 'A cobrar' ? 'enc' : g.status === 'Pago' ? 'ag' : g.status === 'Cobrado' ? 'ab' : 'ok'}">${esc(g.status)}</span></td><td><button class="lnk" data-gsted="${esc(g.id)}">editar</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Nenhum gasto neste mês.</p>'}`;
+  return h;
+}
+function vFinForm() {
+  const f = FINF.novo, o = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l || v)}</option>`;
+  return `<div class="card" style="margin:0 0 14px"><h3 style="margin:0 0 8px">${f.id ? 'Editar gasto ' + esc(f.id) : 'Lançar gasto'}</h3><div class="row" style="gap:10px;flex-wrap:wrap">
+    <label>Data <input class="f" data-fnf="data" value="${esc(f.data || '')}" placeholder="dd/mm/aaaa" style="width:120px"></label>
+    <label>Cliente <input class="f" data-fnf="cliente" list="finCli" value="${esc(f.cliente || '')}" placeholder="condomínio, obra ou Empresa" style="width:220px"></label><datalist id="finCli">${FIN.clientes.concat(['Empresa', 'Estoque']).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label>O.S. <input class="f" data-fnf="os" value="${esc(f.os || '')}" placeholder="OS-0142" style="width:100px"></label>
+    <label>O que foi <input class="f" data-fnf="desc" value="${esc(f.desc || '')}" placeholder="ex.: 2 fontes 12V" style="width:240px"></label>
+    <label>Fornecedor <input class="f" data-fnf="fornecedor" value="${esc(f.fornecedor || '')}" style="width:160px"></label>
+    <label>Valor (R$) <input class="f" data-fnf="valor" value="${esc(f.valor || '')}" placeholder="0,00" inputmode="decimal" style="width:110px"></label>
+    <label>Categoria <select class="f" data-fnf="categoria">${['Material', 'Equipamento', 'Ferramenta', 'Combustível', 'Estacionamento/pedágio', 'Alimentação', 'Outro'].map(c => o(c, c, f.categoria || 'Material')).join('')}</select></label>
+    <label>Cobrar do cliente? <select class="f" data-fnf="cobrar">${o('Sim', 'Sim, cobrar', f.cobrar)}${o('Não', 'Não (contrato/interno)', f.cobrar)}${o('Decidir', 'Decidir depois', f.cobrar)}</select></label>
+    <label>Margem (%) <input class="f" data-fnf="margem" value="${esc(f.margem === '' || f.margem == null ? FIN.margem : f.margem)}" style="width:70px" inputmode="decimal"></label>
+    <label>Quem pagou <select class="f" data-fnf="pagamento">${o('Empresa', 'Empresa', f.pagamento || 'Empresa')}${o('Técnico', 'Técnico (reembolso)', f.pagamento)}</select></label>
+    <label>Observação <input class="f" data-fnf="obs" value="${esc(f.obs || '')}" style="width:220px"></label></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="finSalva">Salvar</button><button class="btn g" id="finCancela">Cancelar</button>${f.id ? '<button class="btn g" id="finExclui">Excluir</button>' : ''}</div></div>`;
+}
+app.addEventListener('input', e => { const t = e.target; if (t.dataset.fnf && FINF.novo) FINF.novo[t.dataset.fnf] = t.value; });
+app.addEventListener('change', e => {
+  const t = e.target; if (aba !== 'fin') return;
+  if (t.dataset.fnf && FINF.novo) FINF.novo[t.dataset.fnf] = t.value;
+  if (t.id === 'finAte') { FINF.ate = t.value; tela(); } if (t.id === 'finMes') { FINF.mes = t.value; tela(); }
+  if (t.dataset.cobmarca) { if (t.checked) delete FINF.fora[t.dataset.cobmarca]; else FINF.fora[t.dataset.cobmarca] = 1; tela(); }
+});
+app.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || aba !== 'fin' || !FIN) return;
+  const chama = async (dados, msg) => { t.disabled = true; const r = await api(Object.assign(dados, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { aviso(r.erro, true); return null; } if (msg) aviso(msg); await carregaFin(); return r; };
+  if (t.id === 'finNovo') { FINF.novo = { cobrar: 'Sim', pagamento: 'Empresa', categoria: 'Material', data: new Date().toLocaleDateString('pt-BR') }; tela(); return; }
+  if (t.id === 'finCancela') { FINF.novo = null; tela(); return; }
+  if (t.dataset.gsted) { const g = FIN.gastos.find(x => x.id === t.dataset.gsted); if (!g) return; FINF.novo = { id: g.id, data: g.data, cliente: g.cliente, os: g.os, desc: g.itens.map(i => (Number(i.qtd) !== 1 ? String(i.qtd).replace('.', ',') + ' ' : '') + i.desc).join(', '), itens: g.itens, fornecedor: g.fornecedor, valor: String(g.valor).replace('.', ','), categoria: g.categoria, cobrar: g.cobrar || 'Decidir', margem: g.margem, pagamento: g.pagamento || 'Empresa', obs: g.obs }; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'finSalva') { const f = FINF.novo, itens = f.itens && f.id && f.desc === f.itens.map(i => (Number(i.qtd) !== 1 ? String(i.qtd).replace('.', ',') + ' ' : '') + i.desc).join(', ') ? f.itens : [{ desc: f.desc || f.categoria || 'Gasto', qtd: 1, un: 'un', valor: numBR(f.valor) }];
+    const r = await chama({ acao: 'gst_salvar', id: f.id || '', campos: Object.assign({}, f, { valor: numBR(f.valor), margem: f.margem === '' || f.margem == null ? '' : numBR(f.margem), itens }) }, f.id ? 'Gasto atualizado.' : 'Gasto lançado.'); if (r) { FINF.novo = null; tela(); } return; }
+  if (t.id === 'finExclui') { if (await chama({ acao: 'gst_excluir', id: FINF.novo.id }, 'Gasto excluído.')) { FINF.novo = null; tela(); } return; }
+  if (t.dataset.gstcob) { const g = FIN.gastos.find(x => x.id === t.dataset.gstcob); await chama({ acao: 'gst_salvar', id: g.id, campos: Object.assign({}, g, { cobrar: t.dataset.v, margem: '', valorCobrar: '' }) }, t.dataset.v === 'Sim' ? 'Entrou na lista a cobrar.' : 'Marcado para não cobrar.'); return; }
+  if (t.dataset.cobgera) { const c = t.dataset.cobgera, ids = FIN.gastos.filter(g => g.status === 'A cobrar' && g.cliente === c && (!FINF.ate || mesRef(g) <= FINF.ate) && !FINF.fora[g.id]).map(g => g.id); if (!ids.length) { aviso('Marque pelo menos um gasto.', true); return; }
+    const mes = FINF.ate || ids.map(id => mesRef(FIN.gastos.find(g => g.id === id))).sort().pop(); const w = window.open('', '_blank'); const r = await chama({ acao: 'cob_gerar', cliente: c, ids, mes }, ''); if (r) { if (w) w.location = r.url; aviso('Demonstrativo ' + r.id + ' gerado: ' + rsBR(r.total) + '. Agora é só enviar.'); } else if (w) w.close(); return; }
+  if (t.dataset.cobenv) { const tel = prompt('WhatsApp de quem recebe o demonstrativo (síndico ou administradora), com DDD:'); if (!tel) return; await chama({ acao: 'cob_enviar', id: t.dataset.cobenv, tel }, 'Demonstrativo enviado no WhatsApp.'); return; }
+  if (t.dataset.cobpaga) { await chama({ acao: 'cob_paga', id: t.dataset.cobpaga }, 'Marcado como recebido.'); return; }
+  if (t.dataset.reemb) { await chama({ acao: 'gst_reembolso', ids: t.dataset.reemb.split(',') }, 'Reembolso marcado como pago.'); return; }
+});
 let PT = null; const PTF = { mes: '', tec: '' };
 async function carregaPonto() { const r = await api(Object.assign({ acao: 'ponto_lista', mes: PTF.mes, tecnico: PTF.tec }, cred)).catch(() => null); if (r && r.ok) { PT = r; if (!PTF.mes) PTF.mes = r.mes; tela(); } }
 function vPonto() {
@@ -474,7 +633,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.arq) { if (t.textContent !== 'Confirmar arquivar') { t.textContent = 'Confirmar arquivar'; return; } acao({ acao: 'fila_arquivar', id: t.dataset.arq }, 'Atendimento arquivado.', t); return; }
   if (t.dataset.osconv) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'todas'; selTel = t.dataset.osconv; busca = ''; P.conversas = null; P.thread = null; tela(); carregar(); return; }
   if (t.dataset.conv !== undefined) { conv = t.dataset.conv || null; guarda('central_conv', conv || undefined); tela(); if (conv && window.innerWidth > 900) { const ta = document.getElementById('waTxt'); if (ta) ta.focus(); } return; }
-  if (t.id === 'atual') { if (aba === 'ponto') { PT = null; carregaPonto(); } if (aba === 'melhorias') MEL = null; if (aba === 'base') BASE = null; if (aba === 'contatos') { CT = null; ACESSOS = null; } carregar(true); return; }
+  if (t.id === 'atual') { if (aba === 'lev') { LEV = null; LEVED = null; carregaLev(); } if (aba === 'fin') { FIN = null; carregaFin(); } if (aba === 'ponto') { PT = null; carregaPonto(); } if (aba === 'melhorias') MEL = null; if (aba === 'base') BASE = null; if (aba === 'contatos') { CT = null; ACESSOS = null; } carregar(true); return; }
   if (t.id === 'novaBtn') { form = { tipo: P.tipos[0], avisar: true, para: 'unidade' }; tela(); return; }
   if (t.dataset.abreos) { const x = P.fila.find(f => f.id === t.dataset.abreos), c = x.contato || {}, sind = c.tipo && c.tipo !== 'Morador'; form = { filaId: x.id, tipo: /facial/i.test(x.motivo) ? 'Cadastro facial' : P.tipos[0], cond: P.condominios.includes(x.cond) ? x.cond : '', para: sind ? 'condominio' : 'unidade', cargo: sind ? c.tipo : '', bloco: c.bloco || '', aptoNum: c.apto || (c.bloco ? '' : x.apto || ''), nome: c.nome || x.nome }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.id === 'cancForm') { form = null; tela(); return; }
@@ -543,6 +702,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.ctnova) { const c = CT.find(x => x.tel === t.dataset.ctnova); form = { tipo: P.tipos[0], cond: P.condominios.includes(c.cond) ? c.cond : '', para: c.tipo !== 'Morador' ? 'condominio' : 'unidade', cargo: c.tipo !== 'Morador' ? c.tipo : '', bloco: c.bloco, aptoNum: c.apto || (c.bloco ? '' : c.unidade), nome: c.nome, telefone: c.teste ? '' : c.telFmt, avisar: true }; aba = 'os'; tela(); window.scrollTo(0, 0); return; }
   if (t.dataset.ctos) { const c = CT.find(x => x.tel === t.dataset.ctos); fOS = { cond: '', bloco: '', apto: '', tel: c.tel, telNome: c.nome }; filtro = ''; aba = 'os'; tela(); return; }
   if (t.id === 'fosLimpa') { fOS = { cond: '', bloco: '', apto: '' }; filtro = ''; tela(); return; }
+  if (t.id === 'fosNX') { delete fOS.n; tela(); return; }
   if (t.id === 'fosTelX') { delete fOS.tel; delete fOS.telNome; tela(); return; }
   if (t.dataset.ident) { const x = P.fila.find(f => f.id === t.dataset.ident), c = x.contato || {}; idF = { id: x.id, nome: c.nome || x.nome || '', cond: c.cond || (P.condominios.includes(x.cond) ? x.cond : ''), bloco: c.bloco || '', apto: c.apto || (!c.bloco && x.apto ? x.apto : ''), tipo: c.tipo || 'Morador', obs: c.obs || '' }; tela(); return; }
   if (t.id === 'idFecha') { idF = null; tela(); return; }
