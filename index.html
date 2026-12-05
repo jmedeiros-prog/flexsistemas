@@ -64,7 +64,7 @@ function bateUnidade(u, bl, ap) {
 }
 function selCond(attr, val, vazio) { return `<select ${attr}><option value="">${vazio}</option>${P.condominios.concat(P.condominios.includes(val) || !val ? [] : [val]).map(c => `<option ${val === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`; }
 function refoco(id, a) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(a, a); } catch (e) { } } }
-let LEV = null, LEVSEL = null, LEVED = null;
+let LEV = null, LEVSEL = null, LEVED = null, LEVNOVO = null;
 let FIN = null; const FINF = { ate: '', mes: '', fora: {}, novo: null, ent: null };
 let MEL = null, conv = pega('central_conv') || null, busca = '', rascMsg = {}, vistos = {}, somAnt = null;
 try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { vistos = {}; }
@@ -154,7 +154,7 @@ async function carregar(primeira) {
     if ([...document.querySelectorAll('#waMsgs audio')].some(a => !a.paused)) return; // não corta o áudio que está tocando
     const chatAtivo = ativo && (ativo.id === 'waTxt' || ativo.id === 'waBusca' || ativo.id === 'rnA' || ativo.id === 'rnT');
     if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName) && app.contains(ativo) && !primeira && !chatAtivo) return; // não atrapalha quem está digitando
-    if ((form || agOS || edOS || ctForm || idF || eqForm || mnForm || (aba === 'lev' && LEVED) || (aba === 'fin' && (FINF.novo || FINF.ent))) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
+    if ((form || agOS || edOS || ctForm || idF || eqForm || mnForm || (aba === 'lev' && (LEVED || LEVNOVO)) || (aba === 'fin' && (FINF.novo || FINF.ent))) && !primeira) return; // formulário aberto: só atualiza ao salvar ou fechar
     const ms = document.getElementById('waMsgs'), noFim = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60, topo = ms ? ms.scrollTop : 0;
     const li = app.querySelector('.wa-itens'), liTop = li ? li.scrollTop : 0;
     const foco = chatAtivo ? { id: ativo.id, a: ativo.selectionStart, b: ativo.selectionEnd } : null;
@@ -172,7 +172,7 @@ function tela() {
   const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0], ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
+  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ...(P && P.fin === false ? [] : [['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0]]), ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
   document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
   const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', fin: 'Financeiro' }[aba];
   if (aba === 'base' && !BASE) carregaBase();
@@ -181,7 +181,7 @@ function tela() {
   if (aba === 'melhorias' && !MEL) carregaMel();
   if (aba === 'ponto' && !PT) carregaPonto();
   if (aba === 'lev' && !LEV) carregaLev();
-  if (aba === 'fin' && !FIN) carregaFin();
+  if (aba === 'fin' && !FIN && !(P && P.fin === false)) carregaFin();
   app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
   ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
     ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, fin: vFin }[aba])();
@@ -272,7 +272,7 @@ function vOS() {
   const sts = [...new Set(P.os.map(o => o.status))];
   return `<datalist id="horasLista">${(P.horasDia || []).concat(P.horas).map(h => `<option value="${h}">`).join('')}</datalist>` + (form ? vNova() : `<div class="row" style="margin:0 0 12px"><button class="btn" id="novaBtn">+ Nova O.S.</button><button class="btn g" id="relSem" title="PDF com os números dos últimos 7 dias. Toda segunda às 7h40 ele também chega no seu WhatsApp.">📊 Relatório da semana</button></div>`) + `<div class="filtros">${selCond('id="fosc"', fOS.cond, 'Todos os condomínios')}<input class="f" id="fosbl" placeholder="Bloco" value="${esc(fOS.bloco)}" size="6"><input class="f" id="fosap" placeholder="Apto" value="${esc(fOS.apto)}" size="6"><select id="fosloc" aria-label="Tipo de local"><option value="">Unidades e áreas comuns</option><option value="unidade" ${fOS.loc === 'unidade' ? 'selected' : ''}>Só unidades</option><option value="comum" ${fOS.loc === 'comum' ? 'selected' : ''}>Só áreas comuns</option></select><select id="filtro" aria-label="Status"><option value="">Todos os status</option>${sts.map(s => `<option ${s === filtro ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${fOS.tel ? `<span class="st ag">${esc(fOS.telNome || 'contato')} <button class="lnk" id="fosTelX" aria-label="Tirar filtro do contato">×</button></span>` : ''}${fOS.n ? `<span class="st ag">${esc(fOS.n)} <button class="lnk" id="fosNX" aria-label="Mostrar todas as O.S.">×</button></span>` : ''}${fOS.cond || fOS.bloco || fOS.apto || filtro || fOS.tel || fOS.n || fOS.loc ? '<button class="btn g mini" id="fosLimpa">Limpar filtros</button>' : ''}<span class="hint" style="margin:0">${l.length} de ${P.os.length}</span></div>` +
     (l.length ? `<table class="stack"><thead><tr><th>O.S.</th><th>Tipo</th><th>Condomínio / unidade</th><th>Morador</th><th>Problema</th><th>Visita</th><th>Status</th><th></th></tr></thead><tbody>${l.map(o => `<tr><td><span class="osn">${esc(o.n)}</span><br><small>${esc(o.criada)}${o.origem ? '<br>via ' + esc(o.origem) : ''}</small></td><td>${esc(o.tipo)}</td><td>${esc(o.cond)}<br><small>${esc(o.apto)}</small></td><td>${esc(o.nome)}</td><td>${esc(o.desc)}${o.servico ? `<br><small class="hint">Feito: ${esc(o.servico)}</small>` : ''}${o.orcamento ? `<div class="orcb">💰 Serviço extra R$ ${esc(o.orcamento.valor)} · ${o.orcamento.pago ? '✅ pago em ' + esc(o.orcamento.pago) : o.orcamento.status === 'Aceito' ? 'autorizado, aguardando pagamento <button class="btn g mini" data-orcpago="' + esc(o.n) + '">Pagamento recebido</button>' : o.orcamento.status === 'Recusado' ? 'recusado' : 'aguardando o morador'}</div>` : ''}${o.eventos ? `<details class="tl"><summary>Linha do tempo</summary>${o.eventos.split('\n').map(l => { const [d, ...t] = l.split(' | '); return `<div><small>${esc(d)}</small> ${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</td><td>${o.diaTxt ? `${esc(o.diaTxt)} ${esc(o.Hora)}<br><small>${esc(o.tec)}</small>` : '—'}</td><td><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span>${o.acaminho && o.status === 'Agendada' ? `<br><small>🚗 a caminho desde ${esc(o.acaminho)}</small>` : ''}${o.nota ? `<br><small>Avaliação: ${'★'.repeat(o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1)}${'☆'.repeat(5 - (o.nota === 5 ? 5 : o.nota === 4 ? 4 : o.nota === 3 ? 3 : 1))}</small>` : ''}${o.pendencia ? `<br><small>Pendência: ${esc(o.pendencia)}</small>` : ''}${o.atualizacao ? `<br><small>📣 ${esc(o.atualizacao)}</small>` : ''}${o.liberacao ? `<br><small>${esc(o.liberacao)}</small>` : ''}${o.pdf ? `<br><a href="${esc(o.pdf)}" target="_blank" rel="noopener">PDF</a>` : ''}${(o.videos || []).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Vídeo${o.videos.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</td>
-    <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn mini" data-oschat="${esc(o.n)}" title="Pausa o bot e abre a conversa com o morador para você escrever">💬 Chamar no chat</button><button class="btn g mini" data-osconv="${esc(o.telFull)}">Histórico</button>` : ''}${o.telFull && !['Concluída', 'Cancelada'].includes(o.status) ? `<button class="btn mini" data-upd="${esc(o.n)}">📣 Atualizar morador</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc="${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
+    <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn mini" data-oschat="${esc(o.n)}" title="Pausa o bot e abre a conversa com o morador para você escrever">💬 Chamar no chat</button><button class="btn g mini" data-osconv="${esc(o.telFull)}">Histórico</button>` : ''}${o.telFull && !['Concluída', 'Cancelada'].includes(o.status) ? `<button class="btn mini" data-upd="${esc(o.n)}">📣 Atualizar morador</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${o.status === 'Cancelada' ? '' : `<button class="btn g mini" data-osorc="${esc(o.n)}" title="Monta um orçamento ligado a esta O.S. e manda para o cliente aprovar no WhatsApp">💲 Orçamento</button>`}${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc=""${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="lb" style="margin:0;flex:1 1 200px">Condomínio<br><select data-e="cond" style="width:100%">${P.condominios.concat(['Outro condomínio']).concat(P.condominios.includes(edF.cond) || edF.cond === 'Outro condomínio' ? [] : [edF.cond]).map(c => `<option ${edF.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
@@ -412,11 +412,17 @@ function levTot(e) {
   const mo = numBR(e.maoObra && e.maoObra.valor), d = numBR(e.desconto); return { mat, serv: serv + mo, total: Math.max(0, mat + serv + mo - d) };
 }
 function vLev() {
-  if (!LEV) return '<p class="empty">Carregando…</p>';
   if (LEVED) return vLevEd();
-  const hint = `<p class="hint">O técnico manda <b>orçar</b> ou <b>vistoria</b> no WhatsApp do bot e vai falando, fotografando e filmando no local. Tudo chega aqui: você coloca os preços (eles ficam guardados para os próximos), gera o PDF e manda para o cliente. Quando o cliente responde <b>APROVADO</b>, a O.S. é aberta sozinha.</p>`;
-  if (!LEV.length) return hint + '<p class="empty">Nenhum orçamento ou vistoria ainda. Para testar, mande <b>orçar</b> no WhatsApp do bot pelo celular de um técnico.</p>';
-  return hint + `<table class="stack"><thead><tr><th>Número</th><th>Cliente</th><th>Técnico</th><th>Criado</th><th>Situação</th><th>Total</th><th></th></tr></thead><tbody>${LEV.map(x => `<tr>
+  if (!LEV) return '<p class="empty">Carregando…</p>';
+  const hint = `<p class="hint">Monte aqui (<b>+ Novo orçamento</b> ou o botão <b>💲 Orçamento</b> da O.S.) ou o técnico manda <b>orçar</b> ou <b>vistoria</b> no WhatsApp do bot e vai falando, fotografando e filmando no local. Tudo chega aqui: você coloca os preços (eles ficam guardados para os próximos), gera o PDF e manda para o cliente. Quando o cliente responde <b>APROVADO</b>, a O.S. é aberta sozinha.</p>`;
+  const novo = LEVNOVO ? `<div class="card" style="margin:0 0 14px"><h3 style="margin:0 0 8px">📋 Novo orçamento</h3><div class="row" style="gap:10px;flex-wrap:wrap">
+    <label>Cliente <input class="f" id="lnCli" list="lnConds" placeholder="condomínio, empresa ou pessoa" style="width:260px"></label><datalist id="lnConds">${[...new Set((P.os || []).map(o => o.cond).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label>Contato (nome) <input class="f" id="lnNome" placeholder="ex.: Nelson"></label><label>WhatsApp do cliente <input class="f" id="lnTel" placeholder="11 98888-7777" inputmode="tel"></label>
+    <label>Modelo <select class="f" id="lnModo"><option value="Simples">Orçamento simples</option><option value="Proposta">Proposta comercial</option></select></label></div>
+    <div class="row" style="gap:10px;margin-top:12px"><button class="btn" id="lnCria">Criar e colocar os itens</button><button class="btn g" id="lnFecha">Cancelar</button></div>
+    <p class="hint" style="margin:8px 0 0">Se o orçamento é de uma O.S., use o botão <b>💲 Orçamento</b> na própria O.S.: ele já vem com o cliente e o morador.</p></div>` : '<div class="row" style="margin:0 0 12px"><button class="btn" id="lnAbre">+ Novo orçamento</button></div>';
+  if (!LEV.length) return hint + novo + '<p class="empty">Nenhum orçamento ou vistoria ainda.</p>';
+  return hint + novo + `<table class="stack"><thead><tr><th>Número</th><th>Cliente</th><th>Técnico</th><th>Criado</th><th>Situação</th><th>Total</th><th></th></tr></thead><tbody>${LEV.map(x => `<tr>
     <td><b>${esc(x.id)}</b><br><small>${x.tipo === 'Vistoria' ? '🔎 Vistoria' : x.modo === 'Proposta' ? '📋 Proposta comercial' : '📋 Orçamento'}</small></td>
     <td>${esc(x.cliente || '—')}${x.os ? `<br><small>${esc(x.os)}</small>` : ''}${x.origem ? `<br><small>da vistoria ${esc(x.origem)}</small>` : ''}</td><td>${esc(x.tecnico)}</td><td>${esc(x.criado)}</td>
     <td><span class="st ${LEV_CLS[x.status] || 'ok'}">${esc(x.status)}</span>${x.osGerada ? `<br><small>O.S. ${esc(x.osGerada)}</small>` : ''}</td>
@@ -468,6 +474,16 @@ function levPlacar() { const pl = app.querySelectorAll('.placar b'), t = levTot(
 app.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.levab) { LEVSEL = t.dataset.levab; const x = LEV.find(v => v.id === LEVSEL); LEVED = x ? JSON.parse(JSON.stringify(x)) : null; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'lnAbre') { LEVNOVO = {}; tela(); const c = document.getElementById('lnCli'); if (c) c.focus(); return; }
+  if (t.id === 'lnFecha') { LEVNOVO = null; tela(); return; }
+  if (t.id === 'lnCria' || t.dataset.osorc) {
+    const b = t.dataset.osorc ? { os: t.dataset.osorc } : { cliente: (document.getElementById('lnCli') || {}).value || '', nomeContato: (document.getElementById('lnNome') || {}).value || '', contato: (document.getElementById('lnTel') || {}).value || '', modo: (document.getElementById('lnModo') || {}).value || 'Simples' };
+    if (!b.os && !b.cliente.trim()) { aviso('Informe o cliente.', true); return; }
+    t.disabled = true; const r = await api(Object.assign({ acao: 'lev_novo' }, b, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false;
+    if (!r.ok) { aviso(r.erro || 'Não deu certo.', true); return; }
+    LEVNOVO = null; aba = 'lev'; LEVSEL = r.lev.id; LEVED = JSON.parse(JSON.stringify(r.lev)); LEV = null; carregaLev(); tela(); window.scrollTo(0, 0);
+    aviso(r.existente ? 'Essa O.S. já tem o orçamento ' + r.lev.id + ': abri ele.' : 'Orçamento ' + r.lev.id + ' criado. Coloque os itens e os preços.'); return;
+  }
   if (!LEVED) return;
   if (t.id === 'lvVolta') { LEVED = null; LEVSEL = null; tela(); return; }
   if (t.dataset.lvadd !== undefined) { LEVED.pontos[t.dataset.lvadd].itens.push({ desc: '', qtd: 1, un: 'un', tipo: 'material', preco: '' }); tela(); return; }
@@ -485,7 +501,9 @@ const mesRef = g => { const m = String(g.data || '').match(/(\d{2})\/(\d{2})\/(\
 const mesNome = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(m.slice(5)) - 1] + '/' + m.slice(0, 4) : '';
 const vCob = g => Number(g.valorCobrar) || Number(g.valor) * (1 + (Number(g.margem) || FIN.margem) / 100);
 function vFin() {
+  if (P && P.fin === false) return '<p class="empty">🔒 O financeiro (gastos, recebimentos e cobranças) é só do gestor. Orçamentos você faz na aba <b>Orçamentos</b> ou pelo botão 💲 Orçamento da O.S.</p>';
   if (!FIN) return '<p class="empty">Carregando…</p>';
+  const semGestor = P && !P.temGestor ? '<p class="hint" style="background:#fff4d6;border-radius:8px;padding:8px 10px">🔒 Hoje todo <b>Administrador</b> da central vê o financeiro. Para deixar só com você, na planilha, aba <b>Usuarios</b>, mude o seu Perfil para <b>GESTOR</b>.</p>' : '';
   const G = FIN.gastos, aCob = G.filter(g => g.status === 'A cobrar'), dec = G.filter(g => g.status === 'Decidir'), reemb = G.filter(g => g.reembolso === 'Pendente');
   const mesAt = new Date().toISOString().slice(0, 7), doMes = G.filter(g => mesRef(g) === mesAt), E = FIN.entradas || [];
   const entMes = E.filter(x => mesRef(x) === mesAt).reduce((t, x) => t + Number(x.valor), 0), saiMes = doMes.reduce((t, g) => t + Number(g.valor), 0);
@@ -494,7 +512,7 @@ function vFin() {
   const porCli = {}; lista.forEach(g => (porCli[g.cliente] = porCli[g.cliente] || []).push(g));
   const comp = g => g.comprovantes.length ? g.comprovantes.map((c, i) => `<a class="lnk" target="_blank" href="https://drive.google.com/file/d/${esc(c)}/view">📎${g.comprovantes.length > 1 ? i + 1 : ''}</a>`).join(' ') : '';
   const itensTxt = g => esc(g.itens.length ? g.itens.map(i => (Number(i.qtd) !== 1 ? String(i.qtd).replace('.', ',') + ' ' + i.un + ' ' : '') + i.desc).join(', ') : g.categoria || 'Gasto');
-  let h = `<p class="hint">No WhatsApp do bot: <b>gasto</b> lança uma despesa (foto da nota, áudio ou texto), <b>recebi</b> lança um recebimento e <b>financeiro</b> mostra o resumo do mês (só para você). O que é para cobrar do condomínio entra em <b>A cobrar</b> com a margem de <b>${FIN.margem}%</b> (Config, MARGEM_MATERIAL). Dia 1 chega o lembrete do fechamento; boleto vencendo aparece no resumo das 8h.</p>
+  let h = semGestor + `<p class="hint">No WhatsApp do bot: <b>gasto</b> lança uma despesa (foto da nota, áudio ou texto), <b>recebi</b> lança um recebimento e <b>financeiro</b> mostra o resumo do mês (só para você). O que é para cobrar do condomínio entra em <b>A cobrar</b> com a margem de <b>${FIN.margem}%</b> (Config, MARGEM_MATERIAL). Dia 1 chega o lembrete do fechamento; boleto vencendo aparece no resumo das 8h.</p>
   <div class="placar"><div class="c"><b>${rsBR(entMes)}</b><span>entradas neste mês</span></div><div><b>${rsBR(saiMes)}</b><span>saídas neste mês</span></div><div class="${entMes - saiMes >= 0 ? '' : 'q'}"><b>${rsBR(entMes - saiMes)}</b><span>saldo do mês</span></div><div class="q"><b>${rsBR(aCob.reduce((t, g) => t + vCob(g), 0) + FIN.cobrancas.filter(c => c.status !== 'Paga').reduce((t, c) => t + Number(c.total), 0))}</b><span>a receber (a cobrar + demonstrativos)</span></div></div>
   <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 10px"><h3 style="margin:0">A cobrar</h3><div class="row" style="gap:8px"><label>Fechar até <select class="f" id="finAte"><option value="">todos os meses</option>${meses.map(m => `<option value="${m}" ${ate === m ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select></label><button class="btn" id="finNovo">+ Lançar gasto</button></div></div>`;
   if (FINF.novo) h += vFinForm();
