@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acompanhe a sua obra · Flex Sistemas</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><meta name="theme-color" content="#023059">
+<link rel="stylesheet" href="estilo.css?v=20261201b">
+<style>
+main{max-width:860px;padding-top:18px}
+.cab{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.cab .pct{font-family:Figtree,sans-serif;font-size:46px;font-weight:800;color:var(--azul,#023059);line-height:1}
+.barra{height:12px;border-radius:8px;background:var(--suave);overflow:hidden;margin:10px 0 4px}.barra i{display:block;height:100%;background:var(--ciano,#00AAC8);border-radius:8px}.barra i.ok{background:var(--sinal,#1e9e6a)}
+.et{display:grid;grid-template-columns:28px 1fr 130px 48px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--linha)}.et:first-child{border-top:0}.et .b{height:8px;border-radius:6px;background:var(--suave);overflow:hidden}.et .b i{display:block;height:100%;background:var(--ciano,#00AAC8)}
+.pend{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}.pend:first-of-type{border-top:0}
+.dia{border-left:3px solid var(--linha);padding:2px 0 14px 14px;margin-left:4px}.dia small{color:var(--texto2,#5b6b82)}
+.fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fotos img{width:120px;height:90px;object-fit:cover;border-radius:8px;background:var(--suave);cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:rgba(2,16,34,.9);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}#zoom img{max-width:100%;max-height:100%;border-radius:8px}
+canvas{width:100%;max-width:520px;height:170px;border:1px dashed var(--linha);border-radius:10px;background:#fff;touch-action:none;display:block}
+@media(max-width:560px){.et{grid-template-columns:24px 1fr 44px}.et .b{display:none}}
+</style>
+</head>
+<body>
+<header class="topo trilhas"><div class="marca"><img class="logo-img" height="40" src="logo-branco.png?v=20261201b" alt="Flex Sistemas"><span class="secao">Acompanhe a sua obra</span></div></header>
+<main id="app"><p class="empty">Carregando…</p></main>
+<div id="zoom" role="dialog" aria-label="Foto ampliada"><img alt=""></div>
+<script src="config.js?v=20261201b"></script>
+<script>
+{
+const q = new URLSearchParams(location.search), o = (q.get('o') || '').toUpperCase(), app = document.getElementById('app');
+let c = q.get('c') || '', D = null, W = '', fotos = {}, assinou = false;
+function pedeCodigo(msg) {
+  app.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h2 style="margin:0 0 6px">Acompanhe a sua obra</h2><p class="hint" style="margin:0 0 14px">Digite o código de 6 números que você recebeu no WhatsApp.</p>
+  <form id="fc"><label class="lb">Código<br><input class="f" id="cod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;font-size:22px;letter-spacing:4px" required></label>
+  <div class="row"><button class="btn" style="width:100%">Ver a obra</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div>`;
+  document.getElementById('fc').onsubmit = e => { e.preventDefault(); c = document.getElementById('cod').value.replace(/\D/g, ''); carrega(); };
+}
+async function carrega() {
+  if (!o) { app.innerHTML = '<div class="card"><b>Link incompleto</b><p class="hint" style="margin:6px 0 0">Abra o link que você recebeu no WhatsApp.</p></div>'; return; }
+  if (!c) { pedeCodigo(''); return; }
+  let r; try { r = await api({ acao: 'obra_ver', o, c }); } catch (e) { app.innerHTML = '<div class="card"><b>Sem conexão</b><p class="hint">Tente de novo em instantes.</p></div>'; return; }
+  if (!r.ok) { pedeCodigo(r.erro); return; }
+  D = r.obra; W = r.whats; tela();
+}
+function tela() {
+  const d = D, pc = d.pend.map((p, i) => ({ p, i })).filter(z => z.p.de === 'cliente' && !z.p.feito), pe = d.pend.filter(p => p.de !== 'cliente' && !p.feito), pronto = d.pct >= 100 || d.status === 'Concluída';
+  const ic = p => p >= 100 ? '✅' : p > 0 ? '🔧' : '⏳';
+  let h = `<div class="card"><div class="cab"><div><div class="pct">${d.pct}%</div><small class="hint">concluído</small></div><div style="flex:1;min-width:220px"><h2 style="margin:0">${esc(d.cliente)}</h2>
+    <p style="margin:2px 0 0">${esc(d.tipo)} · <span class="tag ${d.status === 'Concluída' ? 'ag' : d.status === 'Pausada' ? 'fora' : 'ok'}">${esc(d.status)}</span></p>
+    <p class="hint" style="margin:4px 0 0">${d.previsao ? 'Previsão de entrega: <b>' + esc(d.previsao) + '</b> · ' : ''}Responsável: ${esc(d.resp || 'Flex Sistemas')}${d.atualizada ? ' · atualizado ' + esc(d.atualizada) : ''}</p></div></div>
+    <div class="barra" role="progressbar" aria-valuenow="${d.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Andamento da obra"><i class="${d.pct >= 100 ? 'ok' : ''}" style="width:${d.pct}%"></i></div></div>`;
+  if (pc.length) h += `<div class="card" style="border-left:5px solid #e0a100"><h3 style="margin:0 0 4px">📌 Precisamos de você</h3><p class="hint" style="margin:0 0 6px">Quando resolver, toque em <b>Já fiz</b> que a equipe é avisada.</p>
+    ${pc.map(z => `<div class="pend"><span>${esc(z.p.txt)}</span><button class="btn mini" data-pk="${z.i}" style="white-space:nowrap;flex:none">Já fiz</button></div>`).join('')}</div>`;
+  h += `<div class="card"><h3 style="margin:0 0 6px">Etapas</h3>${d.etapas.map(e => `<div class="et"><span aria-hidden="true">${ic(Number(e.pct) || 0)}</span><span>${esc(e.nome)}${e.obs ? `<br><small class="hint">${esc(e.obs)}</small>` : ''}</span><span class="b"><i style="width:${Number(e.pct) || 0}%"></i></span><b style="text-align:right">${Number(e.pct) || 0}%</b></div>`).join('')}
+    ${pe.length ? `<p class="hint" style="margin:12px 0 0">Com a equipe agora: ${pe.map(p => esc(p.txt)).join(' · ')}</p>` : ''}</div>`;
+  if (pronto) h += d.entrega && d.entrega.nome ? `<div class="card"><h3 style="margin:0 0 6px">✍️ Obra entregue</h3><p style="margin:0">Recebida por <b>${esc(d.entrega.nome)}</b> em ${esc(d.entrega.data)}. Obrigado pela confiança!</p></div>`
+    : `<div class="card"><h3 style="margin:0 0 6px">✍️ Termo de entrega</h3><p class="hint" style="margin:0 0 10px">A obra foi concluída. Confira tudo e assine abaixo para registrar o recebimento.</p>
+      <label class="lb">Seu nome<br><input class="f" id="anome" style="width:100%;max-width:520px" autocomplete="name"></label><p class="hint" style="margin:8px 0 4px">Assine com o dedo ou o mouse:</p><canvas id="ass" aria-label="Área para assinatura"></canvas>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="assOk">Assinar o recebimento</button><button class="btn g" id="assLimpa">Limpar</button></div><p id="assMsg" class="hint" aria-live="polite"></p></div>`;
+  if (d.diario.length) h += `<div class="card"><h3 style="margin:0 0 10px">Diário da obra</h3>${d.diario.map(z => `<div class="dia"><small>${esc(z.data)}${z.quem ? ' · ' + esc(z.quem) : ''}${z.etapa ? ' · ' + esc(z.etapa) : ''}</small><div>${esc(z.texto)}</div>${z.fotos.length ? `<div class="fotos">${z.fotos.map(f => `<img data-f="${esc(f)}" alt="Foto da obra" ${fotos[f] ? `src="${fotos[f]}"` : ''}>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+  if (d.equip.length) h += `<div class="card"><h3 style="margin:0 0 8px">Equipamentos instalados</h3><table class="stack"><thead><tr><th>Item</th><th>Qtd.</th><th>Local</th></tr></thead><tbody>${d.equip.map(x => `<tr><td data-l="Item">${esc(x.item)}</td><td data-l="Qtd.">${esc(x.qtd)}</td><td data-l="Local">${esc(x.local || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  if (d.docs.length) h += `<div class="card"><h3 style="margin:0 0 8px">Documentos</h3>${d.docs.map(x => `<button class="btn g mini" data-doc="${esc(x.id)}" style="margin:0 6px 6px 0">📎 ${esc(x.nome)}</button>`).join('')}</div>`;
+  if (W) h += `<div class="row" style="margin:4px 0 30px"><a class="btn" href="https://wa.me/${esc(W)}?text=${encodeURIComponent('Obra ' + d.id + ' (' + d.cliente + '): ')}" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a></div>`;
+  app.innerHTML = h; carregaFotos(); if (pronto && !(d.entrega && d.entrega.nome)) prepAssinatura();
+}
+async function carregaFotos() { for (const im of [...app.querySelectorAll('img[data-f]:not([src])')]) { const id = im.dataset.f; if (!fotos[id]) { const r = await api({ acao: 'obra_foto', o, c, id }).catch(() => null); if (r && r.ok) fotos[id] = r.data; } if (fotos[id]) app.querySelectorAll(`img[data-f="${id}"]`).forEach(x => { x.src = fotos[id]; }); } }
+function prepAssinatura() {
+  const cv = document.getElementById('ass'), r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; const g = cv.getContext('2d'); g.scale(r, r); g.lineWidth = 2.4; g.lineCap = 'round'; g.strokeStyle = '#0b2a50'; assinou = false;
+  let des = false; const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { des = true; assinou = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); g.beginPath(); g.moveTo(x, y); };
+  cv.onpointermove = e => { if (!des) return; const [x, y] = pos(e); g.lineTo(x, y); g.stroke(); };
+  cv.onpointerup = () => { des = false; };
+  document.getElementById('assLimpa').onclick = () => { g.clearRect(0, 0, cv.width, cv.height); assinou = false; };
+  document.getElementById('assOk').onclick = async e => { const nome = document.getElementById('anome').value.trim(), m = document.getElementById('assMsg');
+    if (!nome) { m.textContent = 'Digite o seu nome.'; m.className = 'erro'; return; } if (!assinou) { m.textContent = 'Faça a sua assinatura no quadro.'; m.className = 'erro'; return; }
+    e.target.disabled = true; m.className = 'hint'; m.textContent = 'Enviando…'; const r = await api({ acao: 'obra_assinar', o, c, nome, assinatura: cv.toDataURL('image/png') }).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    if (!r.ok) { e.target.disabled = false; m.className = 'erro'; m.textContent = r.erro; return; } D = r.obra; tela(); };
+}
+app.addEventListener('click', async e => {
+  const im = e.target.closest('img[data-f]'); if (im && im.src) { const z = document.getElementById('zoom'); z.querySelector('img').src = im.src; z.style.display = 'flex'; return; }
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.pk) { t.disabled = true; const r = await api({ acao: 'obra_pend_ok', o, c, i: Number(t.dataset.pk) }).catch(() => ({ ok: false })); if (r.ok) { D = r.obra; tela(); } else { t.disabled = false; alertaMsg(r.erro || 'Não deu certo. Tente de novo.'); } return; }
+  if (t.dataset.doc) { t.disabled = true; const r = await api({ acao: 'obra_foto', o, c, id: t.dataset.doc }).catch(() => null); t.disabled = false; if (r && r.ok) { const a = document.createElement('a'); a.href = r.data; a.download = t.textContent.replace('📎 ', '').trim(); document.body.appendChild(a); a.click(); a.remove(); } return; }
+});
+function alertaMsg(m) { const p = document.createElement('p'); p.className = 'erro'; p.textContent = m; app.prepend(p); setTimeout(() => p.remove(), 5000); }
+document.getElementById('zoom').onclick = () => { document.getElementById('zoom').style.display = 'none'; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('zoom').style.display = 'none'; });
+carrega();
+}
+</script>
+</body>
+</html>
