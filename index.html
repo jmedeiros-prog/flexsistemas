@@ -117,8 +117,13 @@ function login(msg) {
   document.getElementById('shell').hidden = true;
   document.getElementById('porta').innerHTML = `<div class="porta trilhas"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261202a" alt="Flex Sistemas"><span class="secao">Central de atendimento</span></div>
   <form id="fl"><label class="lb" for="lu" style="margin-top:0">Usuário</label><input class="f" id="lu" autocomplete="username" value="${esc(cred.usuario)}"><label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password"><div class="row"><button class="btn" style="width:100%">Entrar</button></div>
+  <p style="margin:10px 0 0;text-align:center"><a href="#" id="esq">Esqueci a senha</a></p><p id="esqMsg" class="hint" style="margin:6px 0 0" aria-live="polite"></p>
   ${msg ? `<p class="erro">${esc(msg)}</p>` : '<p class="hint" style="margin:12px 0 0">Os acessos ficam na aba Usuarios da planilha.</p>'}</form></div></div>`;
   document.getElementById(cred.usuario ? 'ls' : 'lu').focus();
+  document.getElementById('esq').onclick = async e => { e.preventDefault(); const l = document.getElementById('lu').value.trim(), m = document.getElementById('esqMsg');
+    if (!l) { m.textContent = 'Digite o seu usuário acima e clique de novo.'; m.className = 'erro'; return; }
+    m.className = 'hint'; m.textContent = 'Enviando…'; const r = await api({ acao: 'esqueci_senha', tipo: 'central', login: l }).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    m.className = r.ok ? 'hint' : 'erro'; m.textContent = r.ok ? r.msg : r.erro; };
   document.getElementById('fl').onsubmit = e => { e.preventDefault(); cred = { usuario: document.getElementById('lu').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
 }
 /* ⚡ atualização: a cada 4 s com uma conversa aberta, 8 s na fila, 15 s nas outras abas; pausa com a aba do navegador escondida */
@@ -140,7 +145,7 @@ async function carregar(primeira) {
     P = r; try { sessionStorage.setItem('central_cache', JSON.stringify({ u: cred.usuario, r })); } catch (x) { }
     document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
     const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
-    led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + (r.saude && !r.saude.ok ? `<div style="background:#b3261e;color:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px;font-weight:600" role="alert">⚠️ ${esc(r.saude.msg)}</div>` : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
+    led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + (r.saude && !r.saude.ok ? `<div style="background:#b3261e;color:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px;font-weight:600" role="alert">⚠️ ${esc(r.saude.msg)}</div>` : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small>${r.modoTeste ? '<span class="teste">Modo teste</span><br>' : ''}${r.ajuda ? `<a class="btn g mini" href="${esc(r.ajuda)}" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px">❓ Ajuda e treinamentos</a><br>` : ''}<small>${esc(r.nome)} · ${esc(r.perfil)} · <a href="#" id="sair">Sair</a></small>`;
     const aa = document.getElementById('ativaAviso'); if (aa) aa.onclick = () => Notification.requestPermission().then(p => { aviso(p === 'granted' ? 'Pronto: você vai ver um aviso na tela quando chegar mensagem.' : 'O navegador bloqueou os avisos. Libere em Configurações do site.', p !== 'granted'); aa.remove(); });
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; try { sessionStorage.removeItem('central_cache'); } catch (x) { } P = null; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;

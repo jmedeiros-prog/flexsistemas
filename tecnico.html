@@ -143,7 +143,12 @@ function telaLogin(msg) {
   app.innerHTML = `<div class="porta trilhas" style="margin:-18px calc(-1*clamp(16px,3vw,36px)) -48px"><div class="card"><div class="marca"><img class="logo-img" height="56" src="logo.png?v=20261201b" alt="Flex Sistemas"><span class="secao">Portal do técnico</span></div><p class="hint">Entre com o nome e a senha cadastrados para você.</p>
   <form id="fl"><label class="lb" for="ln">Nome</label><input class="f" id="ln" value="${esc(cred.tecnico)}" autocomplete="username">
   <label class="lb" for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
-  <div class="row"><button class="btn" style="width:100%">Entrar</button></div>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
+  <div class="row"><button class="btn" style="width:100%">Entrar</button></div>
+  <p style="margin:10px 0 0;text-align:center"><a href="#" id="esq">Esqueci a senha</a></p><p id="esqMsg" class="hint" style="margin:6px 0 0" aria-live="polite"></p>${msg ? `<p class="erro">${esc(msg)}</p>` : ''}</form></div></div>`;
+  document.getElementById('esq').onclick = async e => { e.preventDefault(); const l = document.getElementById('ln').value.trim(), m = document.getElementById('esqMsg');
+    if (!l) { m.textContent = 'Digite o seu nome acima e clique de novo.'; m.className = 'erro'; return; }
+    m.className = 'hint'; m.textContent = 'Enviando…'; const r = await api({ acao: 'esqueci_senha', tipo: 'tecnico', login: l }).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    m.className = r.ok ? 'hint' : 'erro'; m.textContent = r.ok ? r.msg : r.erro; };
   document.getElementById('fl').onsubmit = async e => { e.preventDefault(); cred = { tecnico: document.getElementById('ln').value.trim(), senha: document.getElementById('ls').value }; carregar(true); };
 }
 async function carregar(login) {
@@ -156,7 +161,7 @@ async function carregar(login) {
     if (!r.ok) { telaLogin(r.erro); return; }
     if (login) { guarda('tec_nome', cred.tecnico); guarda('tec_senha', cred.senha); }
     document.querySelector('header').hidden = false;
-    document.getElementById('quem').innerHTML = `${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
+    document.getElementById('quem').innerHTML = `${r.ajuda ? `<a href="${esc(r.ajuda)}" target="_blank" rel="noopener" style="color:inherit">❓ Ajuda</a> · ` : ''}${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
