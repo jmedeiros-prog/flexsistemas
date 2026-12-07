@@ -65,7 +65,22 @@ function bateUnidade(u, bl, ap) {
   if (ap) { const a = semAc(ap).replace(/^(apto|ap|apartamento|casa)\.?\s*/, ''); const u2 = u.replace(/(^|[^a-z])(bloco|bl|torre|t|quadra|qd)\.?\s*[a-z0-9]+/g, ' '); if (!new RegExp('(^|[^a-z0-9])0*' + reEsc(a) + '(?![a-z0-9])').test(u2)) return false; }
   return true;
 }
-function selCond(attr, val, vazio) { return `<select ${attr}><option value="">${vazio}</option>${P.condominios.concat(P.condominios.includes(val) || !val ? [] : [val]).map(c => `<option ${val === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`; }
+function selCond(attr, val, vazio) { return `<select ${attr}><option value="">${vazio}</option>${P.condominios.concat(P.condominios.includes(val) || !val ? [] : [val]).map(c => `<option ${val === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__novo__">➕ Cadastrar novo condomínio…</option></select>`; }
+// ➕ "Cadastrar novo condomínio…" em qualquer lista de condomínios: cadastra na hora e já deixa escolhido
+document.addEventListener('focusin', e => { const t = e.target; if (t && t.tagName === 'SELECT' && t.querySelector('option[value="__novo__"]')) t.dataset.prev = t.value; }, true);
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t || t.tagName !== 'SELECT' || t.value !== '__novo__') return;
+  e.stopImmediatePropagation(); const volta = () => { t.value = t.dataset.prev && t.dataset.prev !== '__novo__' ? t.dataset.prev : ''; };
+  const nome = (prompt('Nome do novo condomínio ou cliente:') || '').trim(); if (!nome) { volta(); return; }
+  if (nome.length < 2) { aviso('Nome muito curto.', true); volta(); return; }
+  const end = (prompt('Endereço (opcional, pode deixar em branco):') || '').trim();
+  aviso('Cadastrando…'); const r = await api(Object.assign({ acao: 'cliente_novo', nome, endereco: end }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+  if (!r || !r.ok) { aviso((r && r.erro) || 'Não consegui cadastrar.', true); volta(); return; }
+  if (r.condominios) P.condominios = r.condominios; else if (!P.condominios.includes(r.nome)) P.condominios.push(r.nome);
+  if (![...t.options].some(o => o.value === r.nome || o.text === r.nome)) { const op = document.createElement('option'); op.textContent = r.nome; t.insertBefore(op, t.querySelector('option[value="__novo__"]')); }
+  t.value = r.nome; t.dataset.prev = r.nome; aviso(r.ja ? '“' + r.nome + '” já estava cadastrado: selecionado.' : '✅ “' + r.nome + '” ' + (r.txt || 'cadastrado') + ' e selecionado.');
+  t.dispatchEvent(new Event('change', { bubbles: true })); t.dispatchEvent(new Event('input', { bubbles: true }));
+}, true);
 function refoco(id, a) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(a, a); } catch (e) { } } }
 let FIN = null; const FINF = { ate: '', mes: '', fora: {}, novo: null, ent: null };
 let MEL = null, conv = pega('central_conv') || null, busca = '', rascMsg = {}, vistos = {}, somAnt = null;
@@ -73,6 +88,41 @@ try { vistos = JSON.parse(pega('central_vistos') || '{}') || {}; } catch (e) { v
 const iniciais = n => esc((n || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
 const morN = x => x.morN !== undefined ? x.morN : x.chat.filter(m => m.de === 'mor').length;
 let modoAt = 'fila', selTel = '';
+// 🎤 áudio pela central: grava no navegador, converte para MP3 (o WhatsApp toca em qualquer celular) e envia pelo mesmo caminho dos anexos
+let GRAV = null;
+// 🤖 IA na central: resumo da conversa (sozinho, quando abre) e sugestão de resposta (no botão ✨)
+const IARES = {};
+function iaResumoHtml(x) {
+  if (!x || morN(x) < 2) return ''; const k = x.id + '|' + (x.ultHora || '') + '|' + morN(x);
+  if (IARES[k] === undefined) { IARES[k] = null; api(Object.assign({ acao: 'ia_resumo', id: x.id }, cred)).then(r => { IARES[k] = r && r.ok ? r.texto : ''; if (conv === x.id) tela(); }).catch(() => { IARES[k] = ''; }); }
+  return IARES[k] === null ? '<div class="wa-faixa ia">🤖 Resumindo a conversa…</div>' : IARES[k] ? `<div class="wa-faixa ia"><span>🤖 <b>Resumo:</b> ${esc(IARES[k])}</span></div>` : '';
+}
+const fmtSeg = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+function carregaLame() { return window.lamejs ? Promise.resolve() : new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'; sc.onload = ok; sc.onerror = () => erro(new Error('Não consegui carregar o conversor de áudio.')); document.head.appendChild(sc); }); }
+async function gravaInicia() {
+  if (GRAV) return; if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('Este navegador não grava áudio. Use o Chrome ou o Edge atualizados.', true); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { aviso('Sem acesso ao microfone. Libere o microfone para este site (cadeado ao lado do endereço) e tente de novo.', true); return; }
+  carregaLame().catch(() => { });
+  const rec = new MediaRecorder(stream), chunks = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  GRAV = { rec, stream, chunks, t0: Date.now(), seg: 0, enviar: false };
+  rec.onstop = async () => { const g = GRAV; GRAV = null; clearInterval(g.timer); g.stream.getTracks().forEach(x => x.stop()); if (!g.enviar || !g.chunks.length) { tela(); return; }
+    aviso('Preparando o áudio…'); try { const blob = await paraMp3(new Blob(g.chunks, { type: g.rec.mimeType || 'audio/webm' }));
+      const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(blob); });
+      anexo = { base64: b64, nome: 'audio-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '') + '.mp3', mime: 'audio/mpeg', seg: g.seg }; aviso(''); } catch (e) { aviso('Não consegui preparar o áudio: ' + e.message, true); }
+    tela(); };
+  rec.start(500);
+  GRAV.timer = setInterval(() => { if (!GRAV) return; GRAV.seg = (Date.now() - GRAV.t0) / 1000; const el = document.getElementById('gravT'); if (el) el.textContent = fmtSeg(GRAV.seg); if (GRAV.seg >= 180) gravaPara(true); }, 250);
+  tela();
+}
+function gravaPara(enviar) { if (!GRAV) return; GRAV.enviar = enviar; GRAV.seg = (Date.now() - GRAV.t0) / 1000; if (enviar && GRAV.seg < 1) { GRAV.enviar = false; aviso('Áudio muito curto.', true); } try { GRAV.rec.stop(); } catch (e) { GRAV = null; tela(); } }
+async function paraMp3(blob) {
+  await carregaLame();
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), buf = await ac.decodeAudioData(await blob.arrayBuffer()); try { ac.close(); } catch (e) { }
+  const sr = 24000, off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * sr)), sr), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const f = (await off.startRendering()).getChannelData(0), pcm = new Int16Array(f.length); for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+  const enc = new lamejs.Mp3Encoder(1, sr, 48), out = []; for (let i = 0; i < pcm.length; i += 1152) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (b.length) out.push(new Uint8Array(b)); }
+  const e = enc.flush(); if (e.length) out.push(new Uint8Array(e)); return new Blob(out, { type: 'audio/mpeg' });
+}
 let RESP = null, respGer = false, respNova = { atalho: '', texto: '' }, anexo = null, delta = 0, morAnt = {}, aud = {};
 const minEspera = x => x.esperaDesde ? Math.floor((Date.now() - delta - x.esperaDesde) / 60000) : -1;
 function corEspera(x) { const m = minEspera(x); if (m < 0 || !P.espera) return ''; return m >= P.espera[1] ? 'esp2' : m >= P.espera[0] ? 'esp1' : ''; }
@@ -105,7 +155,7 @@ function vNova() {
   const f = form, fila = f.filaId ? P.fila.find(x => x.id === f.filaId) : null;
   return `<div class="card" id="novaOS"><h2>${fila ? 'Abrir O.S. deste atendimento' : 'Nova O.S.'}</h2><p class="hint">${fila ? `Ligada à conversa com ${esc(fila.nome || 'o morador')}: ele recebe o número da O.S. ${''}e, se agendar, o código de chegada.` : 'Para chamados que chegam por telefone, áudio, e-mail ou pessoalmente.'}</p>
   <div class="row"><label class="lb" style="margin:0;flex:1 1 200px">Tipo de serviço<br><select data-f="tipo" style="width:100%">${P.tipos.map(t => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-  <label class="lb" style="margin:0;flex:1 1 220px">Condomínio<br><select data-f="cond" style="width:100%"><option value="">escolha</option>${P.condominios.concat(['Outro condomínio']).map(c => `<option ${f.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
+  <label class="lb" style="margin:0;flex:1 1 220px">Condomínio<br><select data-f="cond" style="width:100%"><option value="">escolha</option>${P.condominios.concat(['Outro condomínio']).map(c => `<option ${f.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__novo__">➕ Cadastrar novo condomínio…</option></select></label></div>
   ${campoLocal(f, 'f')}
   ${fila ? '' : `<div class="row"><label class="lb" style="margin:0;flex:0 1 240px">WhatsApp de quem pediu (opcional)<br><input class="f" data-f="telefone" style="width:100%" inputmode="tel" placeholder="11 91234-5678" value="${esc(f.telefone || '')}"></label></div>`}
   <label class="lb">Problema relatado</label><textarea data-f="problema" rows="3" placeholder="Ex.: portão da garagem não fecha, fotocélula apagada">${esc(f.problema || '')}</textarea>
@@ -247,6 +297,7 @@ function vFila() {
       <span class="wa-quem"><b>${esc(x.nome || x.tel || 'Morador')}</b><small>${esc(x.cond || 'condomínio não informado')}${x.apto ? ', ' + esc(x.apto) : ''} · ${esc(x.tel || '')}</small></span>
       <span class="wa-acts">${x.os ? `<span class="st ag">${esc(x.os)}</span>` : `<button class="btn g mini" data-abreos="${esc(x.id)}">Abrir O.S.</button>`}<button class="btn g mini" data-arq="${esc(x.id)}" title="Tira da fila sem mandar mensagem ao morador">Arquivar</button><button class="btn mini" data-fim="${esc(x.id)}">Encerrar atendimento</button></span></header>
     <div class="wa-info"><span><b>${esc(x.motivo)}</b> · desde ${esc(x.criada)}${x.etapa && x.etapa !== 'com atendente' ? ` · <span class="st enc">bot: ${esc(x.etapa)}</span>` : ''}</span>${hist.length ? `<span class="wa-hist">O.S. deste número: ${hist.map(h => `<span class="st ${cls(h.status)}" title="${esc(h.tipo)} · ${esc(h.status)}">${esc(h.n)} · ${esc(h.tipo)} · ${esc(h.data)}</span>`).join(' ')}</span>` : ''}</div>
+    ${iaResumoHtml(x)}
     ${idF && idF.id === x.id ? `<div class="wa-faixa col ident">${formContato(idF, 'i', 'Identificar morador', `<button class="btn mini" data-idsalva="${esc(x.id)}">Salvar e vincular</button><button class="btn g mini" id="idFecha">Cancelar</button>`)}</div>`
       : x.contato && x.contato.cond ? `<div class="wa-faixa idok"><span>👤 <b>${esc(x.contato.nome)}</b> · ${esc(x.contato.tipo)} · ${esc(x.contato.cond)}${x.contato.unidade ? ', ' + esc(x.contato.unidade) : ''}</span><button class="btn g mini" data-ident="${esc(x.id)}">Editar dados</button></div>`
       : `<div class="wa-faixa alerta"><span><b>Morador não identificado.</b> Pergunte nome, condomínio, bloco e apto e salve aqui: da próxima vez o bot já reconhece.</span><button class="btn mini" data-ident="${esc(x.id)}">Identificar</button></div>`}
@@ -261,10 +312,11 @@ function vFila() {
       ${bolhas(x.thread || [], { ts: x.criadaTs || 0, txt: 'Chegou na central · ' + x.criada + ' · ' + x.motivo })}
     </div>
     ${x.atendente && x.atendente !== P.nome ? `<div class="wa-dono"><span>Esta conversa está com <b>${esc(x.atendente)}</b>. Para responder, assuma a conversa.</span><button class="btn mini" data-dono="${esc(x.id)}">Assumir conversa</button></div>` : `
-    ${RESP ? `<div class="wa-resp">${RESP.map(r => `<button class="chip" data-resp="${r.l}" title="${esc(r.texto)}">${esc(r.atalho)}${respGer ? `<span class="x" data-respdel="${r.l}" data-respat="${esc(r.atalho)}" aria-label="Apagar">×</span>` : ''}</button>`).join('')}<button class="chip ger" id="respGer" aria-label="Editar respostas rápidas">${respGer ? 'Fechar' : '✎ Editar'}</button></div>
+    ${RESP ? `<div class="wa-resp"><button class="chip ia" id="iaSug" title="A IA escreve uma resposta; você revisa antes de enviar">✨ Sugerir resposta</button>${RESP.map(r => `<button class="chip" data-resp="${r.l}" title="${esc(r.texto)}">${esc(r.atalho)}${respGer ? `<span class="x" data-respdel="${r.l}" data-respat="${esc(r.atalho)}" aria-label="Apagar">×</span>` : ''}</button>`).join('')}<button class="chip ger" id="respGer" aria-label="Editar respostas rápidas">${respGer ? 'Fechar' : '✎ Editar'}</button></div>
       ${respGer ? `<div class="wa-respnova"><input class="f" id="rnA" placeholder="Nome do atalho" value="${esc(respNova.atalho)}"><input class="f" id="rnT" placeholder="Texto (use {nome} e {atendente})" value="${esc(respNova.texto)}" style="flex:1"><button class="btn mini" id="respAdd">Adicionar</button></div>` : ''}` : ''}
-    ${anexo ? `<div class="wa-anexo">${/^image/.test(anexo.mime) ? `<img src="${anexo.base64}" alt="">` : '<span class="pdf">PDF</span>'}<span>${esc(anexo.nome)}<small>O texto da caixa abaixo vai como legenda.</small></span><button class="btn mini" id="anexoEnvia">Enviar anexo</button><button class="btn g mini" id="anexoX" aria-label="Remover anexo">×</button></div>` : ''}
-    <div class="wa-comp"><label class="btn g clip" title="Anexar foto ou PDF" aria-label="Anexar foto ou PDF">📎<input type="file" id="anexoIn" accept="image/*,application/pdf" hidden></label><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`}`;
+    ${GRAV ? `<div class="wa-anexo grav"><span class="rec" aria-hidden="true"></span><span>Gravando <b id="gravT">${fmtSeg(GRAV.seg || 0)}</b><small>Fale perto do microfone. Máximo de 3 minutos.</small></span><button class="btn mini" id="gravPara">■ Parar</button><button class="btn g mini" id="gravX" aria-label="Cancelar gravação">×</button></div>` : ''}
+    ${anexo ? `<div class="wa-anexo">${/^image/.test(anexo.mime) ? `<img src="${anexo.base64}" alt="">` : /^audio/.test(anexo.mime) ? `<audio controls src="${anexo.base64}"></audio>` : '<span class="pdf">PDF</span>'}<span>${/^audio/.test(anexo.mime) ? 'Áudio de ' + fmtSeg(anexo.seg || 0) + '<small>Ouça antes de enviar, se quiser.</small>' : esc(anexo.nome) + '<small>O texto da caixa abaixo vai como legenda.</small>'}</span><button class="btn mini" id="anexoEnvia">${/^audio/.test(anexo.mime) ? 'Enviar áudio' : 'Enviar anexo'}</button><button class="btn g mini" id="anexoX" aria-label="Remover anexo">×</button></div>` : ''}
+    <div class="wa-comp"><label class="btn g clip" title="Anexar foto ou PDF" aria-label="Anexar foto ou PDF">📎<input type="file" id="anexoIn" accept="image/*,application/pdf" hidden></label><button class="btn g clip" id="gravaBt" title="Gravar áudio" aria-label="Gravar áudio" ${GRAV ? 'disabled' : ''}>🎤</button><textarea id="waTxt" rows="1" placeholder="Escreva para o morador" aria-label="Mensagem">${esc(rascMsg[x.id] || '')}</textarea><button class="btn" data-msg="${esc(x.id)}">Enviar</button></div>`}`;
   }
   return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista">${abasAt()}<div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
     <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
@@ -283,7 +335,7 @@ function vOS() {
     <td><div class="chips">${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn g mini" data-ag="${esc(o.n)}">${o.diaTxt ? 'Reagendar' : 'Agendar'}</button>`}${o.telFull ? `<button class="btn mini" data-oschat="${esc(o.n)}" title="Pausa o bot e abre a conversa com o morador para você escrever">💬 Chamar no chat</button><button class="btn g mini" data-osconv="${esc(o.telFull)}">Histórico</button>` : ''}${o.telFull && !['Concluída', 'Cancelada'].includes(o.status) ? `<button class="btn mini" data-upd="${esc(o.n)}">📣 Atualizar morador</button>` : ''}<button class="btn g mini" data-ed="${esc(o.n)}">Editar</button>${o.status === 'Cancelada' ? '' : `<button class="btn g mini" data-osorc="${esc(o.n)}" title="Monta um orçamento ligado a esta O.S. e manda para o cliente aprovar no WhatsApp">💲 Orçamento</button>`}${['Concluída', 'Cancelada'].includes(o.status) ? '' : `<button class="btn perigo mini" data-canc=""${esc(o.n)}">Cancelar</button>`}${P.admin ? `<button class="btn perigo mini" data-del="${esc(o.n)}">Excluir</button>` : ''}</div></td></tr>
     ${edOS === o.n ? `<tr><td colspan="8"><div class="card" style="margin:0"><h3 style="margin-top:0">Editar ${esc(o.n)}</h3>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 180px">Tipo<br><select data-e="tipo" style="width:100%">${P.tipos.concat(P.tipos.includes(edF.tipo) ? [] : [edF.tipo]).map(t => `<option ${edF.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-      <label class="lb" style="margin:0;flex:1 1 200px">Condomínio<br><select data-e="cond" style="width:100%">${P.condominios.concat(['Outro condomínio']).concat(P.condominios.includes(edF.cond) || edF.cond === 'Outro condomínio' ? [] : [edF.cond]).map(c => `<option ${edF.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
+      <label class="lb" style="margin:0;flex:1 1 200px">Condomínio<br><select data-e="cond" style="width:100%">${P.condominios.concat(['Outro condomínio']).concat(P.condominios.includes(edF.cond) || edF.cond === 'Outro condomínio' ? [] : [edF.cond]).map(c => `<option ${edF.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__novo__">➕ Cadastrar novo condomínio…</option></select></label></div>
       <div class="row"><label class="lb" style="margin:0;flex:1 1 160px">Unidade / local<br><input class="f" data-e="apto" style="width:100%" value="${esc(edF.apto)}"></label>
       <label class="lb" style="margin:0;flex:1 1 160px">Nome<br><input class="f" data-e="nome" style="width:100%" value="${esc(edF.nome)}"></label>
       ${o.teste ? '' : `<label class="lb" style="margin:0;flex:1 1 160px">WhatsApp<br><input class="f" data-e="telefone" style="width:100%" inputmode="tel" value="${esc(edF.telefone)}"></label>`}</div>
@@ -312,7 +364,7 @@ async function carregaBase() { api(Object.assign({ acao: 'duvidas' }, cred)).the
 /* 💡 dúvidas dos moradores: o bot oferece estas sugestões antes de abrir o chamado */
 function vDuvidas() {
   if (!DUV) return '<p class="empty">Carregando a base de dúvidas…</p>';
-  const tipoTxt = { antena: '📺 Antena', interfone: '📞 Interfone', geral: '💬 Geral' };
+  const tipoTxt = { antena: '📺 Antena', interfone: '📞 Interfone', facial: '🙂 Cadastro facial', geral: '💬 Geral' };
   const tot = DUV.reduce((a, x) => a + x.usos, 0), res = DUV.reduce((a, x) => a + x.resolveu, 0);
   let h = `<h2 style="margin-top:0">Dúvidas dos moradores (bot do WhatsApp)</h2>
   <p class="hint">Depois que o morador descreve o defeito, o bot pergunta se ele quer tentar resolver antes de abrir o chamado e mostra a sugestão que combina com o que ele escreveu (ou falou em áudio). Ele só mostra o que está aqui: escreva passos simples e seguros.</p>
@@ -321,7 +373,7 @@ function vDuvidas() {
   if (dvForm) {
     const f = dvForm, cs = (f.conds || '').split(',').map(x => x.trim()).filter(Boolean);
     h += `<div class="card"><h3 style="margin-top:0">${f.id ? 'Editar dúvida ' + esc(f.id) : 'Nova dúvida'}</h3>
-    <div class="row"><label class="lb" style="margin:0;flex:1 1 160px">Tipo<br><select data-dq="tipo" style="width:100%">${['antena', 'interfone', 'geral'].map(t => `<option value="${t}" ${f.tipo === t ? 'selected' : ''}>${tipoTxt[t]}</option>`).join('')}</select></label>
+    <div class="row"><label class="lb" style="margin:0;flex:1 1 160px">Tipo<br><select data-dq="tipo" style="width:100%">${['antena', 'interfone', 'facial', 'geral'].map(t => `<option value="${t}" ${f.tipo === t ? 'selected' : ''}>${tipoTxt[t]}</option>`).join('')}</select></label>
     <label class="lb" style="margin:0;flex:3 1 320px">Título (o que o morador vê na lista)<br><input class="f" data-dq="titulo" style="width:100%" value="${esc(f.titulo || '')}" placeholder="Ex.: TV sem sinal em todos os canais"></label></div>
     <label class="lb">Palavras que o morador costuma usar (separe por vírgula)<br><input class="f" data-dq="palavras" style="width:100%" value="${esc(f.palavras || '')}" placeholder="Ex.: sem sinal, nenhum canal, tela preta"></label>
     <label class="lb">Passo a passo (um passo por linha)<br><textarea data-dq="passos" rows="6" style="width:100%">${esc(f.passos || '')}</textarea></label>
@@ -774,7 +826,14 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.id === 'respAdd') { acaoOS({ acao: 'resposta_salvar', atalho: respNova.atalho, texto: respNova.texto }, t, () => { respNova = { atalho: '', texto: '' }; RESP = undefined; carregaRespostas(); aviso('Resposta rápida adicionada.'); }); return; }
   if (t.dataset.dono) { acaoOS({ acao: 'fila_assumir', id: t.dataset.dono }, t, () => aviso('Agora a conversa está com você.')); return; }
   if (t.id === 'anexoX') { anexo = null; tela(); return; }
-  if (t.id === 'anexoEnvia') { const x = P.fila.find(f => f.id === conv); if (!x || !anexo) return; const leg = (document.getElementById('waTxt').value || '').trim(); acaoOS({ acao: 'fila_arquivo', id: x.id, base64: anexo.base64, nome: anexo.nome, legenda: leg }, t, () => { anexo = null; rascMsg[x.id] = ''; aviso('Anexo enviado.'); }); return; }
+  if (t.id === 'gravaBt') { gravaInicia(); return; }
+  if (t.id === 'iaSug') { const x = P.fila.find(f => f.id === conv); if (!x) return; t.disabled = true; t.textContent = '✨ Escrevendo…';
+    api(Object.assign({ acao: 'ia_sugere', id: x.id }, cred)).catch(() => null).then(r => { t.disabled = false; t.textContent = '✨ Sugerir resposta';
+      if (!r || !r.ok) { aviso((r && r.erro) || 'A IA não respondeu agora.', true); return; }
+      const ta = document.getElementById('waTxt'); if (ta) { ta.value = r.texto; rascMsg[x.id] = r.texto; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })); } aviso('Sugestão da IA: revise antes de enviar.'); }); return; }
+  if (t.id === 'gravPara') { gravaPara(true); return; }
+  if (t.id === 'gravX') { gravaPara(false); return; }
+  if (t.id === 'anexoEnvia') { const x = P.fila.find(f => f.id === conv); if (!x || !anexo) return; const leg = (document.getElementById('waTxt').value || '').trim(); acaoOS({ acao: 'fila_arquivo', id: x.id, base64: anexo.base64, nome: anexo.nome, legenda: leg }, t, () => { const ehAud = /^audio/.test(anexo.mime); anexo = null; if (!ehAud) rascMsg[x.id] = ''; aviso('Enviado.'); }); return; }
   if (t.dataset.modo) { modoAt = t.dataset.modo; busca = ''; if (modoAt === 'todas') P.conversas = null; tela(); carregar(); return; }
   if (t.dataset.tel !== undefined) { selTel = t.dataset.tel; P.thread = null; tela(); if (selTel) carregar(); return; }
   if (t.dataset.irfila) { modoAt = 'fila'; conv = t.dataset.irfila; tela(); return; }
