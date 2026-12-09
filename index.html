@@ -360,7 +360,14 @@ const UPD_MODELOS = [
   ['Em análise', 'Recebemos as informações do seu chamado e nossa equipe técnica está analisando. Em breve te damos um retorno por aqui.'],
   ['Resolvido à distância', 'O problema foi resolvido pela nossa equipe sem precisar de visita. Pode testar e, se algo ainda não estiver certo, é só responder por aqui.']
 ];
-async function carregaBase() { api(Object.assign({ acao: 'duvidas' }, cred)).then(x => { if (x && x.ok) { DUV = x.duvidas; tela(); } }).catch(() => { }); const r = await api(Object.assign({ acao: 'base' }, cred)).catch(() => null); if (r && r.ok) { BASE = r; if (!bcond) bcond = P.condominios[0] || ''; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
+let REG = null, regCond = '';
+function carregaReg() { api(Object.assign({ acao: 'regimentos' }, cred)).then(x => { if (x && x.ok) { REG = x.regimentos; tela(); } }).catch(() => { }); }
+function vRegimentos() {
+  return `<h2 style="margin-top:26px">📘 Regimentos internos</h2><p class="hint">O morador escolhe <b>6 · Dúvidas sobre as regras do condomínio</b> (ou pergunta do jeito dele), diz o condomínio e o apartamento, e a IA responde só com base no regimento daquele condomínio, citando o item.</p>
+  ${!REG ? '<p class="empty">Carregando…</p>' : REG.length ? `<table class="tb"><tr><th>Condomínio</th><th>Arquivo</th><th>Atualizado</th><th>Perguntas respondidas</th><th></th></tr>${REG.map(r => `<tr><td><b>${esc(r.cond)}</b></td><td><a href="https://drive.google.com/file/d/${esc(r.arquivo)}/view" target="_blank" rel="noopener">${esc(r.nome || 'abrir')}</a></td><td>${esc(r.atualizado)}</td><td>${r.perguntas}</td><td><button class="btn g mini" data-regtira="${esc(r.cond)}">Tirar</button></td></tr>`).join('')}</table>` : '<p class="empty">Nenhum regimento cadastrado ainda.</p>'}
+  <div class="card"><h3 style="margin-top:0">Enviar ou atualizar regimento</h3><div class="row">${selCond('id="regCond"', regCond, 'Escolha o condomínio')}<input type="file" id="regArq" accept="application/pdf,text/plain"><button class="btn" id="regEnvia">Enviar</button></div><p class="hint" style="margin:6px 0 0">PDF com texto (não escaneado) ou TXT. Se o condomínio já tiver regimento, o novo substitui o antigo.</p></div>`;
+}
+async function carregaBase() { carregaReg(); api(Object.assign({ acao: 'duvidas' }, cred)).then(x => { if (x && x.ok) { DUV = x.duvidas; tela(); } }).catch(() => { }); const r = await api(Object.assign({ acao: 'base' }, cred)).catch(() => null); if (r && r.ok) { BASE = r; if (!bcond) bcond = P.condominios[0] || ''; tela(); } else aviso(r ? r.erro : 'Sem conexão', true); }
 /* 💡 dúvidas dos moradores: o bot oferece estas sugestões antes de abrir o chamado */
 function vDuvidas() {
   if (!DUV) return '<p class="empty">Carregando a base de dúvidas…</p>';
@@ -401,7 +408,7 @@ function vBase() {
   const mans = BASE.manuais.filter(m => ids.has(m.equip) || (!m.equip && (!m.cond || m.cond === bcond)));
   const alvo = m => m.equip ? (BASE.equipamentos.find(e => e.codigo === m.equip) || {}).nome || m.equip : 'Todos: ' + m.tipo + (m.cond ? '' : ' (todos os condomínios)');
   const opVale = f => eqs.map(e => `<option value="eq:${esc(e.codigo)}" ${f.vale === 'eq:' + e.codigo ? 'selected' : ''}>Só: ${esc(e.nome)}</option>`).join('') + BASE.tiposEq.map(t => `<option value="tc:${esc(t)}" ${f.vale === 'tc:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" deste condomínio</option><option value="tg:${esc(t)}" ${f.vale === 'tg:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" (todos os condomínios)</option>`).join('');
-  let h = vDuvidas() + `<h2 style="margin-top:26px">Equipamentos, QR codes e manuais do condomínio</h2><p class="hint">Cadastre os equipamentos de cada condomínio e os manuais de cada um. O QR code colado no equipamento abre o WhatsApp da Flex: o bot mostra o passo a passo e, se não resolver, abre o chamado (ou a emergência).</p>
+  let h = vDuvidas() + vRegimentos() + `<h2 style="margin-top:26px">Equipamentos, QR codes e manuais do condomínio</h2><p class="hint">Cadastre os equipamentos de cada condomínio e os manuais de cada um. O QR code colado no equipamento abre o WhatsApp da Flex: o bot mostra o passo a passo e, se não resolver, abre o chamado (ou a emergência).</p>
   <div class="filtros">${selCond('id="bcond"', bcond, 'Escolha o condomínio')}<button class="btn mini" id="eqNovo">+ Equipamento</button><button class="btn g mini" id="mnNovo">+ Manual</button>${eqs.length ? '<button class="btn g mini" id="eqPrint">🖨 Imprimir etiquetas QR</button>' : ''}</div>`;
   if (eqForm) h += `<div class="card"><h3 style="margin-top:0">${eqForm.codigo ? 'Editar equipamento' : 'Novo equipamento'} · ${esc(bcond)}</h3>
     <div class="row"><label class="lb" style="margin:0;flex:2 1 220px">Nome do equipamento<br><input class="f" data-q="nome" style="width:100%" placeholder="Ex.: Portão da garagem" value="${esc(eqForm.nome || '')}"></label>
@@ -827,6 +834,12 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.dataset.dono) { acaoOS({ acao: 'fila_assumir', id: t.dataset.dono }, t, () => aviso('Agora a conversa está com você.')); return; }
   if (t.id === 'anexoX') { anexo = null; tela(); return; }
   if (t.id === 'gravaBt') { gravaInicia(); return; }
+  if (t.dataset && t.dataset.regtira) { const cd = t.dataset.regtira; if (!confirm('Tirar o regimento do ' + cd + '? O bot deixa de responder dúvidas desse condomínio.')) return; api(Object.assign({ acao: 'regimento_tirar', cond: cd }, cred)).then(r => { if (r && r.ok) { aviso('Regimento retirado.'); carregaReg(); } else aviso((r && r.erro) || 'Erro', true); }); return; }
+  if (t.id === 'regEnvia') { const cd = (document.getElementById('regCond') || {}).value || '', inp = document.getElementById('regArq'), f = inp && inp.files && inp.files[0];
+    if (!cd || cd === '__novo__') { aviso('Escolha o condomínio.', true); return; } if (!f) { aviso('Escolha o arquivo do regimento.', true); return; } regCond = cd;
+    const fr = new FileReader(); t.disabled = true; aviso('Enviando o regimento…');
+    fr.onload = () => api(Object.assign({ acao: 'regimento_salvar', cond: cd, nome: f.name, mime: f.type || (/\.txt$/i.test(f.name) ? 'text/plain' : 'application/pdf'), base64: fr.result }, cred)).then(r => { t.disabled = false; if (r && r.ok) { aviso('✅ Regimento do ' + cd + ' salvo. O bot já usa nas respostas.'); carregaReg(); } else aviso((r && r.erro) || 'Erro ao enviar', true); }).catch(() => { t.disabled = false; aviso('Sem conexão.', true); });
+    fr.readAsDataURL(f); return; }
   if (t.id === 'iaSug') { const x = P.fila.find(f => f.id === conv); if (!x) return; t.disabled = true; t.textContent = '✨ Escrevendo…';
     api(Object.assign({ acao: 'ia_sugere', id: x.id }, cred)).catch(() => null).then(r => { t.disabled = false; t.textContent = '✨ Sugerir resposta';
       if (!r || !r.ok) { aviso((r && r.erro) || 'A IA não respondeu agora.', true); return; }
