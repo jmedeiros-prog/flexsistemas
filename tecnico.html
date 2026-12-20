@@ -8,6 +8,16 @@
 <link rel="stylesheet" href="estilo.css?v=20261201b">
 <style>
 main{max-width:640px;padding-top:18px}
+.os2{padding:14px 16px}.os2 .os{background:none;padding:0}
+.os2 .os-ac{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--suave)}
+.os2 .os-ac .btn{min-height:42px}.os2 .os-ac .btn:last-child{flex:1;max-width:260px}
+.os2.atras{border-left:5px solid var(--alarme)}.os2.agora{border-left:5px solid var(--fibra)}
+h3.dia.atr{color:#b3261e}
+.tbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:var(--cobalto);box-shadow:0 -4px 16px rgba(2,48,89,.18);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tbar button,.tbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font:600 12px Poppins,sans-serif;text-decoration:none;cursor:pointer;padding:6px 2px;border-radius:8px;font-size:20px}
+.tbar span{font-size:12px}.tbar button:active,.tbar a:active{background:rgba(255,255,255,.12)}
+body{padding-bottom:84px}
+@media(min-width:901px){.tbar{left:50%;right:auto;transform:translateX(-50%);bottom:16px;border-radius:16px;width:min(560px,94vw)}}
 .os{cursor:pointer;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;width:100%;text-align:left;font:inherit;color:inherit;border:0;align-items:start}
 .os .h{font:700 30px/1 Figtree,sans-serif;color:var(--cobalto);border-right:2px solid var(--suave);padding-right:10px}
 .os .h small{display:block;font:500 13px Poppins,sans-serif;color:var(--mut);margin-top:4px}
@@ -161,7 +171,7 @@ async function carregar(login) {
     if (!r.ok) { telaLogin(r.erro); return; }
     if (login) { guarda('tec_nome', cred.tecnico); guarda('tec_senha', cred.senha); }
     document.querySelector('header').hidden = false;
-    document.getElementById('quem').innerHTML = `${r.ajuda ? `<a href="${esc(r.ajuda)}" target="_blank" rel="noopener" style="color:inherit">❓ Ajuda</a> · ` : ''}${esc(r.nome)} · <a href="#" id="sair">sair</a>`;
+    document.getElementById('quem').innerHTML = `<span class="qn">👷 ${esc(String(r.nome).split(' ')[0])}</span>${r.ajuda ? ` · <a href="${esc(r.ajuda)}" target="_blank" rel="noopener" style="color:inherit">Ajuda</a>` : ''} · <a href="#" id="sair">Sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
@@ -257,9 +267,13 @@ function cardOrc(o) {
     <label class="lb" for="orcV">Valor (R$)</label><input class="f" id="orcV" inputmode="decimal" placeholder="Ex.: 120,00" style="width:100%">
     <div class="row"><button class="btn" id="orcEnv" type="button">Enviar orçamento ao morador</button></div></details>`;
 }
-function cardOS(o) {
-  return `<button class="card os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
-      <span><b>${esc(o.cond)}</b><br>${esc(o.apto)}${o.nome ? ' · ' + esc(o.nome) : ''}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span>${lerFila().some(f => f.dados.os === o.n) ? ' <span class="st enc">envio guardado</span>' : ''}<br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>`;
+function cardOS(o, atras) {
+  const hoje = isoLocal(new Date()), agora = ['Em atendimento', 'Aguardando morador'].indexOf(o.status) >= 0;
+  const acao = agora ? 'Continuar atendimento ›' : o.Dia && o.Dia <= hoje ? 'Iniciar atendimento ›' : 'Ver detalhes ›';
+  const dias = atras && o.Dia ? Math.round((new Date(hoje + 'T12:00:00') - new Date(o.Dia + 'T12:00:00')) / 864e5) : 0;
+  return `<div class="card os2${atras ? ' atras' : ''}${agora ? ' agora' : ''}"><button class="os" data-os="${esc(o.n)}"><span class="h">${esc(o.Hora)}<small>${esc(o.diaTxt)}</small></span>
+      <span><b>${esc(o.cond)}</b><br>${esc(o.apto)}${o.nome ? ' · ' + esc(o.nome) : ''}<br><span class="st ${cls(o.status)}">${esc(o.status)}</span>${atras ? ` <span class="st re">atrasada${dias > 0 ? ' há ' + dias + ' dia' + (dias > 1 ? 's' : '') : ''}</span>` : ''}${lerFila().some(f => f.dados.os === o.n) ? ' <span class="st enc">envio guardado</span>' : ''}<br><small class="hint">${esc(o.n)} · ${esc(o.tipo)}: ${esc(o.desc)}</small></span></button>
+      <div class="os-ac">${o.endereco ? `<a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">🗺️ Rota</a>` : ''}<button class="btn mini" data-os="${esc(o.n)}">${acao}</button></div></div>`;
 }
 function listaDias() {
   if (!lista.length) return '<p class="empty">Nenhuma O.S. para você agora. As novas aparecem aqui e chegam no seu WhatsApp às 19h da véspera.</p>';
@@ -267,14 +281,14 @@ function listaDias() {
   const emAndamento = o => ['Aguardando morador', 'Em atendimento'].indexOf(o.status) >= 0;
   const atras = lista.filter(o => !emAndamento(o) && o.Dia && o.Dia < hoje), deHoje = lista.filter(o => emAndamento(o) || !o.Dia || o.Dia === hoje);
   const deAmanha = lista.filter(o => !emAndamento(o) && o.Dia === amanha), prox = lista.filter(o => !emAndamento(o) && o.Dia > amanha);
-  const bloco = (tit, l, vazio) => `<h3 class="dia">${tit}</h3>` + (l.length ? l.map(cardOS).join('') : `<p class="hint" style="margin:0 0 14px">${vazio}</p>`);
+  const bloco = (tit, l, vazio, at) => `<h3 class="dia${at ? ' atr' : ''}">${tit}</h3>` + (l.length ? l.map(o => cardOS(o, at)).join('') : `<p class="hint" style="margin:0 0 14px">${vazio}</p>`);
   let h = '';
-  if (atras.length) h += bloco('⚠ Atrasadas (' + atras.length + ')', atras, '');
+  if (atras.length) h += bloco('⚠️ Atrasadas (' + atras.length + ')', atras, '', true);
   h += bloco('Hoje · ' + (deHoje[0] && deHoje[0].Dia === hoje ? esc(deHoje[0].diaTxt) : esc(new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }))), deHoje, 'Nada para hoje.');
   h += bloco('Amanhã' + (deAmanha[0] ? ' · ' + esc(deAmanha[0].diaTxt) : ''), deAmanha, 'Nada para amanhã até agora.');
   if (prox.length) {
     h += `<div class="row"><button class="btn g" id="verProx" style="width:100%">${verProx ? 'Esconder os próximos dias' : 'Ver próximos dias (' + prox.length + ' O.S.)'}</button></div>`;
-    if (verProx) prox.forEach((o, i) => { if (i === 0 || prox[i - 1].Dia !== o.Dia) h += `<h3 class="dia">${esc(o.diaTxt)}</h3>`; h += cardOS(o); });
+    if (verProx) prox.forEach((o, i) => { if (i === 0 || prox[i - 1].Dia !== o.Dia) h += `<h3 class="dia">${esc(o.diaTxt)}</h3>`; h += cardOS(o, false); });
   }
   return h;
 }
@@ -322,14 +336,11 @@ function tela() {
   if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = EMERG.map(o => `<div class="card emerg" id="em-${esc(o.n)}"><b>🚨 Emergência ${esc(o.n)}</b><p style="margin:6px 0 0"><b>${esc(o.cond)}</b> · ${esc(String(o.apto).replace(/^Área comum · /, ''))}</p><p style="margin:4px 0 0">${esc(o.desc)}</p><small class="hint">Aberta ${esc(o.criada)}${o.nome ? ' · pedida por ' + esc(o.nome) : ''}</small>${o.endereco ? `<div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Maps</a></div>` : ''}<div class="row"><button class="btn perigo" data-assumir="${esc(o.n)}" style="width:100%">Assumir esta emergência</button></div></div>`).join('') +
       cardPonto() +
-      `<h2>Minhas O.S.</h2><p class="hint">Toque em uma O.S. para registrar a chegada e fechar o atendimento.</p>` +
+      `<h2>Minhas O.S.</h2><p class="hint">Toque em <b>Iniciar atendimento</b> para avisar o morador, registrar a chegada e fechar a O.S.</p>` +
       listaDias() +
-      `<div class="row"><button class="btn" id="abrir">+ Abrir O.S.</button><button class="btn g" id="atual">Atualizar</button><button class="btn g" id="equips">🏷️ Equipamentos e QR</button></div>` +
-      (BOT ? `<div class="card" style="margin-top:16px"><b>Ferramentas no WhatsApp</b><p class="hint" style="margin:4px 0 10px">Abre o WhatsApp do bot: ele vai te perguntando e você manda áudio, fotos e vídeos. Vistoria e orçamento saem prontos; em <b>Gastos</b>, mande a foto da nota do que comprou.</p>
-        <div class="row"><a class="btn" href="https://wa.me/${esc(BOT)}?text=vistoria" target="_blank" rel="noopener">🔎 Flexi Vistoria</a><a class="btn g" href="https://wa.me/${esc(BOT)}?text=or%C3%A7ar" target="_blank" rel="noopener">📋 Flexi Orça</a><a class="btn g" href="https://wa.me/${esc(BOT)}?text=gasto" target="_blank" rel="noopener">💰 Flexi Gastos</a></div>
-        ${LEVS.length ? `<div style="margin-top:12px">${LEVS.map(x => `<div style="padding:6px 0;border-top:1px solid var(--suave)"><b>${esc(x.id)}</b> · ${esc(x.cliente || '—')}<br><small class="hint">${x.tipo === 'Vistoria' ? '🔎 Vistoria' : '📋 Orçamento'} · ${esc(x.status)}</small></div>`).join('')}</div>` : ''}</div>` : '');
+      (LEVS.length ? `<div class="card" style="margin-top:16px"><b>Suas vistorias e orçamentos</b>${LEVS.map(x => `<div style="padding:6px 0;border-top:1px solid var(--suave)"><b>${esc(x.id)}</b> · ${esc(x.cliente || '—')}<br><small class="hint">${x.tipo === 'Vistoria' ? '🔎 Vistoria' : '📋 Orçamento'} · ${esc(x.status)}</small></div>`).join('')}</div>` : '') +
+      `<nav class="tbar" aria-label="Ações rápidas"><button id="abrir">➕<span>Abrir O.S.</span></button>${BOT ? `<a href="https://wa.me/${esc(BOT)}?text=vistoria" target="_blank" rel="noopener">🔎<span>Vistoria</span></a><a href="https://wa.me/${esc(BOT)}?text=or%C3%A7ar" target="_blank" rel="noopener">📋<span>Orçamento</span></a><a href="https://wa.me/${esc(BOT)}?text=gasto" target="_blank" rel="noopener">💰<span>Gasto</span></a>` : ''}<button id="equips">🏷️<span>QR</span></button></nav>`;
     document.getElementById('equips').onclick = () => { eqT = { cond: '', lista: null, form: null }; tela(); window.scrollTo(0, 0); };
-    document.getElementById('atual').onclick = () => carregar();
     const bp = document.getElementById('baterPonto'); if (bp) bp.onclick = () => baterPonto(bp.dataset.tipo, bp);
     const vp = document.getElementById('verProx'); if (vp) vp.onclick = () => { verProx = !verProx; tela(); };
     app.querySelectorAll('[data-assumir]').forEach(b => b.onclick = async () => {

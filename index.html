@@ -26,7 +26,7 @@
 <script src="config.js?v=20261202a"></script>
 <script>
 {
-let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'fila', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
+let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'hoje', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
 const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Emergência': 're', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
@@ -226,12 +226,15 @@ async function carregar(primeira) {
 function tela() {
   const pend = P.fila.filter(f => f.status === 'Aguardando').length, hj = hoje();
   const abertas = P.os.filter(o => !['Concluída', 'Cancelada'].includes(o.status)).length;
-  const visitas = P.os.filter(o => o.Dia === hj && ['Agendada', 'Em atendimento'].includes(o.status)).length;
+  const visitas = P.os.filter(o => o.Dia === hojeISO() && !OS_FECHADA(o.status)).length, atrasN = P.os.filter(o => osAtraso(o) > 0).length; void hj;
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
-  const abas = [['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['contatos', 'Contatos'], ['base', 'Base de conhecimento'], ['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ['obras', 'Obras', OB ? OB.filter(o => o.pendCli && o.status !== 'Concluída').length : 0], ...(P && P.fin === false ? [] : [['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0]]), ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']];
-  document.getElementById('nav').innerHTML = abas.map(([k, l, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
-  const tit = { fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', obras: 'Obras e implantações', fin: 'Financeiro' }[aba];
+  const adm = !!P.admin, atencao = pend + atrasN + P.os.filter(o => o.status === 'Emergência').length;
+  const grupos = [['Dia a dia', [['hoje', 'Hoje', atencao], ['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda']]], ['Cadastros', [['contatos', 'Contatos'], ['base', 'Base de conhecimento']]]]
+    .concat(adm ? [['Gestão', [['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ['obras', 'Obras', OB ? OB.filter(o => o.pendCli && o.status !== 'Concluída').length : 0], ...(P && P.fin === false ? [] : [['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0]]), ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']]]] : []);
+  if (!grupos.some(g => g[1].some(x => x[0] === aba))) aba = 'hoje';
+  document.getElementById('nav').innerHTML = grupos.map(([g, l]) => `<div class="navg">${g}</div>` + l.map(([k, t, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${t}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')).join('');
+  const tit = { hoje: 'Hoje', fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', obras: 'Obras e implantações', fin: 'Financeiro' }[aba];
   if (aba === 'base' && !BASE) carregaBase();
   if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
@@ -240,9 +243,10 @@ function tela() {
   if (aba === 'lev' && !LEV) carregaLev();
   if (aba === 'obras' && !OB) carregaObras();
   if (aba === 'fin' && !FIN && !(P && P.fin === false)) carregaFin();
-  app.innerHTML = `<div class="row" style="margin:0 0 16px;justify-content:space-between"><h2 style="margin:0">${tit}</h2><button class="btn g mini" id="atual">Atualizar</button></div>
-  ${aba === 'fila' ? '' : `<div class="placar"><div class="q"><b>${pend}</b><span>na fila do atendente</span></div><div><b>${abertas}</b><span>O.S. em aberto</span></div><div class="c"><b>${visitas}</b><span>visitas hoje</span></div><div><b>${campo}</b><span>técnicos em atendimento</span></div></div>`}` +
-    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, obras: vObras, fin: vFin }[aba])();
+  if (aba === 'hoje' && adm && !LEV) carregaLev();
+  app.innerHTML = (aba === 'hoje' ? '' : `<div class="row" style="margin:0 0 12px;justify-content:space-between"><h2 style="margin:0">${tit}</h2>${aba === 'obras' || aba === 'lev' ? '<button class="btn g mini" id="atual">Atualizar</button>' : ''}</div>`) +
+  (aba === 'fila' || aba === 'hoje' || aba === 'os' ? '' : `<div class="placar2">${[['fila', pend, 'na fila do atendente', pend ? 'q' : ''], ['os:abertas', abertas, 'O.S. em aberto', ''], ['os:atrasadas', atrasN, atrasN === 1 ? 'atrasada' : 'atrasadas', atrasN ? 'r' : ''], ['os:hoje', visitas, 'visitas hoje', ''], ['os:campo', campo, 'em atendimento agora', '']].map(([k, n, t, c]) => `<button class="${c}" data-ir="${k}"><b>${n}</b> ${t}</button>`).join('')}</div>`) +
+    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ hoje: vHoje, fila: vFila, os: vOS, agenda: vAgenda, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, obras: vObras, fin: vFin }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
@@ -320,6 +324,28 @@ function vFila() {
   }
   return `<div class="wa ${x ? 'aberta' : ''}"><aside class="wa-lista">${abasAt()}<div class="wa-busca"><input class="f" id="waBusca" placeholder="Buscar nome, condomínio ou O.S." value="${esc(busca)}" aria-label="Buscar conversa"></div>
     <div class="wa-itens">${itens || `<p class="empty" style="margin:16px">${f.length ? 'Nada encontrado.' : 'Nenhuma conversa na fila.'}</p>`}</div>${enc}</aside><section class="wa-conv">${dir}</section></div>`;
+}
+function vHoje() {
+  const hj = hojeISO(), nomeP = String(P.nome || '').split(' ')[0], h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const dataTxt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fila = P.fila.filter(f => f.status === 'Aguardando').sort((a, b) => minEspera(b) - minEspera(a));
+  const emerg = P.os.filter(o => o.status === 'Emergência');
+  const atras = P.os.filter(o => osAtraso(o) > 0 && o.status !== 'Emergência').sort((a, b) => osAtraso(b) - osAtraso(a));
+  const sem = P.os.filter(o => !OS_FECHADA(o.status) && o.status !== 'Emergência' && !/^\d{4}-/.test(String(o.Dia || '')));
+  const lev = P.admin && LEV ? LEV.filter(x => x.status === 'Aguardando preço') : [];
+  const vis = P.os.filter(o => o.Dia === hj && o.status !== 'Cancelada').sort((a, b) => String(a.Hora).localeCompare(String(b.Hora)));
+  const it = (titulo, sub, botao) => `<div class="hj-it"><span><b>${titulo}</b><small>${sub}</small></span>${botao}</div>`;
+  const bloco = (cls, tit, dica, itens, verTodos) => itens.length ? `<section class="card hj-b ${cls}"><h3>${tit} <span class="n">${itens.length}</span></h3><p class="hint">${dica}</p>${itens.slice(0, 5).join('')}${itens.length > 5 && verTodos ? `<button class="lnk" ${verTodos}>Ver todas (${itens.length})</button>` : ''}</section>` : '';
+  const blocos = [
+    bloco('urg', '🚨 Emergências', 'Ninguém assumiu ainda? Ligue para o técnico e acompanhe.', emerg.map(o => it(esc(o.n) + ' · ' + esc(o.cond), esc(o.apto) + ' · ' + esc(o.desc), `<button class="btn mini" data-hjos="${esc(o.n)}">Ver</button>`)), ''),
+    bloco('', '💬 Pessoas esperando resposta', 'O bot passou para um atendente. Os que esperam há mais tempo vêm primeiro.', fila.map(x => { const m = minEspera(x); return it(esc(x.nome || x.tel || 'Morador') + (m >= 0 ? ` <span class="espera ${corEspera(x)}">⏱ ${txtMin(m)}</span>` : ''), esc(x.cond || 'condomínio não informado') + ' · ' + esc(x.motivo || ''), `<button class="btn mini" data-hjfila="${esc(x.id)}">Responder</button>`); }), 'data-ir="fila"'),
+    bloco('atr', '⚠️ O.S. atrasadas', 'A visita já passou e a O.S. não foi fechada. Confirme com o técnico: se foi feita, ele fecha no portal; se não, reagende.', atras.map(o => it(esc(o.n) + ' · ' + esc(o.cond), `${esc(o.apto)} · ${esc(o.tec || 'sem técnico')} · atrasada há ${osAtraso(o)} dia${osAtraso(o) > 1 ? 's' : ''}`, `<button class="btn mini" data-reag="${esc(o.n)}">Reagendar</button>`)), 'data-ir="os:atrasadas"'),
+    bloco('', '📌 Chamados sem data', 'Ainda não têm visita marcada.', sem.map(o => it(esc(o.n) + ' · ' + esc(o.cond), esc(o.apto) + ' · ' + esc(o.desc), `<button class="btn mini" data-reag="${esc(o.n)}">Agendar</button>`)), 'data-ir="os:semdata"'),
+    lev.length ? bloco('', '💲 Orçamentos esperando preço', 'Vistorias feitas pelos técnicos que ainda precisam de valores.', [it(lev.length + ' orçamento' + (lev.length > 1 ? 's' : ''), lev.slice(0, 3).map(x => esc(x.cond || x.cliente || '')).filter(Boolean).join(', '), '<button class="btn mini" data-ir="lev">Abrir orçamentos</button>')], '') : ''].join('');
+  return `<div class="hj-ola"><h2>${saud}${nomeP ? ', ' + esc(nomeP) : ''}! 👋</h2><p class="hint">${esc(dataTxt)}. ${blocos ? 'Isto é o que precisa da sua atenção agora:' : ''}</p></div>
+  <div class="hj-grid"><div>${blocos || '<div class="card hj-ok"><b>✅ Tudo em dia!</b><p class="hint" style="margin:6px 0 0">Ninguém esperando, nenhuma O.S. atrasada e todos os chamados com data. Quando algo precisar de você, aparece aqui.</p></div>'}</div>
+  <aside><section class="card hj-b"><h3>🗓️ Visitas de hoje <span class="n">${vis.length}</span></h3>${vis.length ? vis.map(o => `<button class="hj-vis" data-hjos="${esc(o.n)}"><b>${esc(o.Hora)}</b><span>${esc(o.cond)}<small>${esc(o.apto)}</small><small>${esc(o.n)} · ${esc(o.tec || 'sem técnico')} · <span class="st ${cls(o.status)}">${esc(o.status)}</span></small></span></button>`).join('') : '<p class="hint" style="margin:0">Nenhuma visita marcada para hoje.</p>'}</section>
+  <section class="card hj-b hj-links"><h3>Atalhos</h3><div class="chips"><button class="btn g mini" id="novaHj">+ Nova O.S.</button><a class="btn g mini" href="tecnico.html" target="_blank" rel="noopener">Portal do técnico ↗</a><a class="btn g mini" href="condominio.html" target="_blank" rel="noopener">Portal do condomínio ↗</a></div></section></aside></div>`;
 }
 function vNoites() {
   if (!P.noites || !P.noites.length) return '';
@@ -890,6 +916,10 @@ document.getElementById('shell').addEventListener('click', e => {
   if (cp) { const u = new URL(cp.dataset.copia, location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => aviso('Link copiado: ' + u)).catch(() => aviso('Link do portal: ' + u)); return; }
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; guarda('central_aba', aba); tela(); return; }
+  if (t.dataset.ir) { const [a, r] = t.dataset.ir.split(':'); aba = a; guarda('central_aba', aba); if (a === 'fila') modoAt = 'fila'; if (r === 'campo') { fRap = 'todas'; filtro = 'Em atendimento'; } else if (r) { fRap = r; filtro = ''; guarda('central_osrap', r); } delete fOS.n; delete fOS.tel; osDet = null; tela(); window.scrollTo(0, 0); return; }
+  if (t.dataset.hjfila) { aba = 'fila'; guarda('central_aba', aba); modoAt = 'fila'; conv = t.dataset.hjfila; guarda('central_conv', conv); tela(); return; }
+  if (t.dataset.hjos) { aba = 'os'; guarda('central_aba', aba); fOS.n = t.dataset.hjos; osDet = t.dataset.hjos; tela(); window.scrollTo(0, 0); return; }
+  if (t.id === 'novaHj') { aba = 'os'; guarda('central_aba', aba); document.getElementById('app').innerHTML = ''; tela(); const nb = document.getElementById('novaBtn'); if (nb) nb.click(); return; }
   if (t.dataset.respdel || e.target.dataset.respdel) { const el = e.target.closest('[data-respdel]'); acaoOS({ acao: 'resposta_excluir', l: el.dataset.respdel, atalho: el.dataset.respat }, t, () => { RESP = undefined; carregaRespostas(); }); return; }
   if (t.dataset.resp) { const r = RESP.find(z => String(z.l) === t.dataset.resp), x = P.fila.find(f => f.id === conv); if (!r || !x) return; const nome = String((x.contato && x.contato.nome) || x.nome || '').split(' ')[0], txt = r.texto.replace(/\{nome\}/g, nome || '').replace(/\{atendente\}/g, String(P.nome).split(' ')[0]).replace(/Olá, !/, 'Olá!'); const ta = document.getElementById('waTxt'); rascMsg[conv] = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; ta.value = rascMsg[conv]; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (t.id === 'respGer') { respGer = !respGer; tela(); return; }

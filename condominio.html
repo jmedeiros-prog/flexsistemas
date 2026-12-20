@@ -7,10 +7,28 @@
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
 <link rel="stylesheet" href="estilo.css?v=20261201b">
 <style>
-main{max-width:1100px;padding-top:18px}
-.abas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
-.abas button{border:1.5px solid var(--linha);background:#fff;border-radius:999px;padding:8px 16px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer;min-height:40px}
+main{max-width:1180px;padding-top:18px}
+.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:0 0 14px}.chead h2{margin:0 0 4px}.chead .hint{margin:0}
+.btn.abrir{font-size:16px;padding:12px 22px;box-shadow:0 6px 16px rgba(2,48,89,.18)}
+.abas{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.abas::-webkit-scrollbar{display:none}
+.abas button{flex:none;border:1.5px solid var(--linha);background:#fff;border-radius:999px;padding:8px 16px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer;min-height:40px}
 .abas button[aria-selected=true]{background:var(--cobalto);border-color:var(--cobalto);color:#fff}
+.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 18px}.tiles.t4 b{font-size:28px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.cgrid aside .card{padding:16px}.cgrid aside h3{margin:0 0 10px;font-size:16px}
+.pv{display:flex;flex-direction:column;padding:8px 0;border-top:1px solid var(--suave)}.pv:first-of-type{border-top:0}.pv span{color:var(--mut);font-size:13.5px}
+.seg{display:inline-flex;background:#fff;border:1.5px solid var(--linha);border-radius:999px;padding:3px;margin:0 0 12px}
+.seg button{white-space:nowrap;border:0;background:none;border-radius:999px;padding:7px 14px;font:600 14px Poppins,sans-serif;color:var(--mut);cursor:pointer}
+.seg button b{font-size:12px;background:var(--suave);border-radius:999px;padding:1px 7px;margin-left:4px;color:var(--tinta)}
+.seg button[aria-selected=true]{background:var(--cobalto);color:#fff}.seg button[aria-selected=true] b{background:rgba(255,255,255,.22);color:#fff}
+.chamado .tk-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.chamado .tk-top b{font-size:17px}
+.chamado .desc{margin:8px 0 0}
+.chamado .sit{margin:10px 0 0;padding:10px 12px;background:#f4f8fc;border-radius:10px;font-size:15px}
+.chamado .feito{display:block;margin-top:4px;color:var(--tinta)}
+.chamado .ac{margin-top:10px}
+@media(max-width:900px){.cgrid{grid-template-columns:1fr}.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.btn.abrir{width:100%}.chead>div{width:100%}.seg{display:flex;width:100%}.seg button{flex:1;padding:7px 6px;font-size:13px}.tiles.t4 div{padding:12px}.tiles.t4 b{font-size:22px}.tiles.t4 span{font-size:13px}}
 .chamado .tk-top small{display:block;color:var(--mut);font-size:13px}
 .chamado details{margin-top:8px}.chamado details summary{cursor:pointer;color:var(--azul);font-size:14px}.chamado details div{font-size:13.5px;padding:3px 0;border-top:1px solid var(--suave)}.chamado details small{color:var(--mut);margin-right:6px}
 .card.chamado.urg{border-left:5px solid var(--alarme)}
@@ -60,25 +78,47 @@ async function carregar(primeira) {
   } catch (e) { aviso('Sem conexão com o sistema. Tente de novo.', true); }
 }
 function tela() {
-  const sind = D.perfil === 'Síndico', abas = [['chamados', 'Chamados'], ['abrir', 'Abrir chamado'], ['manuais', 'Equipamentos e manuais']].concat(sind ? [['melhorias', 'Melhorias'], ['resumo', 'Resumo do mês']] : []);
-  if (!abas.find(a => a[0] === aba)) aba = 'chamados';
-  const cab = `<h2 style="margin:0 0 4px">${esc(D.conds.join(', '))}</h2><p class="hint">Acompanhe os chamados das áreas comuns, abra novos e veja como resolver os problemas mais comuns.</p>
-  <nav class="abas" role="tablist">${abas.map(([k, l]) => `<button data-aba="${k}" aria-selected="${aba === k}">${l}</button>`).join('')}</nav>`;
+  const sind = D.perfil === 'Síndico', abas = [['chamados', 'Chamados'], ['manuais', 'Equipamentos e manuais']].concat(sind ? [['melhorias', 'Melhorias'], ['resumo', 'Resumo do mês']] : []);
+  if (aba !== 'abrir' && !abas.find(a => a[0] === aba)) aba = 'chamados';
+  const prim = String(D.nome || '').split(' ')[0];
+  const cab = `<div class="chead"><div><h2>${esc(D.conds.join(', '))}</h2><p class="hint">Olá${prim ? ', ' + esc(prim) : ''}! Aqui você acompanha os chamados das áreas comuns e abre novos quando precisar.</p></div>
+    ${aba === 'abrir' ? '<button class="btn g" data-aba="chamados">← Voltar aos chamados</button>' : '<button class="btn abrir" data-aba="abrir">+ Abrir chamado</button>'}</div>` +
+    (aba === 'abrir' ? '' : `<nav class="abas" role="tablist">${abas.map(([k, l]) => `<button data-aba="${k}" role="tab" aria-selected="${aba === k}">${l}</button>`).join('')}</nav>`);
   app.innerHTML = cab + ({ chamados: vChamados, abrir: vAbrir, manuais: vManuais, melhorias: vMelhorias, resumo: vResumo }[aba])();
   carregaFotos();
 }
+const ehFechado = o => FECHADOS.indexOf(o.status) >= 0;
+function quando(o) { const v = String(o.visita || ''); if (!v) return ''; return o.hora && v.endsWith(o.hora) ? v.slice(0, -o.hora.length).trim() + ' às ' + o.hora : v; }
+function situacao(o) {
+  const tec = o.tec ? 'Técnico ' + esc(o.tec) : 'Nossa equipe';
+  if (o.status === 'Concluída') return `✅ Concluído${o.concluida ? ' em ' + esc(o.concluida) : ''}${o.servico ? '<br><span class="feito"><b>O que foi feito:</b> ' + esc(o.servico) + '</span>' : ''}`;
+  if (o.status === 'Cancelada') return '✖️ Chamado cancelado';
+  if (o.status === 'Visita improdutiva') return `🚪 ${tec} foi ao local${o.visita ? ' (' + esc(quando(o)) + ')' : ''}, mas não conseguiu atender. Se ainda precisar, abra um novo chamado.`;
+  if (o.status === 'Emergência') return '🚨 Emergência: toda a equipe foi avisada e um técnico está a caminho.';
+  if (o.status === 'Em atendimento') return `🔧 ${tec} está cuidando disso agora.`;
+  if (/peça|retorno/i.test(o.status)) return `📦 Aguardando peça ou retorno.${o.visita ? ' Visita prevista: ' + esc(quando(o)) + '.' : ' Avisamos quando for agendado.'}`;
+  if (o.visita) return `🗓️ ${tec} vai ${esc(quando(o))}.`;
+  return '⏳ Recebemos o chamado. Vamos agendar a visita e avisar você.';
+}
 function vChamados() {
-  const l = D.os.filter(o => filtro === 'todos' || FECHADOS.indexOf(o.status) < 0);
-  return `<div class="filtros"><select id="filtro"><option value="abertos" ${filtro === 'abertos' ? 'selected' : ''}>Em andamento</option><option value="todos" ${filtro === 'todos' ? 'selected' : ''}>Todos</option></select><span class="hint" style="margin:0">${l.length} chamado${l.length === 1 ? '' : 's'}</span><button class="btn g mini" id="atual">Atualizar</button></div>` +
-    (l.length ? l.map(o => `<div class="card chamado ${o.prioridade === 'Emergência' ? 'urg' : ''}"><div class="tk-top"><span><b>${esc(o.n)} · ${esc(o.local)}</b><small>${esc(o.tipo)} · aberto ${esc(o.criada)}${D.conds.length > 1 ? ' · ' + esc(o.cond) : ''}${o.quem ? ' · por ' + esc(o.quem) : ''}</small></span><span class="st ${cls(o.status)}" style="margin-left:auto">${o.status === 'Emergência' ? '🚨 aguardando técnico' : esc(o.status)}</span></div>
-      <p style="margin:10px 0 0">${esc(o.desc)}</p>${o.tec ? `<p class="hint" style="margin:6px 0 0">Técnico: ${esc(o.tec)}${o.visita && FECHADOS.indexOf(o.status) < 0 ? ' · visita ' + esc(o.visita) : ''}</p>` : ''}${o.servico && FECHADOS.indexOf(o.status) >= 0 ? `<p style="margin:6px 0 0"><b>Feito:</b> ${esc(o.servico)}</p>` : ''}
-      ${o.pdf ? `<div class="row"><a class="btn g mini" href="${esc(o.pdf)}" target="_blank" rel="noopener">Ver ordem de serviço (PDF)</a></div>` : ''}
-      ${o.eventos ? `<details><summary>Linha do tempo</summary>${o.eventos.split('\n').map(x => { const [d, ...t] = x.split(' | '); return `<div><small>${esc(d)}</small>${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</div>`).join('')
-      : `<p class="empty">${filtro === 'abertos' ? 'Nenhum chamado em andamento. 👍' : 'Nenhum chamado ainda.'}</p>`);
+  const ab = D.os.filter(o => !ehFechado(o)), conc = D.os.filter(o => o.status === 'Concluída');
+  const l = filtro === 'abertos' ? ab : filtro === 'concluidos' ? conc : D.os;
+  const m = D.mes || {}, prev = D.os.filter(o => o.tipo === 'Preventiva' && !ehFechado(o) && /^\d{4}-/.test(o.dia || '')).sort((a, b) => a.dia.localeCompare(b.dia))[0];
+  const tempo = m.horas ? (m.horas >= 48 ? Math.round(m.horas / 24) + ' dias' : String(m.horas).replace('.', ',') + ' h') : '—';
+  const prox = ab.filter(o => /^\d{4}-/.test(o.dia || '')).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora)).slice(0, 4);
+  const card = o => `<div class="card chamado ${o.prioridade === 'Emergência' && !ehFechado(o) ? 'urg' : ''}"><div class="tk-top"><span><b>${esc(o.local)}</b><small>${esc(o.n)} · ${esc(o.tipo)} · aberto ${esc(o.criada)}${D.conds.length > 1 ? ' · ' + esc(o.cond) : ''}${o.quem ? ' · por ' + esc(o.quem) : ''}</small></span><span class="st ${cls(o.status)}">${o.status === 'Emergência' ? '🚨 ' : ''}${esc(o.status)}</span></div>
+      <p class="desc">${esc(o.desc)}</p><p class="sit">${situacao(o)}</p>
+      ${o.pdf || o.eventos ? `<div class="row ac">${o.pdf ? `<a class="btn g mini" href="${esc(o.pdf)}" target="_blank" rel="noopener">📄 Ver relatório (PDF)</a>` : ''}</div>` : ''}
+      ${o.eventos ? `<details><summary>Linha do tempo</summary>${o.eventos.split('\n').filter(Boolean).map(x => { const [d, ...t] = x.split(' | '); return `<div><small>${esc(d)}</small>${esc(t.join(' | '))}</div>`; }).join('')}</details>` : ''}</div>`;
+  return `<div class="tiles t4"><div><b>${ab.length}</b><span>em andamento agora</span></div><div><b>${m.concluidos || 0}</b><span>concluídos este mês</span></div><div><b>${tempo}</b><span>tempo médio para resolver</span></div><div><b>${prev ? esc(String(quando(prev)).split(' às ')[0]) : '—'}</b><span>próxima preventiva</span></div></div>
+  <div class="cgrid"><section><div class="seg" role="tablist">${[['abertos', 'Em andamento', ab.length], ['concluidos', 'Concluídos', conc.length], ['todos', 'Todos', D.os.length]].map(([k, t, n]) => `<button data-filtro="${k}" role="tab" aria-selected="${filtro === k}">${t} <b>${n}</b></button>`).join('')}</div>
+    ${l.length ? l.map(card).join('') : `<p class="empty">${filtro === 'abertos' ? 'Nenhum chamado em andamento. Está tudo funcionando! 👍' : 'Nenhum chamado ainda.'}</p>`}</section>
+  <aside><div class="card"><h3>🗓️ Próximas visitas</h3>${prox.length ? prox.map(o => `<div class="pv"><b>${esc(quando(o))}</b><span>${esc(o.local)} · ${esc(o.tipo)}${o.tec ? ' · ' + esc(o.tec) : ''}</span></div>`).join('') : '<p class="hint" style="margin:0">Nenhuma visita marcada.</p>'}</div>
+    <div class="card"><h3>💬 Precisa falar com a gente?</h3><p class="hint">Dúvidas, orçamentos ou um problema que não está na lista: chame no WhatsApp.</p>${D.wa ? `<a class="btn g" href="https://wa.me/${esc(D.wa)}" target="_blank" rel="noopener">Abrir o WhatsApp</a>` : ''}</div></aside></div>`;
 }
 function vAbrir() {
   const eqs = D.equipamentos.filter(e => !novo.cond || e.cond === novo.cond);
-  return `<div class="card" style="max-width:720px"><h3 style="margin-top:0">Abrir chamado</h3><p class="hint">Para problemas nas áreas comuns. Antes, vale conferir o manual do equipamento na aba Equipamentos e manuais.</p>
+  return `<div class="card" style="max-width:720px"><h3 style="margin-top:0">Abrir chamado</h3><p class="hint">Para problemas nas áreas comuns. Dica: escolhendo o equipamento, o técnico já chega sabendo o modelo e o histórico.</p>
   ${D.conds.length > 1 ? `<label class="lb">Condomínio</label><select data-n="cond" style="width:100%">${D.conds.map(c => `<option ${novo.cond === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
   <label class="lb">Equipamento</label><select data-n="equip" style="width:100%"><option value="">Outro local (escrever abaixo)</option>${eqs.map(e => `<option value="${esc(e.codigo)}" ${novo.equip === e.codigo ? 'selected' : ''}>${esc(e.nome)}${e.local ? ' · ' + esc(e.local) : ''}</option>`).join('')}</select>
   ${novo.equip ? '' : `<label class="lb">Local</label><input class="f" data-n="local" style="width:100%" placeholder="Ex.: Salão de festas, Hall da torre 2" value="${esc(novo.local || '')}">`}
@@ -117,6 +157,7 @@ app.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; tela(); return; }
   if (t.id === 'atual') { carregar(); return; }
+  if (t.dataset.filtro) { filtro = t.dataset.filtro; tela(); return; }
   if (t.id === 'printAll') { imprimirEtiquetas(D.equipamentos); return; }
   if (t.dataset.print) { imprimirEtiquetas(D.equipamentos.filter(x => x.codigo === t.dataset.print)); return; }
   if (t.dataset.abrireq) { const q = D.equipamentos.find(x => x.codigo === t.dataset.abrireq); novo = { urgente: false, cond: q.cond, equip: q.codigo }; aba = 'abrir'; tela(); window.scrollTo(0, 0); return; }
