@@ -876,10 +876,87 @@ function vMel() {
     <div class="row"><select data-melst="${esc(m.id)}" aria-label="Status">${ST.map(x => `<option ${m.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><input class="f" data-melobs="${esc(m.id)}" placeholder="Observação (ex.: orçamento 2026-031)" style="flex:1" value="${esc(m.obs || '')}"><button class="btn g mini" data-melsalva="${esc(m.id)}">Salvar</button></div></div>`).join('')
       : '<p class="empty">Nenhuma sugestão ainda. Os técnicos registram pelo portal, em "Outras ações".</p>');
 }
+/* 📅 agenda: semana (dia inteiro por técnico) ou mês, bloqueios e encaixe pela própria central */
+const AG = { modo: pega('central_agmodo') || 'semana', ini: '', dados: null, chave: '', abertos: {}, enc: '', blq: null, carregando: false };
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function isoAdd(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function segundaDe(iso) { const d = new Date(iso + 'T12:00:00'); return isoAdd(iso, -((d.getDay() + 6) % 7)); }
+function diaTxtC(iso) { const d = new Date(iso + 'T12:00:00'); return DSEM[d.getDay()] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+function agJanela() {
+  if (!AG.ini) AG.ini = segundaDe(hojeISO());
+  if (AG.modo === 'mes') { const p = AG.ini.slice(0, 8) + '01'; return { ini: segundaDe(p), dias: 42, mes: p }; }
+  return { ini: segundaDe(AG.ini), dias: 7 };
+}
+function carregaAgenda(forca) {
+  const j = agJanela(), k = j.ini + '|' + j.dias;
+  if (!forca && (AG.carregando || AG.chave === k)) return;
+  AG.carregando = true; AG.chave = k;
+  api(Object.assign({ acao: 'agenda_ver', ini: j.ini, dias: j.dias }, cred)).then(r => { AG.carregando = false; if (r && r.ok) { AG.dados = r; if (aba === 'agenda') tela(); } else aviso((r && r.erro) || 'Não consegui carregar a agenda.', true); }).catch(() => { AG.carregando = false; AG.chave = ''; });
+}
+function agCor(it) { return it.prio === 'Emergência' || it.status === 'Emergência' ? 'k-emer' : it.tipo === 'Preventiva' ? 'k-prev' : it.mor ? 'k-mor' : 'k-comum'; }
+function agSemData() {
+  return P.os.filter(o => !OS_FECHADA(o.status) && o.status !== 'Emergência' && (!/^\d{4}-/.test(String(o.Dia || '')) || osAtraso(o) > 0)).sort((a, b) => (osAtraso(b) > 0) - (osAtraso(a) > 0)).slice(0, 30);
+}
+function vAgDia(d, compacto) {
+  const hoje = d.dia === hojeISO(), noite = (P.noites || []).find(x => x.dia === d.dia), tem = d.tecs.some(t => t.itens.length);
+  if (!d.visita && !tem && !d.bloqueio) return '';
+  let h = `<section class="ag-dia${hoje ? ' hoje' : ''}${d.bloqueio || d.feriado ? ' bloq' : ''}"><div class="ag-dh"><b>${diaTxtC(d.dia)}</b>${hoje ? '<span class="st ag">hoje</span>' : ''}${noite ? `<span class="ag-noite" title="Poucos atendimentos à noite: veja o aviso acima">🌙 ${noite.n}/${noite.min}</span>` : ''}</div>`;
+  if (d.feriado) return h + '<div class="ag-blq">🎉 Feriado</div></section>';
+  if (d.bloqueio) { h += `<div class="ag-blq">🏖️ ${esc(d.bloqueio)}${P.admin ? `<button class="lnk" data-agdesb="${d.dia}||">desbloquear</button>` : ''}</div>`; if (!tem) return h + '</section>'; h += '<div class="ag-conf">⚠️ Tem visita marcada neste dia bloqueado: reagende ou confirme.</div>'; }
+  d.tecs.forEach(t => {
+    const res = t.bloqueio && t.itens.some(i => t.bloqueio.indexOf(i.n) >= 0);   // "Visita mensal … (OS-0017)": é o dia reservado da preventiva
+    h += `<div class="ag-tec"><div class="ag-tn">👷 ${esc(t.nome.split(' ')[0])}</div>`;
+    if (t.bloqueio && !res) h += `<div class="ag-blq sm">🚫 ${esc(t.bloqueio)}${P.admin ? `<button class="lnk" data-agdesb="${d.dia}|${esc(t.nome)}|">desbloquear</button>` : ''}</div>`;
+    h += t.itens.map(i => `<button class="ag-it ${agCor(i)}" data-hjos="${esc(i.n)}" title="${esc(i.n + ' · ' + i.status)}"><b>${esc(i.hora)}</b><span>${i.tipo === 'Preventiva' ? 'Preventiva' : esc(i.tipo)} · ${esc(i.cond)}<small>${i.tipo === 'Preventiva' && res ? 'dia todo · ' : ''}${esc(String(i.apto).replace(/^Área comum · /, ''))}</small></span></button>`).join('');
+    h += t.blH.map(x => `<div class="ag-blq sm">🚫 ${esc(x.hora)} ${esc(x.motivo)}${P.admin ? `<button class="lnk" data-agdesb="${d.dia}|${x.todos ? '' : esc(t.nome)}|${esc(x.hora)}">tirar</button>` : ''}</div>`).join('');
+    if (t.livres.length && !compacto) {
+      const k = d.dia + '|' + t.nome, ab = AG.abertos[k] || !!AG.enc;
+      h += `<button class="ag-liv" data-agliv="${esc(k)}" aria-expanded="${ab}">🟢 ${t.livres.length} livre${t.livres.length > 1 ? 's' : ''} à noite ${ab ? '▴' : '▾'}</button>`;
+      if (ab) h += `<div class="ag-slots">${t.livres.map(x => `<button class="ag-slot" data-agslot="${d.dia}|${esc(x)}|${esc(t.nome)}" title="${AG.enc ? 'Encaixar ' + AG.enc + ' aqui' : 'Bloquear este horário'}">${esc(x)}</button>`).join('')}</div>`;
+    } else if (!t.itens.length && !t.bloqueio && !t.blH.length && !compacto) h += '<div class="ag-vazio">sem visitas</div>';
+    h += '</div>';
+  });
+  return h + '</section>';
+}
+function agSemHtml(dias) {                                                           // dias seguidos com o mesmo bloqueio viram um cartão só
+  let h = '';
+  for (let i = 0; i < dias.length; i++) {
+    const d = dias[i];
+    if (d.bloqueio && !d.tecs.some(t => t.itens.length)) {
+      let j = i; while (j + 1 < dias.length && (dias[j + 1].bloqueio === d.bloqueio || dias[j + 1].feriado) && !dias[j + 1].tecs.some(t => t.itens.length)) j++;
+      if (j > i) { h += `<section class="ag-dia bloq ag-per"><div class="ag-dh"><b>${diaTxtC(d.dia)} a ${diaTxtC(dias[j].dia)}</b></div><div class="ag-blq">🏖️ ${esc(d.bloqueio)}${dias.slice(i, j + 1).some(x => x.feriado) ? ' (com feriado)' : ''}${P.admin ? `<button class="lnk" data-agdesbp="${d.dia}|${dias[j].dia}">desbloquear o período</button>` : ''}</div></section>`; i = j; continue; }
+    }
+    h += vAgDia(d);
+  }
+  return h;
+}
+function vAgMes() {
+  const r = AG.dados, j = agJanela(), mesN = Number(j.mes.slice(5, 7)) - 1;
+  return `<div class="ag-mes">${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(x => `<div class="ag-mh">${x}</div>`).join('')}${r.dias.map(d => {
+    const fora = Number(d.dia.slice(5, 7)) - 1 !== mesN, its = [].concat(...d.tecs.map(t => t.itens)), prev = its.filter(i => i.tipo === 'Preventiva'), mor = its.filter(i => i.mor).length, em = its.filter(i => agCor(i) === 'k-emer').length;
+    return `<button class="ag-md${fora ? ' fora' : ''}${d.bloqueio || d.feriado ? ' bloq' : ''}${d.dia === hojeISO() ? ' hoje' : ''}" data-agdia="${d.dia}"><b>${Number(d.dia.slice(8))}</b>${d.feriado ? '<small>🎉 feriado</small>' : d.bloqueio ? `<small>🏖️ ${esc(d.bloqueio)}</small>` : ''}${prev.map(i => `<small class="k-prev">🛠️ ${esc(i.cond)}</small>`).join('')}${mor ? `<small class="k-mor">🏠 ${mor} morador${mor > 1 ? 'es' : ''}</small>` : ''}${em ? `<small class="k-emer">🚨 ${em}</small>` : ''}</button>`;
+  }).join('')}</div>`;
+}
 function vAgenda() {
-  let h = `<p class="hint">Próximos 5 dias de visita. Para tirar um horário da agenda (folga, compromisso), use a aba Bloqueios da planilha.</p><div class="scroll card"><div class="grid" style="--d:${P.dias.length}"><div class="h"></div>${P.dias.map(d => `<div class="h">${esc(d.split('-').reverse().slice(0, 2).join('/'))}</div>`).join('')}`;
-  P.horas.forEach(hr => { h += `<div class="h">${esc(hr)}</div>` + P.dias.map(d => `<div>${P.tecnicos.map(t => { const v = P.agenda[d + '|' + hr + '|' + t]; return `<div class="slot ${v ? (v === 'Bloqueado' ? 'x' : 'b') : ''}">${esc(t.split(' ')[0])} · ${v ? esc(v) : 'livre'}</div>`; }).join('')}</div>`).join(''); });
-  return h + '</div></div>';
+  carregaAgenda();
+  const j = agJanela(), r = AG.dados, ok = r && r.ini === j.ini && r.dias.length === j.dias, sd = agSemData();
+  const mt = MESES[Number(j.mes ? j.mes.slice(5, 7) : 1) - 1], tit = AG.modo === 'mes' ? mt.charAt(0).toUpperCase() + mt.slice(1) + ' de ' + j.mes.slice(0, 4) : 'Semana de ' + diaTxtC(j.ini).slice(4) + ' a ' + diaTxtC(isoAdd(j.ini, 6)).slice(4);
+  let h = `<div class="ag-top"><div class="chips"><button class="btn g mini" data-agnav="-1" aria-label="Anterior">◀</button><button class="btn g mini" data-agnav="0">Hoje</button><button class="btn g mini" data-agnav="1" aria-label="Próxima">▶</button><b class="ag-tit">${esc(tit)}</b></div>
+    <div class="chips"><div class="seg2"><button data-agmodo="semana" aria-pressed="${AG.modo === 'semana'}">Semana</button><button data-agmodo="mes" aria-pressed="${AG.modo === 'mes'}">Mês</button></div>${P.admin ? '<button class="btn mini" id="agBlqNovo">🚫 Bloquear</button>' : ''}</div></div>`;
+  if (AG.blq) {
+    const f = AG.blq;
+    h += `<div class="card ag-form"><b>🚫 Bloquear agenda</b><p class="hint" style="margin:2px 0 8px">Folga, compromisso, férias ou feriado. O bot não oferece esses horários aos moradores.</p><div class="row">
+      <label>Técnico<select data-agb="tecnico"><option value="">Todos</option>${(r ? r.tecnicos : P.tecnicos).map(t => `<option ${f.tecnico === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>De<input type="date" data-agb="de" value="${esc(f.de)}"></label><label>Até<input type="date" data-agb="ate" value="${esc(f.ate)}"></label>
+      <label>Horário<select data-agb="hora"><option value="">Dia inteiro</option>${P.horas.map(x => `<option ${f.hora === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      <label style="flex:1;min-width:200px">Motivo<input class="f" data-agb="motivo" value="${esc(f.motivo || '')}" placeholder="Ex.: folga, médico, férias" style="width:100%"></label></div>
+      <div class="row"><button class="btn" id="agBlqSalva">Bloquear</button><button class="btn g" id="agBlqFecha">Cancelar</button></div></div>`;
+  }
+  if (AG.enc) h += `<div class="ag-enc">📌 Escolha um horário <b>livre</b> (verde) para encaixar a <b>${esc(AG.enc)}</b>. O morador é avisado pelo WhatsApp. <button class="lnk" id="agEncX">cancelar</button></div>`;
+  h += `<div class="ag-grid"><div>${!ok ? '<p class="empty">Carregando a agenda…</p>' : AG.modo === 'mes' ? vAgMes() : `<div class="ag-sem">${agSemHtml(r.dias) || '<p class="empty">Nenhum dia de visita nesta semana.</p>'}</div>`}
+    <div class="ag-leg"><span class="k-prev">■ Preventiva</span><span class="k-mor">■ Morador</span><span class="k-comum">■ Área comum</span><span class="k-emer">■ Emergência</span><span class="k-bl">■ Bloqueio</span></div></div>
+    <aside class="card ag-sd"><h3>📌 Sem data e atrasadas <span class="n">${sd.length}</span></h3>${sd.length ? `<p class="hint" style="margin:0 0 8px">Toque numa O.S. e depois num horário livre da agenda.</p>${sd.map(o => `<button class="ag-sdi${AG.enc === o.n ? ' on' : ''}" data-agenc="${esc(o.n)}"><b>${esc(o.n)}</b> · ${esc(o.cond)}<small>${esc(String(o.apto).replace(/^Área comum · /, ''))} · ${osAtraso(o) > 0 ? `<span class="atr">atrasada ${osAtraso(o)} d</span>` : 'sem data'}</small></button>`).join('')}` : '<p class="hint" style="margin:0">✅ Tudo agendado.</p>'}</aside></div>`;
+  return h;
 }
 async function carregaMidias() {
   for (const el of app.querySelectorAll('[data-midia]:not([src])')) {
@@ -1097,6 +1174,37 @@ app.addEventListener('click', e => {                                            
   const r = e.target.closest('[data-osrap]'); if (r) { fRap = r.dataset.osrap; guarda('central_osrap', fRap); osDet = null; filtro = ''; delete fOS.n; delete fOS.tel; tela(); return; }
   const d = e.target.closest('[data-osdet]'); if (d) { osDet = osDet === d.dataset.osdet ? null : d.dataset.osdet; tela(); return; }
   const tr = e.target.closest('tr[data-osrow]'); if (tr && !e.target.closest('button,a,input,select,textarea,label,summary')) { osDet = osDet === tr.dataset.osrow ? null : tr.dataset.osrow; tela(); }
+});
+['input', 'change'].forEach(ev => app.addEventListener(ev, e => { const el = e.target.closest && e.target.closest('[data-agb]'); if (el && AG.blq) AG.blq[el.dataset.agb] = el.value; }));
+app.addEventListener('click', e => {                                                 // 📅 agenda
+  if (aba !== 'agenda') return;
+  const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
+  if (ds.agnav !== undefined) { const n = Number(ds.agnav), j = agJanela(); AG.ini = n === 0 ? segundaDe(hojeISO()) : AG.modo === 'mes' ? isoAdd(j.mes, n > 0 ? 32 : -1).slice(0, 8) + '01' : isoAdd(j.ini, 7 * n); if (n === 0 && AG.modo === 'mes') AG.ini = hojeISO().slice(0, 8) + '01'; tela(); return; }
+  if (ds.agmodo) { AG.modo = ds.agmodo; guarda('central_agmodo', AG.modo); if (AG.modo === 'mes') AG.ini = (AG.ini || hojeISO()).slice(0, 8) + '01'; else if ((AG.ini || '').slice(0, 7) === hojeISO().slice(0, 7)) AG.ini = segundaDe(hojeISO()); tela(); return; }
+  if (ds.agdia) { AG.modo = 'semana'; guarda('central_agmodo', 'semana'); AG.ini = segundaDe(ds.agdia); tela(); return; }
+  if (ds.agliv) { AG.abertos[ds.agliv] = !AG.abertos[ds.agliv]; tela(); return; }
+  if (ds.agenc) { AG.enc = AG.enc === ds.agenc ? '' : ds.agenc; tela(); return; }
+  if (b.id === 'agEncX') { AG.enc = ''; tela(); return; }
+  if (ds.agslot) {
+    const [dia, hora, tec] = ds.agslot.split('|');
+    if (AG.enc) { const n = AG.enc; acaoOS({ acao: 'os_agendar', n, dia, hora, tecnico: tec, forcar: false, avisar: true }, b, () => { AG.enc = ''; aviso(n + ' agendada para ' + diaTxtC(dia) + ' às ' + hora + ' com ' + tec + '.'); carregaAgenda(true); }); return; }
+    if (P.admin) { AG.blq = { tecnico: tec, de: dia, ate: dia, hora, motivo: '' }; tela(); window.scrollTo(0, 0); }
+    return;
+  }
+  if (b.id === 'agBlqNovo') { const d0 = agJanela().ini > hojeISO() ? agJanela().ini : hojeISO(); AG.blq = AG.blq ? null : { tecnico: '', de: d0, ate: d0, hora: '', motivo: '' }; tela(); return; }
+  if (b.id === 'agBlqFecha') { AG.blq = null; tela(); return; }
+  if (b.id === 'agBlqSalva') {
+    const f = AG.blq; app.querySelectorAll('[data-agb]').forEach(el => { f[el.dataset.agb] = el.value; });
+    if (!f.de) { aviso('Escolha a data.', true); return; }
+    b.disabled = true; api(Object.assign({ acao: 'bloqueio_salvar', de: f.de, ate: f.ate || f.de, tecnico: f.tecnico, hora: f.hora, motivo: f.motivo }, cred)).then(r => { b.disabled = false; if (!r || !r.ok) { aviso((r && r.erro) || 'Erro', true); return; } AG.blq = null; aviso('🚫 Bloqueado (' + r.n + ' registro' + (r.n === 1 ? '' : 's') + ').'); carregaAgenda(true); carregar(true); }).catch(() => { b.disabled = false; aviso('Sem conexão.', true); });
+    return;
+  }
+  if (ds.agdesbp) { const [de, ate] = ds.agdesbp.split('|'); if (!confirm('Tirar o bloqueio de ' + diaTxtC(de) + ' a ' + diaTxtC(ate) + '?')) return;
+    api(Object.assign({ acao: 'bloqueio_tirar', de, ate, tecnico: '', hora: '' }, cred)).then(r => { if (!r || !r.ok) { aviso((r && r.erro) || 'Erro', true); return; } aviso('Bloqueio retirado (' + r.n + ' dia' + (r.n === 1 ? '' : 's') + ').'); carregaAgenda(true); carregar(true); }); return; }
+  if (ds.agdesb !== undefined) {
+    const [dia, tec, hora] = ds.agdesb.split('|'); if (!confirm('Tirar este bloqueio de ' + diaTxtC(dia) + (hora ? ' às ' + hora : '') + '?')) return;
+    api(Object.assign({ acao: 'bloqueio_tirar', de: dia, ate: dia, tecnico: tec, hora }, cred)).then(r => { if (!r || !r.ok) { aviso((r && r.erro) || 'Erro', true); return; } aviso(r.n ? 'Bloqueio retirado.' : 'Esse bloqueio não pode ser tirado por aqui (é o dia reservado de uma visita mensal).', !r.n); carregaAgenda(true); carregar(true); });
+  }
 });
 app.addEventListener('change', e => { campo(e); if (e.target.id === 'filtro') { filtro = e.target.value; tela(); } if (e.target.id === 'ptMes' || e.target.id === 'ptTec') { PTF[e.target.id === 'ptMes' ? 'mes' : 'tec'] = e.target.value; PT = null; carregaPonto(); tela(); } });
 if (cred.usuario && cred.senha) carregar(true); else login();
