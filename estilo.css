@@ -391,3 +391,11 @@ td.osac{text-align:right;white-space:nowrap}td.osac .chips{justify-content:flex-
 @media(max-width:900px){.ag-grid{grid-template-columns:1fr}.ag-sem{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.ag-sem .ag-dia{flex:0 0 82%;scroll-snap-align:start}.ag-md{min-height:64px}.ag-md small{display:none}.ag-md small.k-prev,.ag-md small.k-emer{display:block}}
 .ag-per{grid-column:1/-1}
 .ag-conf{font-size:12.5px;color:#a15c00;background:#fff3e0;border-radius:8px;padding:5px 8px;margin:6px 0}
+
+/* "ℹ️ Como funciona" recolhível: a explicação longa só aparece quando a pessoa quer */
+.comofunc{margin:0 0 12px}
+.comofunc>summary{cursor:pointer;display:inline-block;font-size:13px;color:#5a6b85;padding:4px 10px;border-radius:999px;background:#eef2f8;list-style:none;user-select:none}
+.comofunc>summary::-webkit-details-marker{display:none}
+.comofunc[open]>summary{background:#dfe7f3;color:#1f3b63}
+.comofunc>p.hint{margin:8px 0 0;background:#f6f8fc;border-left:3px solid #9fb3d1;padding:8px 12px;border-radius:0 8px 8px 0}
+.sub-abas{margin:0 0 14px;flex-wrap:wrap}
