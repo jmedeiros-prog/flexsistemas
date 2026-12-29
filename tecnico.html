@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261201b">
+<link rel="stylesheet" href="estilo.css?v=20261229a">
 <style>
 main{max-width:640px;padding-top:18px}
 .os2{padding:14px 16px}.os2 .os{background:none;padding:0}
@@ -171,7 +171,7 @@ async function carregar(login) {
     if (!r.ok) { telaLogin(r.erro); return; }
     if (login) { guarda('tec_nome', cred.tecnico); guarda('tec_senha', cred.senha); }
     document.querySelector('header').hidden = false;
-    document.getElementById('quem').innerHTML = `<span class="qn">👷 ${esc(String(r.nome).split(' ')[0])}</span>${r.ajuda ? ` · <a href="${esc(r.ajuda)}" target="_blank" rel="noopener" style="color:inherit">Ajuda</a>` : ''} · <a href="#" id="sair">Sair</a>`;
+    document.getElementById('quem').innerHTML = `<span class="qn">👷 ${esc(String(r.nome).split(' ')[0])}</span>${r.ajuda ? ` · <a href="ajuda.html?p=tecnico" target="_blank" rel="noopener" style="color:inherit">Ajuda</a>` : ''} · <a href="#" id="sair">Sair</a>`;
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajuda e vídeos · Flex Sistemas</title>
+<meta name="description" content="Vídeos curtos que explicam o atendimento da Flex Sistemas para moradores, síndicos, técnicos e equipe.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
+<link rel="stylesheet" href="estilo.css?v=20261229a">
+<style>
+  body{background:var(--papel);margin:0}
+  .aj-topo{background:var(--cobalto);color:#fff;padding:22px 20px 0}
+  .aj-in{max-width:1040px;margin:0 auto}
+  .aj-marca{display:flex;align-items:center;gap:14px}
+  .aj-marca img{height:44px}
+  .aj-marca span{font:600 14px Figtree,Poppins,sans-serif;opacity:.85}
+  .aj-topo h1{font:700 30px/1.15 Figtree,Poppins,sans-serif;margin:22px 0 6px}
+  .aj-topo p{margin:0 0 18px;color:#cfe3ff;max-width:62ch}
+  .aj-abas{display:flex;gap:4px;overflow-x:auto}
+  .aj-abas button{flex:none;background:none;border:0;color:#b9cde6;font:600 15px Poppins,sans-serif;padding:12px 16px;border-radius:12px 12px 0 0;cursor:pointer}
+  .aj-abas button[aria-selected=true]{background:var(--papel);color:var(--cobalto)}
+  .aj-abas button:focus-visible{outline:3px solid var(--fibra)}
+  main.aj-in{padding:24px 20px 60px}
+  .aj-destaque{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:18px;margin:0 0 26px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:center}
+  .aj-destaque h2{margin:0 0 6px;font:700 22px Figtree,Poppins,sans-serif;color:var(--cobalto)}
+  .aj-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .aj-card{background:#fff;border-radius:16px;box-shadow:var(--sombra);overflow:hidden;display:flex;flex-direction:column}
+  .aj-card h3{margin:0;font:700 17px Figtree,Poppins,sans-serif;color:var(--cobalto)}
+  .aj-card p{margin:6px 0 0;color:var(--mut);font-size:14.5px;line-height:1.45}
+  .aj-txt{padding:14px 16px 18px}
+  .aj-play{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;cursor:pointer;background:linear-gradient(135deg,#023059,#0a4a85);color:#fff}
+  .aj-play img{position:absolute;left:16px;top:14px;height:26px;opacity:.9}
+  .aj-play .bt{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:var(--fibra);box-shadow:0 6px 20px rgba(0,0,0,.3);display:grid;place-items:center}
+  .aj-play .bt::after{content:"";border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px}
+  .aj-play .dur{position:absolute;right:12px;bottom:10px;background:rgba(0,0,0,.45);font:600 12.5px Poppins,sans-serif;padding:3px 8px;border-radius:20px}
+  .aj-play:hover .bt{transform:scale(1.06)}
+  .aj-play:focus-visible{outline:3px solid var(--fibra);outline-offset:-3px}
+  iframe.aj-vid{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+  .aj-dica{margin:28px 0 0;background:#e8f6fa;border-radius:14px;padding:14px 18px;color:#0b4a5c;font-size:15px}
+  .aj-dica a{color:#006b85;font-weight:600}
+  @media(max-width:760px){.aj-destaque{grid-template-columns:minmax(0,1fr)}.aj-topo h1{font-size:25px}}
+  @media(prefers-reduced-motion:reduce){.aj-play:hover .bt{transform:none}}
+</style>
+</head>
+<body>
+<header class="aj-topo"><div class="aj-in">
+  <div class="aj-marca"><img src="logo-branco.png" alt="Flex Sistemas"><span>Ajuda e vídeos</span></div>
+  <h1>Como funciona o atendimento da Flex</h1>
+  <p>Vídeos curtos, de 1 a 3 minutos, para cada pessoa envolvida. Escolha abaixo o seu perfil.</p>
+  <nav class="aj-abas" role="tablist" id="abas" aria-label="Perfis"></nav>
+</div></header>
+<main class="aj-in" id="conteudo"></main>
+<script>
+/* vídeos no Drive da Flex (compartilhados só para quem tem o link) */
+const V = {
+  apresentacao: { id: '1CIFgJU2oFaehPPeKOPfbihc9g5wYirSG', t: 'Apresentação do sistema', d: 'Visão geral: como moradores, síndicos, técnicos e a central se conectam pelo WhatsApp.', dur: '2:31' },
+  visita: { id: '1IX7kWupjgEkVAenndLIp457ZTs8faz3t', t: 'Como funciona a sua visita', d: 'Depois de abrir o chamado: dia e horário, lembrete na véspera, técnico a caminho e confirmação.', dur: '1:10' },
+  whatsapp: { id: '1tFmpS-7HykEQ4YS3xevcsVxW6kOYQkv2', t: 'Atendimento pelo WhatsApp', d: 'O menu do assistente Flexi: antena, interfone, cadastro facial, meus chamados e dúvidas.', dur: '' },
+  condominio: { id: '1RMUpeewCIzDV9jCcK2y64riJhV-9aXgG', t: 'Chamado do condomínio', d: 'Chamado de área comum: a equipe já está ciente, a visita é programada e você acompanha por aqui.', dur: '0:41' },
+  emergencia: { id: '1dUiBffc-Sf0eoR73oO5s4WvwUliWWJAK', t: 'Emergência registrada', d: 'O que acontece depois de uma emergência: alerta da equipe, técnico assume, atualizações e cuidados.', dur: '0:47' },
+  tecnico: { id: '1g8moguHXLAIWeOphJNg9fYVSsrUsUupN', t: 'Portal do técnico', d: 'Agenda do dia, rota, iniciar atendimento, fotos, materiais e fechamento da O.S.', dur: '' },
+  vistoria: { id: '1wNon17z_Is9KIVjRFrMmdyWQNhZ6Yfar', t: 'Vistoria e orçamento', d: 'Como registrar uma vistoria e montar o orçamento pelo celular.', dur: '' },
+  central: { id: '1ah4OwLkJiR34EoG85BbKX2A-OrCNcXbz', t: 'Central de atendimento', d: 'Fila de conversas, ordens de serviço, agenda e contatos.', dur: '' },
+  gestor: { id: '19Z66oHJzOnfykYSSuJgrGop6_YuqCxhv', t: 'Assistente do gestor e lembretes', d: 'Comandos pelo WhatsApp: agenda, abrir O.S., lembretes e relatórios.', dur: '' },
+  obras: { id: '1Ynt59xfI2f11r3XVzAVDZeFhrgM-TsDW', t: 'Obras e implantações', d: 'Acompanhamento das obras com etapas, fotos e pendências do cliente.', dur: '' }
+};
+const ABAS = [
+  ['morador', '🏠 Moradores', ['visita', 'whatsapp'], 'Para abrir um chamado, é só mandar uma mensagem para a Flex no WhatsApp. O assistente Flexi atende a qualquer hora.'],
+  ['sindico', '🏢 Síndicos e zeladores', ['condominio', 'emergencia', 'whatsapp'], 'Os equipamentos das áreas comuns têm QR code: aponte a câmera do celular e descreva o problema.'],
+  ['tecnico', '🔧 Técnicos', ['tecnico', 'vistoria'], 'Dúvida no dia a dia? Mande mensagem no WhatsApp do bot: dá para finalizar O.S., pedir encaixe da lista de espera e avisar problema geral.'],
+  ['equipe', '🎧 Equipe da central', ['central', 'gestor', 'obras'], 'A central ganhou um menu novo em 5 seções (Hoje, Atendimento, Serviços, Cadastros e Gestão). Use a busca no topo para achar qualquer O.S., morador ou condomínio.']
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let atual = new URLSearchParams(location.search).get('p'); if (!ABAS.some(a => a[0] === atual)) atual = 'morador';
+function card(k, grande) {
+  const v = V[k];
+  return `<article class="aj-card"><button class="aj-play" data-v="${v.id}" aria-label="Assistir: ${esc(v.t)}"><img src="logo-branco.png" alt=""><span class="bt"></span>${v.dur ? `<span class="dur">${v.dur}</span>` : ''}</button>${grande ? '' : `<div class="aj-txt"><h3>${esc(v.t)}</h3><p>${esc(v.d)}</p></div>`}</article>`;
+}
+function tela() {
+  document.getElementById('abas').innerHTML = ABAS.map(([k, t]) => `<button role="tab" data-aba="${k}" aria-selected="${k === atual}">${t}</button>`).join('');
+  const a = ABAS.find(x => x[0] === atual);
+  document.getElementById('conteudo').innerHTML =
+    `<section class="aj-destaque">${card('apresentacao', true)}<div><h2>Comece por aqui</h2><p class="hint" style="margin:0">${esc(V.apresentacao.d)} Duração: ${V.apresentacao.dur}.</p></div></section>` +
+    `<div class="aj-grade">${a[2].map(k => card(k)).join('')}</div><p class="aj-dica">💡 ${esc(a[3])}</p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (b) { atual = b.dataset.aba; history.replaceState(null, '', '?p=' + atual); tela(); return; }
+  const p = e.target.closest('[data-v]'); if (p) { const f = document.createElement('iframe'); f.className = 'aj-vid'; f.src = 'https://drive.google.com/file/d/' + p.dataset.v + '/preview'; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.title = p.getAttribute('aria-label'); p.replaceWith(f); }
+});
+tela();
+</script>
+</body>
+</html>

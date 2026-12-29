@@ -5,7 +5,7 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261202a">
+<link rel="stylesheet" href="estilo.css?v=20261229a">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -199,7 +199,7 @@ async function carregar(primeira) {
     P = r; try { sessionStorage.setItem('central_cache', JSON.stringify({ u: cred.usuario, r })); } catch (x) { }
     document.getElementById('porta').innerHTML = ''; document.getElementById('shell').hidden = false;
     const led = document.getElementById('led'); led.className = 'led' + (r.aberto ? ' on' : '');
-    led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + (r.saude && !r.saude.ok ? `<div style="background:#b3261e;color:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px;font-weight:600" role="alert">⚠️ ${esc(r.saude.msg)}</div>` : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small><div class="led-l">${r.modoTeste ? '<span class="teste">Modo teste</span>' : ''}${r.ajuda ? `<a href="${esc(r.ajuda)}" target="_blank" rel="noopener">❓ Ajuda</a>` : ''}</div><small class="led-u">${esc(r.nome)} · <a href="#" id="sair">Sair</a></small>`;
+    led.innerHTML = ('Notification' in window && Notification.permission === 'default' ? '<button class="ativa-aviso" id="ativaAviso">🔔 Ativar aviso na tela</button>' : '') + (r.saude && !r.saude.ok ? `<div style="background:#b3261e;color:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px;font-weight:600" role="alert">⚠️ ${esc(r.saude.msg)}</div>` : '') + `<b><i></i>${r.aberto ? 'Central aberta' : 'Central fechada'}</b><small>${esc(r.horario)}</small><div class="led-l">${r.modoTeste ? '<span class="teste">Modo teste</span>' : ''}<a href="ajuda.html?p=equipe" target="_blank" rel="noopener">❓ Ajuda e vídeos</a></div><small class="led-u">${esc(r.nome)} · <a href="#" id="sair">Sair</a></small>`;
     const aa = document.getElementById('ativaAviso'); if (aa) aa.onclick = () => Notification.requestPermission().then(p => { aviso(p === 'granted' ? 'Pronto: você vai ver um aviso na tela quando chegar mensagem.' : 'O navegador bloqueou os avisos. Libere em Configurações do site.', p !== 'granted'); aa.remove(); });
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('central_senha'); cred.senha = ''; try { sessionStorage.removeItem('central_cache'); } catch (x) { } P = null; clearInterval(timer); timer = null; login(); };
     const ativo = document.activeElement;
