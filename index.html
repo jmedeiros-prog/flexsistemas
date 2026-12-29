@@ -230,12 +230,13 @@ function tela() {
   const campo = P.os.filter(o => o.status === 'Em atendimento').length;
   const novasMel = MEL ? MEL.filter(m => m.status === 'Sugerida').length : 0;
   const adm = !!P.admin, atencao = pend + atrasN + P.os.filter(o => o.status === 'Emergência').length;
-  const grupos = [['Dia a dia', [['hoje', 'Hoje', atencao], ['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['gerais', 'Problemas gerais', OCS ? OCS.filter(o => o.status === 'Ativa').length : 0]]], ['Cadastros', [['contatos', 'Contatos'], ['base', 'Base de conhecimento']]]]
+  const grupos = [['Dia a dia', [['hoje', 'Hoje', atencao], ['fila', 'Atendimento', pend], ['os', 'Ordens de serviço', abertas], ['agenda', 'Agenda'], ['espera', 'Lista de espera', ESP ? ESP.length : 0], ['gerais', 'Problemas gerais', OCS ? OCS.filter(o => o.status === 'Ativa').length : 0]]], ['Cadastros', [['contatos', 'Contatos'], ['base', 'Base de conhecimento']]]]
     .concat(adm ? [['Gestão', [['lev', 'Orçamentos', LEV ? LEV.filter(x => x.status === 'Aguardando preço').length : 0], ['obras', 'Obras', OB ? OB.filter(o => o.pendCli && o.status !== 'Concluída').length : 0], ...(P && P.fin === false ? [] : [['fin', 'Financeiro', FIN ? FIN.gastos.filter(g => g.status === 'Decidir').length : 0]]), ['melhorias', 'Melhorias', novasMel], ['ponto', 'Ponto']]]] : []);
   if (!grupos.some(g => g[1].some(x => x[0] === aba))) aba = 'hoje';
   document.getElementById('nav').innerHTML = grupos.map(([g, l]) => `<div class="navg">${g}</div>` + l.map(([k, t, n]) => `<button data-aba="${k}" aria-selected="${aba === k}">${t}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')).join('');
-  const tit = { hoje: 'Hoje', fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', gerais: 'Problemas gerais (antena e interfone)', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', obras: 'Obras e implantações', fin: 'Financeiro' }[aba];
+  const tit = { hoje: 'Hoje', fila: 'Atendimento', os: 'Ordens de serviço', agenda: 'Agenda dos técnicos', gerais: 'Problemas gerais (antena e interfone)', espera: 'Lista de espera', melhorias: 'Sugestões de melhoria', contatos: 'Contatos', base: 'Base de conhecimento e QR codes', ponto: 'Ponto dos técnicos', lev: 'Orçamentos e vistorias', obras: 'Obras e implantações', fin: 'Financeiro' }[aba];
   if (OCS === null) { OCS = undefined; carregaOC(); }
+  if (ESP === null || (aba === 'espera' && Date.now() - ESPT > 20000)) { ESP = ESP || undefined; ESPT = Date.now(); carregaESP(); }
   if (aba === 'base' && !BASE) carregaBase();
   if (aba === 'contatos' && !CT) carregaCT();
   if (aba === 'fila' && RESP === null) { RESP = undefined; carregaRespostas(); }
@@ -247,7 +248,7 @@ function tela() {
   if (aba === 'hoje' && adm && !LEV) carregaLev();
   app.innerHTML = (aba === 'hoje' ? '' : `<div class="row" style="margin:0 0 12px;justify-content:space-between"><h2 style="margin:0">${tit}</h2></div>`) +
   (aba !== 'agenda' ? '' : `<div class="placar2">${[['fila', pend, 'na fila do atendente', pend ? 'q' : ''], ['os:abertas', abertas, 'O.S. em aberto', ''], ['os:atrasadas', atrasN, atrasN === 1 ? 'atrasada' : 'atrasadas', atrasN ? 'r' : ''], ['os:hoje', visitas, 'visitas hoje', ''], ['os:campo', campo, 'em atendimento agora', '']].map(([k, n, t, c]) => `<button class="${c}" data-ir="${k}"><b>${n}</b> ${t}</button>`).join('')}</div>`) +
-    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ hoje: vHoje, fila: vFila, os: vOS, agenda: vAgenda, gerais: vGerais, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, obras: vObras, fin: vFin }[aba])();
+    ((aba === 'os' || aba === 'agenda') ? vNoites() : '') + ({ hoje: vHoje, fila: vFila, os: vOS, agenda: vAgenda, gerais: vGerais, espera: vEspera, melhorias: vMel, contatos: vContatos, base: vBase, ponto: vPonto, lev: vLev, obras: vObras, fin: vFin }[aba])();
   const ms = document.getElementById('waMsgs'); if (ms) ms.scrollTop = ms.scrollHeight;
   const ta = document.getElementById('waTxt'); if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; }
   const naoLid = P.fila.reduce((a, x) => a + Math.max(0, naoLidas(x)) + (naoLidas(x) === -1 ? 1 : 0), 0);
@@ -445,6 +446,13 @@ const UPD_MODELOS = [
 ];
 let REG = null, regCond = '', TRE = null;
 /* 📢 problemas gerais: amplificador/fonte/central queimada. Enquanto ativo, o bot avisa o morador daquele bloco que já sabemos e que não precisa abrir chamado */
+let ESP = null, ESPT = 0;
+function carregaESP() { api(Object.assign({ acao: 'espera' }, cred)).then(x => { if (x && x.ok) { const novo = JSON.stringify(x.itens) !== JSON.stringify(ESP); ESP = x.itens; if (novo) tela(); } }).catch(() => { }); }
+function vEspera() {
+  const l = ESP || [], conds = [...new Set(l.map(e => e.cond))];
+  return `<details class="comofunc"><summary>ℹ️ Como funciona</summary><p class="hint">Quando a agenda do condomínio está cheia, o morador entra aqui por ordem de chegada, e o bot já explica que ele ainda pode ser atendido. <b>Vaga com antecedência</b> (alguém desmarcou, abriu agenda nova): o 1º da lista recebe para escolher o dia; se não responder em 1 hora, passa para o próximo. <b>Vaga na hora</b> (morador agendado não estava, sobrou tempo): o bot pergunta ao técnico se quer encaixar e chama quem aceita ser atendido em cima da hora; o primeiro que confirmar fica com o encaixe. O técnico também pode mandar <i>encaixe</i> ou <i>lista de espera</i> no WhatsApp.</p></details>
+  ${!ESP ? '<p class="empty">Carregando…</p>' : !l.length ? '<p class="empty">Ninguém na lista de espera. 👍</p>' : conds.map(cd => `<h3>${esc(cd)} (${l.filter(e => e.cond === cd).length})</h3><table class="tb"><tr><th>#</th><th>O.S.</th><th>Morador</th><th>Unidade</th><th>Tipo</th><th>Esperando</th><th>Em cima da hora?</th><th></th></tr>${l.filter(e => e.cond === cd).map(e => `<tr><td><b>${e.pos}º</b></td><td>${esc(e.os)}</td><td>${esc(e.nome)}<br><span class="hint">${esc(e.tel)}</span></td><td>${esc(e.unid)}</td><td>${esc(e.tipo)}</td><td>${e.dias ? e.dias + ' dia(s)' : 'hoje'}<br><span class="hint">desde ${esc(e.desde)}${e.ofertas ? ' · ' + e.ofertas + ' oferta(s)' : ''}${e.status === 'Oferecido' ? ' · decidindo agora' : ''}</span></td><td>${e.agora === 'SIM' ? '⚡ Sim' : e.agora === 'NÃO' ? 'Só com antecedência' : '—'}</td><td><button class="btn g mini" data-esptira="${esc(e.os)}">Tirar da lista</button></td></tr>`).join('')}</table>`).join('')}`;
+}
 let OCS = null, OCF = { cond: '', sistema: 'Antena coletiva', blocos: '', desc: '', prev: '' };
 function carregaOC() { api(Object.assign({ acao: 'oc_lista' }, cred)).then(x => { if (x && x.ok) { OCS = x.itens; if (x.conds) OCF.conds = x.conds; tela(); } }).catch(() => { OCS = null; }); }
 function vGerais() {
@@ -1029,6 +1037,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.id === 'gravaBt') { gravaInicia(); return; }
   if (t.id === 'treAdd') { const tx = (document.getElementById('treTxt') || {}).value || '', on = (document.getElementById('treOnde') || {}).value || 'Todos'; if (tx.trim().length < 4) { aviso('Escreva a orientação.', true); return; }
     t.disabled = true; api(Object.assign({ acao: 'treino_salvar', texto: tx, onde: on }, cred)).then(r => { t.disabled = false; if (r && r.ok) { aviso('🧠 Aprendido. A IA já segue isso.'); carregaTreino(); } else aviso((r && r.erro) || 'Erro', true); }).catch(() => { t.disabled = false; aviso('Sem conexão.', true); }); return; }
+  if (t.dataset && t.dataset.esptira) { if (!confirm('Tirar ' + t.dataset.esptira + ' da lista de espera? (a O.S. continua aberta, sem data)')) return; api(Object.assign({ acao: 'espera_tirar', os: t.dataset.esptira }, cred)).then(r => { if (r && r.ok) { aviso('Retirado da lista.'); carregaESP(); } }); return; }
   if (t.dataset && t.dataset.ocsalva) { const g = id => (document.getElementById(id) || {}).value || ''; Object.assign(OCF, { cond: g('ocCond'), sistema: g('ocSis'), blocos: g('ocBl'), desc: g('ocDesc'), prev: g('ocPrev') });
     if (!OCF.cond || !OCF.desc.trim()) { aviso('Escolha o condomínio e diga o que aconteceu.'); return; }
     t.disabled = true; api(Object.assign({ acao: 'oc_salvar', cond: OCF.cond, sistema: OCF.sistema, blocos: OCF.blocos, desc: OCF.desc, prev: OCF.prev }, cred)).then(r => { t.disabled = false; if (r && r.ok) { aviso('📢 ' + r.id + ' registrado. O bot já vai avisar os moradores.'); Object.assign(OCF, { blocos: '', desc: '', prev: '' }); carregaOC(); } else aviso((r && r.erro) || 'Não deu certo.'); }).catch(() => { t.disabled = false; aviso('Sem conexão.'); }); return; }
