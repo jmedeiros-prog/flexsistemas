@@ -498,7 +498,7 @@ function vGerais() {
 }
 function carregaTreino() { api(Object.assign({ acao: 'treino' }, cred)).then(x => { if (x && x.ok) { TRE = x.itens; tela(); } }).catch(() => { }); }
 function vTreino() {
-  const ondes = ['Todos', 'Moradores', 'Equipe', 'Gestor', 'Central', 'Regimento'];
+  const ondes = ['Todos', 'Moradores', 'Equipe', 'Gestor', 'Central'];
   return `<h2 style="margin-top:26px">🧠 Treino da IA</h2><details class="comofunc"><summary>ℹ️ Como funciona</summary><p class="hint">Escreva aqui como a IA deve agir. Ela segue essas orientações em todas as partes: atendimento dos moradores e síndicos, comandos da equipe, assessor do gestor, sugestões da central e dúvidas de regimento. Também dá para ensinar pelo WhatsApp: <b>Flexi, aprenda: …</b></p></details>
   ${!TRE ? '<p class="empty">Carregando…</p>' : TRE.length ? `<table class="tb"><tr><th>Orientação</th><th>Vale para</th><th>Por</th><th></th></tr>${TRE.map(r => `<tr><td>${esc(r.texto)}</td><td>${esc(r.onde)}</td><td>${esc(r.por)}${r.criado ? '<br><span class="hint">' + esc(r.criado) + '</span>' : ''}</td><td><button class="btn g mini" data-tretira="${r.l}">Tirar</button></td></tr>`).join('')}</table>` : '<p class="empty">Nenhuma orientação ainda. Ex.: <i>Sábado só atendemos emergência.</i> · <i>Cadastro facial novo leva até 2 dias úteis.</i> · <i>Chame o morador pelo primeiro nome.</i></p>'}
   <div class="card"><div class="row"><input class="f" id="treTxt" placeholder="Ex.: Quando perguntarem das imagens das câmeras, diga que quem libera é o síndico." style="flex:1 1 300px"><select id="treOnde">${ondes.map(o => `<option>${o}</option>`).join('')}</select><button class="btn" id="treAdd">Ensinar</button></div></div>`;
@@ -551,9 +551,9 @@ function vBase() {
   const mans = BASE.manuais.filter(m => ids.has(m.equip) || (!m.equip && (!m.cond || m.cond === bcond)));
   const alvo = m => m.equip ? (BASE.equipamentos.find(e => e.codigo === m.equip) || {}).nome || m.equip : 'Todos: ' + m.tipo + (m.cond ? '' : ' (todos os condomínios)');
   const opVale = f => eqs.map(e => `<option value="eq:${esc(e.codigo)}" ${f.vale === 'eq:' + e.codigo ? 'selected' : ''}>Só: ${esc(e.nome)}</option>`).join('') + BASE.tiposEq.map(t => `<option value="tc:${esc(t)}" ${f.vale === 'tc:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" deste condomínio</option><option value="tg:${esc(t)}" ${f.vale === 'tg:' + t ? 'selected' : ''}>Todos os equipamentos "${esc(t)}" (todos os condomínios)</option>`).join('');
-  const BABAS = [['treino', '🧠 Treino da IA'], ['duvidas', '❓ Dúvidas'], ['reg', '📘 Regimentos'], ['eq', '🔧 Equipamentos e QR']];
+  const BABAS = [['treino', '🧠 Treino da IA'], ['duvidas', '❓ Dúvidas'], ['eq', '🔧 Equipamentos e QR']];
   const babas = `<div class="filtros sub-abas">${BABAS.map(([k, n]) => `<button class="btn mini ${bAba === k ? '' : 'g'}" data-baba="${k}">${n}</button>`).join('')}</div>`;
-  if (bAba !== 'eq') return babas + (bAba === 'treino' ? vTreino() : bAba === 'duvidas' ? vDuvidas() : vRegimentos());
+  if (bAba !== 'eq') return babas + (bAba === 'treino' ? vTreino() : bAba === 'duvidas' ? vDuvidas() : vTreino());
   let h = babas + `<h2 style="margin-top:10px">Equipamentos, QR codes e manuais do condomínio</h2><details class="comofunc"><summary>ℹ️ Como funciona</summary><p class="hint">Cadastre os equipamentos de cada condomínio e os manuais de cada um. O QR code colado no equipamento abre o WhatsApp da Flex: o bot mostra o passo a passo e, se não resolver, abre o chamado (ou a emergência).</p></details>
   <div class="filtros">${selCond('id="bcond"', bcond, 'Escolha o condomínio')}<button class="btn mini" id="eqNovo">+ Equipamento</button><button class="btn g mini" id="mnNovo">+ Manual</button>${eqs.length ? '<button class="btn g mini" id="eqPrint">🖨 Imprimir etiquetas QR</button>' : ''}</div>`;
   if (eqForm) h += `<div class="card"><h3 style="margin-top:0">${eqForm.codigo ? 'Editar equipamento' : 'Novo equipamento'} · ${esc(bcond)}</h3>
