@@ -463,3 +463,5 @@ body.rmin .led{padding:8px;display:flex;justify-content:center}body.rmin .led b{
 body.rmin .ativa-aviso{font-size:0;padding:4px;background:none;border:0}
 body.rmin .ativa-aviso::before{content:'🔔';font-size:18px}
 @media(max-width:900px){.subabas button{padding:9px 10px;font-size:14px}.rail .led{font-size:12.5px}}
+
+.selo{display:inline-block;border-radius:20px;padding:2px 10px;font:600 12px Poppins,sans-serif;white-space:nowrap;vertical-align:middle}
