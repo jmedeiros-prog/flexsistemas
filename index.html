@@ -28,7 +28,7 @@
 {
 let cred = { usuario: pega('central_usuario'), senha: pega('central_senha') }, P = null, aba = pega('central_aba') || 'hoje', filtro = '', fotos = {}, timer = null, form = null, agOS = null, agF = {}, edOS = null, edF = {};
 const app = document.getElementById('app'), NOTA = { 5: 'Ótimo', 4: 'Bom', 3: 'Regular', 1: 'Ruim' };
-const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), 3500); };
+const aviso = (t, erro) => { document.getElementById('bar').innerHTML = t ? `<div class="msgbar ${erro ? 'erro' : ''}">${esc(t)}</div>` : ''; if (t && !erro) setTimeout(() => aviso(''), /⚠️/.test(t) ? 10000 : 3500); };
 const cls = s => ({ 'Aberta': 'ab', 'Agendada': 'ag', 'Aguardando encaixe': 'enc', 'Em atendimento': 'em', 'Aguardando confirmação': 'enc', 'Concluída': 'ok', 'Reaberta': 're', 'Cancelada': 'ok', 'Aguardando morador': 'enc', 'Visita improdutiva': 're', 'Aguardando peça/retorno': 'enc', 'Emergência': 're', 'Sugerida': 'ab', 'Em orçamento': 'enc', 'Aprovada': 'ag', 'Executada': 'ok', 'Descartada': 'ok' }[s] || 'ab');
 
 const LOCAIS = ['Portaria', 'Guarita', 'Portão de pedestres', 'Portão da garagem', 'Garagem', 'Hall de entrada', 'Elevador', 'Salão de festas', 'Piscina', 'Academia', 'Playground', 'Perímetro', 'Casa de máquinas', 'Telhado / cobertura', 'Rack / sala de equipamentos', 'Central de interfone', 'Antena coletiva'];
@@ -149,7 +149,7 @@ function campoAgenda(f, pre) {
   <label class="lb" style="margin:0">Hora <input class="f" data-${pre}="hora" list="horasLista" placeholder="08:00" size="6" value="${esc(f.hora || '')}"></label>
   <label class="lb" style="margin:0">Técnico <select data-${pre}="tecnico"><option value="">primeiro livre</option>${P.tecnicos.map(t => `<option ${f.tecnico === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
   <p class="hint" style="margin:6px 0 0">Dias com visita: ${P.encaixeDias.slice(0, 6).map(d => `<button class="chip" data-${pre}dia="${d}" style="min-height:32px;padding:3px 10px">${esc(diaBR(d).slice(0, 5))}</button>`).join(' ')}</p>
-  <label class="opt"><input type="checkbox" data-${pre}="forcar" ${f.forcar ? 'checked' : ''}> encaixar mesmo se o técnico já tiver compromisso</label>`;
+  <p class="hint" style="margin:6px 0 0">Pela central a O.S. sempre abre: se o técnico já tiver compromisso nesse horário, ela entra como <b>encaixe</b> e ele recebe o aviso.</p>`;
 }
 function vNova() {
   const f = form, fila = f.filaId ? P.fila.find(x => x.id === f.filaId) : null;
@@ -1045,7 +1045,7 @@ document.getElementById('shell').addEventListener('click', e => {
     const f = form; if (f.para === 'condominio' && !String(f.local || '').trim()) { aviso('Informe o local ou equipamento da área comum.', true); return; }
     const d = { acao: 'os_nova', id: f.filaId || '', tipo: f.tipo, cond: f.cond, apto: aptoDe(f), cargo: f.para === 'condominio' ? (f.cargo || 'Síndico') : '', bloco: f.bloco || '', aptoNum: f.aptoNum || '', nome: f.nome, telefone: f.telefone, problema: f.problema, avisar: f.avisar !== false };
     if (f.agendar) Object.assign(d, { dia: f.dia, hora: f.hora, tecnico: f.tecnico, forcar: !!f.forcar });
-    acaoOS(d, t, r => { form = null; aviso('O.S. ' + r.n + ' aberta.'); }); return;
+    acaoOS(d, t, r => { form = null; aviso('O.S. ' + r.n + ' aberta.' + (r.aviso ? ' ' + r.aviso : '')); }); return;
   }
   if (t.dataset.reag) { aba = 'os'; guarda('central_aba', aba); agOS = t.dataset.reag; const o = P.os.find(x => x.n === agOS); agF = { dia: o ? o.Dia : '', hora: (P.horasDia || [])[0] || '', tecnico: o ? o.tec : '', avisar: true, forcar: false }; filtro = ''; tela(); setTimeout(() => { const el = document.querySelector('[data-agsalva]'); if (el) el.scrollIntoView({ block: 'center' }); }, 50); return; }
   if (t.dataset.orcpago) { if (!confirm('Confirmar que o pagamento do serviço extra da ' + t.dataset.orcpago + ' foi recebido? O morador recebe um aviso no WhatsApp.')) return; t.disabled = true;
@@ -1060,7 +1060,7 @@ document.getElementById('shell').addEventListener('click', e => {
   }
   if (t.dataset.ag) { agOS = agOS === t.dataset.ag ? null : t.dataset.ag; const o = P.os.find(x => x.n === agOS); agF = o ? { dia: o.Dia || '', hora: o.Hora || '', tecnico: o.tec || '', avisar: true } : {}; tela(); return; }
   if (t.id === 'agFecha') { agOS = null; tela(); return; }
-  if (t.dataset.agsalva) { acaoOS({ acao: 'os_agendar', n: t.dataset.agsalva, dia: agF.dia, hora: agF.hora, tecnico: agF.tecnico, forcar: !!agF.forcar, avisar: agF.avisar !== false }, t, () => { agOS = null; aviso('Agendamento salvo.'); }); return; }
+  if (t.dataset.agsalva) { acaoOS({ acao: 'os_agendar', n: t.dataset.agsalva, dia: agF.dia, hora: agF.hora, tecnico: agF.tecnico, forcar: !!agF.forcar, avisar: agF.avisar !== false }, t, r => { agOS = null; aviso('Agendamento salvo.' + (r.aviso ? ' ' + r.aviso : '')); }); return; }
   if (t.dataset.ed) { edOS = edOS === t.dataset.ed ? null : t.dataset.ed; agOS = null; const o = P.os.find(x => x.n === edOS); edF = o ? { tipo: o.tipo, cond: o.cond, apto: o.apto || '', nome: o.nome || '', telefone: o.telefone || '', problema: o.desc || '', servico: o.servico || '', materiais: o.materiais || '' } : {}; tela(); return; }
   if (t.id === 'edFecha') { edOS = null; tela(); return; }
   if (t.dataset.edsalva) { const o = P.os.find(x => x.n === t.dataset.edsalva), d = Object.assign({ acao: 'os_editar', n: t.dataset.edsalva }, edF); if (o && !o.servico) { delete d.servico; delete d.materiais; } if (o && o.teste) delete d.telefone; acaoOS(d, t, () => { edOS = null; aviso('Alterações salvas.'); }); return; }
