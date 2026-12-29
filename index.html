@@ -147,11 +147,11 @@ function bip() { try { const a = new (window.AudioContext || window.webkitAudioC
 const hoje = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 const diaBR = d => d ? d.split('-').reverse().join('/') : '';
 function campoAgenda(f, pre) {
-  return `<div class="row"><label class="lb" style="margin:0">Dia <input class="f" type="date" data-${pre}="dia" min="${hoje()}" value="${esc(f.dia || '')}"></label>
+  return `<div class="row"><label class="lb" style="margin:0">Dia <input class="f" type="date" data-${pre}="dia" ${pre === 'f' ? '' : `min="${hoje()}"`} value="${esc(f.dia || '')}"></label>
   <label class="lb" style="margin:0">Hora <input class="f" data-${pre}="hora" list="horasLista" placeholder="08:00" size="6" value="${esc(f.hora || '')}"></label>
   <label class="lb" style="margin:0">Técnico <select data-${pre}="tecnico"><option value="">primeiro livre</option>${P.tecnicos.map(t => `<option ${f.tecnico === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
   <p class="hint" style="margin:6px 0 0">Dias com visita: ${P.encaixeDias.slice(0, 6).map(d => `<button class="chip" data-${pre}dia="${d}" style="min-height:32px;padding:3px 10px">${esc(diaBR(d).slice(0, 5))}</button>`).join(' ')}</p>
-  <p class="hint" style="margin:6px 0 0">Pela central a O.S. sempre abre: se o técnico já tiver compromisso nesse horário, ela entra como <b>encaixe</b> e ele recebe o aviso.</p>`;
+  <p class="hint" style="margin:6px 0 0">Pela central a O.S. sempre abre: se o técnico já tiver compromisso nesse horário, ela entra como <b>encaixe</b> e ele recebe o aviso.</p>${pre === 'f' ? `<div class="card" style="margin:8px 0 0;padding:10px 12px;background:#f6f8fc"><b>📜 Data no passado?</b> <span class="hint">Vira um <b>registro retroativo</b> (atendimento que já aconteceu). Ninguém é avisado.</span><br><label class="opt"><input type="checkbox" data-${pre}="retroOk" ${f.retroOk !== false ? 'checked' : ''}> Já foi atendida: registrar como <b>concluída</b> (desmarcado = fica em aberto para o técnico fechar)</label></div>` : ''}`;
 }
 function vNova() {
   const f = form, fila = f.filaId ? P.fila.find(x => x.id === f.filaId) : null;
@@ -1107,7 +1107,7 @@ document.getElementById('shell').addEventListener('click', e => {
   if (t.id === 'criaOS') {
     const f = form; if (f.para === 'condominio' && !String(f.local || '').trim()) { aviso('Informe o local ou equipamento da área comum.', true); return; }
     const d = { acao: 'os_nova', id: f.filaId || '', tipo: f.tipo, cond: f.cond, apto: aptoDe(f), cargo: f.para === 'condominio' ? (f.cargo || 'Síndico') : '', bloco: f.bloco || '', aptoNum: f.aptoNum || '', nome: f.nome, telefone: f.telefone, problema: f.problema, avisar: f.avisar !== false };
-    if (f.agendar) Object.assign(d, { dia: f.dia, hora: f.hora, tecnico: f.tecnico, forcar: !!f.forcar });
+    if (f.agendar) Object.assign(d, { dia: f.dia, hora: f.hora, tecnico: f.tecnico, forcar: !!f.forcar, retroOk: f.retroOk !== false });
     acaoOS(d, t, r => { form = null; aviso('O.S. ' + r.n + ' aberta.' + (r.aviso ? ' ' + r.aviso : '')); }); return;
   }
   if (t.dataset.reag) { aba = 'os'; guarda('central_aba', aba); agOS = t.dataset.reag; const o = P.os.find(x => x.n === agOS); agF = { dia: o ? o.Dia : '', hora: (P.horasDia || [])[0] || '', tecnico: o ? o.tec : '', avisar: true, forcar: false }; filtro = ''; tela(); setTimeout(() => { const el = document.querySelector('[data-agsalva]'); if (el) el.scrollIntoView({ block: 'center' }); }, 50); return; }
