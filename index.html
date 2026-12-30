@@ -5,7 +5,7 @@
 <title>Central · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261229b">
+<link rel="stylesheet" href="estilo.css?v=20261229c">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -225,7 +225,9 @@ async function carregar(primeira) {
   } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
   finally { _carregando = false; if (!timer && P) timer = setInterval(tick, 1000); }
 }
-function tela() {
+function rolaNova() { if (!novaOS) return; const el = document.querySelector('[data-osrow="' + novaOS + '"]'); if (!el) return; novaOS = null; el.classList.add('novaos'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function tela() { telaReal(); setTimeout(rolaNova, 30); }
+function telaReal() {
   const pend = P.fila.filter(f => f.status === 'Aguardando').length, hj = hoje();
   const abertas = P.os.filter(o => !['Concluída', 'Cancelada'].includes(o.status)).length;
   const visitas = P.os.filter(o => o.Dia === hojeISO() && !OS_FECHADA(o.status)).length, atrasN = P.os.filter(o => osAtraso(o) > 0).length; void hj;
@@ -368,7 +370,7 @@ function vNoites() {
     <p class="hint" style="margin:4px 0 8px">Não compensa o técnico ir à noite. Combine com os moradores e remarque para o período do dia (sugestões: ${esc((P.horasDia || []).join(', '))}). Se aparecerem novos agendamentos até chegar no mínimo, o aviso some.</p>
     ${x.os.map(o => `<div class="noite-os"><span><b>${esc(o.hora)}</b> · ${esc(o.n)} · ${esc(o.cond)}, ${esc(o.apto)} · ${esc(o.nome || 'morador')}</span><span class="chips">${o.tel ? `<button class="btn g mini" data-osconv="${esc(o.tel)}">Conversar</button>` : ''}<button class="btn mini" data-reag="${esc(o.n)}">Remarcar para o dia</button></span></div>`).join('')}</div>`).join('');
 }
-let fRap = pega('central_osrap') || 'abertas', osDet = null;
+let fRap = pega('central_osrap') || 'abertas', osDet = null, novaOS = null;
 const OS_FECHADA = s => ['Concluída', 'Cancelada'].includes(s);
 function hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function osAtraso(o) { if (OS_FECHADA(o.status) || !/^\d{4}-\d{2}-\d{2}$/.test(String(o.Dia || ''))) return 0; const d = Math.round((new Date(hojeISO() + 'T12:00:00') - new Date(o.Dia + 'T12:00:00')) / 864e5); return d > 0 ? d : 0; }
@@ -407,7 +409,10 @@ function vOS() {
   const comum = o => /área comum|areas? comu|portaria|guarita|garagem|hall|piscina|sal[ãa]o|telhado|cobertura|casa de m[áa]quinas|per[íi]metro|elevador|playground|academia/i.test(o.apto || '');
   const base = P.os.filter(o => (!filtro || o.status === filtro) && (!fOS.cond || o.cond === fOS.cond) && bateUnidade(o.apto, fOS.bloco, fOS.apto) && (!fOS.tel || o.telefone === fOS.tel) && (!fOS.n || o.n === fOS.n) && (!fOS.loc || (fOS.loc === 'comum') === comum(o)));
   const rap = fOS.n || fOS.tel || filtro ? 'todas' : (OS_RAPIDOS.find(r => r[0] === fRap) ? fRap : 'abertas'), rr = OS_RAPIDOS.find(r => r[0] === rap);
-  const l = base.filter(rr[2]).sort((a, b) => (osAtraso(b) > 0) - (osAtraso(a) > 0) || (b.status === 'Emergência') - (a.status === 'Emergência'));
+  const dh = o => /^\d{4}-/.test(String(o.Dia || '')) ? o.Dia + ' ' + (o.Hora || '99:99') : '9999';   // sem data vai para o fim
+  const numO = o => Number(String(o.n).replace(/\D/g, '')) || 0;
+  const l = base.filter(rr[2]).sort(rap === 'fechadas' ? (a, b) => numO(b) - numO(a)                  // concluídas: as mais novas primeiro
+    : (a, b) => (b.status === 'Emergência') - (a.status === 'Emergência') || (osAtraso(b) > 0) - (osAtraso(a) > 0) || (OS_FECHADA(a.status) - OS_FECHADA(b.status)) || dh(a).localeCompare(dh(b)) || numO(b) - numO(a));
   const sts = [...new Set(P.os.map(o => o.status))];
   const linha = o => { const at = osAtraso(o), ab = osDet === o.n, fech = OS_FECHADA(o.status);
     const prim = fech ? (o.pdf ? `<a class="btn g mini" href="${esc(o.pdf)}" target="_blank" rel="noopener">📄 Relatório</a>` : '')
@@ -1149,7 +1154,7 @@ document.getElementById('shell').addEventListener('click', e => {
     const f = form; if (f.para === 'condominio' && !String(f.local || '').trim()) { aviso('Informe o local ou equipamento da área comum.', true); return; }
     const d = { acao: 'os_nova', id: f.filaId || '', tipo: f.tipo, cond: f.cond, apto: aptoDe(f), cargo: f.para === 'condominio' ? (f.cargo || 'Síndico') : '', bloco: f.bloco || '', aptoNum: f.aptoNum || '', nome: f.nome, telefone: f.telefone, problema: f.problema, avisar: f.avisar !== false };
     if (f.agendar) Object.assign(d, { dia: f.dia, hora: f.hora, tecnico: f.tecnico, forcar: !!f.forcar, retroOk: f.retroOk !== false });
-    acaoOS(d, t, r => { form = null; aviso('O.S. ' + r.n + ' aberta.' + (r.aviso ? ' ' + r.aviso : '')); }); return;
+    acaoOS(d, t, r => { form = null; fOS = { cond: '', bloco: '', apto: '' }; filtro = ''; fRap = /concluída/.test(r.aviso || '') ? 'todas' : 'abertas'; osDet = r.n; novaOS = r.n; aviso('O.S. ' + r.n + ' aberta.' + (r.aviso ? ' ' + r.aviso : '')); }); return;   // 👀 limpa os filtros e mostra a O.S. nova
   }
   if (t.dataset.reag) { aba = 'os'; guarda('central_aba', aba); agOS = t.dataset.reag; const o = P.os.find(x => x.n === agOS); agF = { dia: o ? o.Dia : '', hora: (P.horasDia || [])[0] || '', tecnico: o ? o.tec : '', avisar: true, forcar: false }; filtro = ''; tela(); setTimeout(() => { const el = document.querySelector('[data-agsalva]'); if (el) el.scrollIntoView({ block: 'center' }); }, 50); return; }
   if (t.dataset.orcpago) { if (!confirm('Confirmar que o pagamento do serviço extra da ' + t.dataset.orcpago + ' foi recebido? O morador recebe um aviso no WhatsApp.')) return; t.disabled = true;
