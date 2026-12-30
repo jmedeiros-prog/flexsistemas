@@ -336,9 +336,9 @@ function telaEquipe() {
   const hoje = new Date().toISOString().slice(0, 10), dt = d => d ? d.split('-').reverse().slice(0, 2).join('/') : 'sem data';
   const l = EQUIPE.slice().sort((a, b) => ((a.dia || '9999') + a.hora).localeCompare((b.dia || '9999') + b.hora));
   const por = {}; l.forEach(o => { (por[o.tec || 'Sem técnico'] = por[o.tec || 'Sem técnico'] || []).push(o); });
-  return `<h2>O.S. da equipe</h2><p class="hint">O.S. em aberto dos outros técnicos, só para consulta. Para pegar uma, fale com a central.</p>
+  return `<h2>O.S. da equipe</h2><p class="hint">O.S. em aberto dos outros técnicos. Toque em <b>Pegar esta O.S.</b> para assumir uma: ela passa para você, o técnico anterior é avisado e fica registrado na O.S.</p>
     <button class="btn g" id="verMinhas" type="button" style="width:100%;margin:4px 0 12px">← Voltar para as minhas O.S.</button>` +
-    (l.length ? Object.keys(por).sort().map(t => `<div class="card"><b>👨‍🔧 ${esc(t)}</b> <span class="hint">(${por[t].length})</span>${por[t].map(o => `<div style="padding:8px 0;border-top:1px solid var(--suave)"><b>${esc(o.n)}</b> · ${esc(o.tipo)}${o.dia && o.dia < hoje ? ' <span style="color:#d33a3a;font-weight:600">· atrasada</span>' : ''}<br><span>${esc(o.cond)} · ${esc(String(o.apto).replace(/^Área comum · /, 'área comum: '))}</span><br><small class="hint">📅 ${esc(dt(o.dia))}${o.hora ? ' às ' + esc(o.hora) : ''} · ${esc(o.status)}${o.desc ? ' · ' + esc(o.desc) : ''}</small></div>`).join('')}</div>`).join('') : '<p class="empty">Nenhuma O.S. em aberto com outros técnicos. 🙂</p>');
+    (l.length ? Object.keys(por).sort().map(t => `<div class="card"><b>👨‍🔧 ${esc(t)}</b> <span class="hint">(${por[t].length})</span>${por[t].map(o => `<div style="padding:8px 0;border-top:1px solid var(--suave)"><b>${esc(o.n)}</b> · ${esc(o.tipo)}${o.dia && o.dia < hoje ? ' <span style="color:#d33a3a;font-weight:600">· atrasada</span>' : ''}<br><span>${esc(o.cond)} · ${esc(String(o.apto).replace(/^Área comum · /, 'área comum: '))}</span><br><small class="hint">📅 ${esc(dt(o.dia))}${o.hora ? ' às ' + esc(o.hora) : ''} · ${esc(o.status)}${o.desc ? ' · ' + esc(o.desc) : ''}</small>${o.status !== 'Em atendimento' ? `<div class="row" style="margin-top:6px"><button class="btn g" type="button" data-pegar="${esc(o.n)}">🙋 Pegar esta O.S.</button></div>` : ''}</div>`).join('')}</div>`).join('') : '<p class="empty">Nenhuma O.S. em aberto com outros técnicos. 🙂</p>');
 }
 function tela() {
   if (eqT) { telaEquip(); return; }
@@ -353,6 +353,12 @@ function tela() {
     document.getElementById('equips').onclick = () => { eqT = { cond: '', lista: null, form: null }; tela(); window.scrollTo(0, 0); };
     const bp = document.getElementById('baterPonto'); if (bp) bp.onclick = () => baterPonto(bp.dataset.tipo, bp);
     const vp = document.getElementById('verProx'); if (vp) vp.onclick = () => { verProx = !verProx; tela(); };
+    app.querySelectorAll('[data-pegar]').forEach(bt => bt.onclick = async () => {
+      const n = bt.dataset.pegar; if (!confirm('Pegar a ' + n + '? Ela sai da agenda do outro técnico e passa para você.')) return;
+      bt.disabled = true; bt.textContent = 'Pegando…'; let r;
+      try { r = await api(Object.assign({ acao: 'tec_pegar', n }, cred)); } catch (e) { r = { ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }; }
+      if (!r.ok) { aviso(r.erro, true); bt.disabled = false; bt.textContent = '🙋 Pegar esta O.S.'; return; }
+      aviso('✅ ' + n + ' agora é sua.'); verEq = false; sel = ''; await carregar(); });
     const ve = document.getElementById('verEquipe'); if (ve) ve.onclick = () => { verEq = true; tela(); window.scrollTo(0, 0); };
     const vm = document.getElementById('verMinhas'); if (vm) vm.onclick = () => { verEq = false; try { history.replaceState(null, '', location.pathname); } catch (e) { } tela(); window.scrollTo(0, 0); };
     app.querySelectorAll('[data-assumir]').forEach(b => b.onclick = async () => {
