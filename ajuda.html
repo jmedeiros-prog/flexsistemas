@@ -82,6 +82,7 @@ const V = {
   whatsapp: { t: 'Atendimento pelo WhatsApp', d: 'O menu do assistente Flexi: antena, interfone, cadastro facial, meus chamados e atendente.', dur: '1:14' },
   condominio: { t: 'Chamado do condomínio', d: 'Chamado de área comum: a equipe já está ciente, a visita é programada e você acompanha por aqui.', dur: '0:41' },
   emergencia: { t: 'Emergência registrada', d: 'O que acontece depois de uma emergência: alerta da equipe, técnico assume, atualizações e cuidados.', dur: '0:47' },
+  tecwhats: { t: 'O técnico no WhatsApp', d: 'Comandos do bot: minhas O.S., listar O.S. da equipe, ver OS, pegar OS de outro técnico e registrar o atendimento.', dur: '2:11' },
   tecnico: { t: 'Portal do técnico', d: 'Agenda do dia, rota, iniciar atendimento, fotos, materiais e fechamento da O.S.', dur: '1:21' },
   vistoria: { t: 'Vistoria e orçamento', d: 'Como registrar uma vistoria e montar o orçamento pelo celular.', dur: '1:20' },
   central: { t: 'Central de atendimento', d: 'Fila de conversas, ordens de serviço, agenda e contatos.', dur: '1:32' },
@@ -91,7 +92,7 @@ const V = {
 const ABAS = [
   ['morador', '🏠 Moradores', 'Para moradores', 'Abrir um chamado é só mandar mensagem para a Flex no WhatsApp. O assistente Flexi atende a qualquer hora e você acompanha tudo por lá.', ['visita', 'whatsapp'], 'Para abrir um chamado, é só mandar uma mensagem para a Flex no WhatsApp.'],
   ['sindico', '🏢 Síndicos', 'Para síndicos e zeladores', 'Chamados das áreas comuns, emergências e o acompanhamento de cada atendimento do seu condomínio.', ['condominio', 'emergencia', 'whatsapp'], 'Os equipamentos das áreas comuns têm QR code: aponte a câmera do celular e descreva o problema.'],
-  ['tecnico', '🔧 Técnicos', 'Para técnicos', 'O dia a dia no portal do técnico e pelo WhatsApp: agenda, atendimento, fotos, fechamento, vistoria e orçamento.', ['tecnico', 'vistoria'], 'No WhatsApp do bot dá para finalizar O.S., pedir encaixe da lista de espera e avisar problema geral.'],
+  ['tecnico', '🔧 Técnicos', 'Para técnicos', 'O dia a dia no portal do técnico e pelo WhatsApp: agenda, atendimento, fotos, fechamento, vistoria e orçamento.', ['tecwhats', 'tecnico', 'vistoria'], 'No WhatsApp do bot: *minhas O.S.*, *listar O.S.* (equipe), *ver OS 15*, *pegar OS 15* e *ajuda*. Também dá para finalizar O.S., pedir encaixe da lista de espera e avisar problema geral.'],
   ['equipe', '🎧 Equipe', 'Para a equipe da central', 'Central de atendimento, assistente do gestor e acompanhamento de obras.', ['central', 'gestor', 'obras'], 'A central tem um menu em 5 seções (Hoje, Atendimento, Serviços, Cadastros e Gestão). Use a busca no topo para achar qualquer O.S., morador ou condomínio.']
 ];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,7 +102,7 @@ const card = k => `<article class="aj-card">${play(k)}<div class="aj-txt"><h3>${
 function tela(rolar) {
   document.getElementById('abas').innerHTML = ABAS.map(([k, t]) => `<button role="tab" type="button" data-aba="${k}" aria-selected="${k === atual}" aria-controls="conteudo">${t}</button>`).join('');
   const a = ABAS.find(x => x[0] === atual), m = document.getElementById('conteudo');
-  m.innerHTML = `<section class="aj-perfil"><h2>${esc(a[2])}</h2><p>${esc(a[3])}</p><div class="aj-grade">${a[4].map(card).join('')}</div><p class="aj-dica">💡 ${esc(a[5])}</p></section>` +
+  m.innerHTML = `<section class="aj-perfil"><h2>${esc(a[2])}</h2><p>${esc(a[3])}</p><div class="aj-grade">${a[4].map(card).join('')}</div><p class="aj-dica">💡 ${esc(a[5]).replace(/\*([^*]+)\*/g, "<b>$1</b>")}</p></section>` +
     `<section class="aj-geral"><h2>Visão geral do sistema</h2><article class="aj-card">${play('apresentacao')}<div class="aj-txt"><h3>${esc(V.apresentacao.t)}</h3><p>${esc(V.apresentacao.d)}</p></div></article></section>`;
   if (rolar && window.innerWidth < 760) m.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
