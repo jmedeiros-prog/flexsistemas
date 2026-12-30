@@ -469,3 +469,10 @@ body.rmin .ativa-aviso::before{content:'🔔';font-size:18px}
 /* O.S. recém-criada: pisca para achar fácil */
 tr.novaos > td { animation: novaos 2.4s ease-out; }
 @keyframes novaos { 0%, 40% { background: #d9f3fb; } 100% { background: transparent; } }
+
+/* 🤳 selfie do ponto */
+.selfie-ov { position: fixed; inset: 0; background: rgba(2, 20, 40, .78); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.selfie-box { background: #fff; border-radius: 16px; padding: 16px; width: min(420px, 100%); }
+.selfie-box video { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; background: #0b2340; transform: scaleX(-1); margin: 8px 0; }
+.selfie-box .row { gap: 8px; } .selfie-box .row .btn { flex: 1; }
+.ptv { display: flex; gap: 8px; align-items: center; margin: 4px 0 6px; } .ptv img { width: 54px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--suave); }

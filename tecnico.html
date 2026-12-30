@@ -5,7 +5,7 @@
 <title>Portal do técnico · Flex Sistemas</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#023059">
-<link rel="stylesheet" href="estilo.css?v=20261229b">
+<link rel="stylesheet" href="estilo.css?v=20261229d">
 <style>
 main{max-width:640px;padding-top:18px}
 .os2{padding:14px 16px}.os2 .os{background:none;padding:0}
@@ -57,7 +57,7 @@ let BOT = '', LEVS = [];
 let EMERG = [], cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 /* link do alerta de emergência (tecnico.html?os=OS-0012): abre direto na O.S. */
-let OS_LINK = (new URLSearchParams(location.search).get('os') || '').toUpperCase(), EQUIPE = [], verEq = new URLSearchParams(location.search).get('ver') === 'equipe';
+let PONTO_LINK = new URLSearchParams(location.search).get('ponto') === '1', OS_LINK = (new URLSearchParams(location.search).get('os') || '').toUpperCase(), EQUIPE = [], verEq = new URLSearchParams(location.search).get('ver') === 'equipe';
 function abreLinkOS() {
   if (!OS_LINK) return; const n = OS_LINK; OS_LINK = ''; try { history.replaceState(null, '', location.pathname); } catch (e) { }
   if (lista.find(o => o.n === n)) { sel = n; tela(); window.scrollTo(0, 0); return; }
@@ -177,6 +177,7 @@ async function carregar(login) {
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
     lista = r.os; EQUIPE = r.equipe || []; EMERG = r.emergencias || []; BOT = r.bot || ''; LEVS = r.levs || []; PONTO = r.ponto || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila(); abreLinkOS();
     if (lerFila().length) processaFila();
+    if (PONTO_LINK) { PONTO_LINK = false; try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => { const bp = document.getElementById('baterPonto'); if (bp) baterPonto(bp.dataset.tipo, bp); else aviso('✔ Seu ponto de hoje já está completo.'); }, 300); }   // 🕘 veio do link do WhatsApp: já abre a selfie
   } catch (e) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (x) { }
     if (c && !lista.length) { lista = c.r.os; L = { condominios: c.r.condominios || [], tipos: c.r.tipos || [] }; document.querySelector('header').hidden = false; tela(); }
@@ -247,14 +248,39 @@ function cardPonto() {
     ${tipo ? `<button class="btn${tipo === 'Saída' ? ' g' : ''}" id="baterPonto" data-tipo="${tipo}" type="button">${tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'}</button>` : '<span class="st ok">✔ Dia encerrado</span>'}</div>
     ${regs ? `<ul class="pt">${regs}</ul>` : '<p class="hint" style="margin:6px 0 0">Registre a entrada quando começar o dia. A chegada em cada condomínio é registrada no botão "Cheguei" da O.S.</p>'}</div>`;
 }
+/* 🤳 selfie do ponto: câmera frontal ao vivo (sem galeria) */
+function selfie() {
+  return new Promise(res => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return res({ erro: 'este celular/navegador não libera a câmera' });
+    const ov = document.createElement('div'); ov.className = 'selfie-ov';
+    ov.innerHTML = '<div class="selfie-box"><b>🤳 Selfie do ponto</b><p class="hint">Rosto visível, de frente e com boa luz. A foto é tirada agora, não dá para usar da galeria.</p><video playsinline autoplay muted></video><div class="row"><button class="btn" id="sfTirar" type="button" disabled>📸 Tirar selfie</button><button class="btn g" id="sfCanc" type="button">Cancelar</button></div></div>';
+    document.body.appendChild(ov); const v = ov.querySelector('video'); let st = null;
+    const fim = r => { try { if (st) st.getTracks().forEach(t => t.stop()); } catch (e) { } ov.remove(); res(r); };
+    ov.querySelector('#sfCanc').onclick = () => fim(null);
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false })
+      .then(s => { st = s; v.srcObject = s; ov.querySelector('#sfTirar').disabled = false; })
+      .catch(e => fim({ erro: /NotAllowed|Permission/i.test(String(e && e.name)) ? 'você não permitiu a câmera' : 'a câmera não abriu' }));
+    ov.querySelector('#sfTirar').onclick = () => {
+      const w = 480, h = Math.round(w * (v.videoHeight || 640) / (v.videoWidth || 480)), c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(v, 0, 0, w, h); fim({ foto: c.toDataURL('image/jpeg', 0.8) });
+    };
+  });
+}
+function perguntaPonto(x) {                                                       // 👋 técnico "Na O.S.": primeira ação do dia pergunta se quer bater o ponto
+  if (!x || !x.ponto || PONTO.some(p => p.tipo === 'Entrada')) return;
+  setTimeout(() => { if (confirm('Quer registrar o ponto de hoje agora? 🕘\n\nÉ só tirar a selfie (leva 10 segundos).')) { const tb = document.createElement('button'); baterPonto('Entrada', tb); } }, 400);
+}
 async function baterPonto(tipo, b) {
+  const sf = await selfie(); if (sf === null) return;
+  if (sf.erro && !confirm('Não deu para tirar a selfie: ' + sf.erro + '.\n\nRegistrar o ponto sem selfie? O gestor será avisado.\n\n(Para liberar: permissões do navegador › Câmera › Permitir)')) return;
   b.disabled = true; b.textContent = 'Pegando sua localização…';
   const g = await gps(20000);
   if (!g) { b.disabled = false; b.textContent = tipo === 'Entrada' ? '📍 Registrar entrada' : '📍 Registrar saída'; aviso('Não consegui sua localização. Ligue o GPS e permita a localização para este site nas permissões do navegador.', true); return; }
-  const j = await api(Object.assign({ acao: 'tec_ponto', tipo }, g, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }));
+  b.textContent = 'Conferindo a selfie…';
+  const j = await api(Object.assign({ acao: 'tec_ponto', tipo, selfie: sf.foto || '', semCamera: sf.erro ? 1 : '' }, g, cred)).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo quando tiver sinal.' }));
   b.disabled = false; if (!j.ok) { if (j.ponto) PONTO = j.ponto; aviso(j.erro, true); tela(); return; }
   PONTO = j.ponto || PONTO; const r = j.registro || {};
-  aviso(tipo + ' registrada às ' + r.hora + (r.cond ? ' · ' + r.cond + ' (' + distTxt(r.dist) + ')' : '') + (g.acc > 100 ? ' · GPS impreciso (' + g.acc + ' m)' : '')); tela();
+  aviso(tipo + ' registrada às ' + r.hora + (r.cond ? ' · ' + r.cond + ' (' + distTxt(r.dist) + ')' : '') + (g.acc > 100 ? ' · GPS impreciso (' + g.acc + ' m)' : '') + (r.verif ? ' · ' + r.verif : ''), /^⚠️/.test(r.verif || '')); tela();
 }
 /* 💰 serviço extra (interno da unidade): o técnico manda o orçamento e o morador aceita pelo WhatsApp */
 function cardOrc(o) {
@@ -488,13 +514,13 @@ function ligaTela(o, r) {
     const x = await api(Object.assign({ acao: 'tec_cheguei', os: o.n }, g || {}, cred)).catch(e => ({ ok: false, erro: 'Sem conexão' }));
     ch.textContent = 'Cheguei';
     ch.disabled = false; if (!x.ok) { aviso(x.erro, true); return; }
-    aviso(x.liberada ? 'Área comum: O.S. liberada.' : 'Mensagem enviada ao morador. Aguardando a confirmação.'); carregar();
+    aviso(x.liberada ? 'Área comum: O.S. liberada.' : 'Mensagem enviada ao morador. Aguardando a confirmação.'); await carregar(); perguntaPonto(x);
   };
   const q = id => document.getElementById(id);
   app.querySelectorAll('[data-caminho]').forEach(b => b.onclick = async () => {
     iniciaRastreio(o.n);
     b.disabled = true; const x = await api(Object.assign({ acao: 'tec_caminho', os: o.n, minutos: b.dataset.caminho }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo em instantes.' }));
-    b.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('O morador foi avisado que você chega em ' + b.dataset.caminho + ' min.'); carregar();
+    b.disabled = false; if (!x.ok) { aviso(x.erro, true); return; } aviso('O morador foi avisado que você chega em ' + b.dataset.caminho + ' min.'); await carregar(); perguntaPonto(x);
   });
   if (q('atualizaEspera')) q('atualizaEspera').onclick = () => carregar();
   app.querySelectorAll('[data-l]').forEach(el => el.oninput = () => { lib[el.dataset.l] = el.value; });
