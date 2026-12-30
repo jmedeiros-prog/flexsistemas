@@ -222,7 +222,8 @@ async function carregar(primeira) {
     const li2 = app.querySelector('.wa-itens'); if (li2) li2.scrollTop = liTop;
     if (foco) { const el = document.getElementById(foco.id); if (el) { el.focus(); try { el.setSelectionRange(foco.a, foco.b); } catch (e) { } } }
     if (!timer) timer = setInterval(tick, 1000);
-  } catch (e) { aviso('Sem conexão com o sistema. Confira o link no config.js.', true); }
+  } catch (e) { console.error(e); const rede = /fetch|network|conex|json|unexpected token|failed/i.test(String(e && (e.message || e)));
+    aviso(rede ? 'Sem conexão com o sistema. Confira a internet ou o link no config.js.' : 'Erro ao montar a tela (' + String(e && e.message || e).slice(0, 80) + '). Aperte Ctrl+F5; se continuar, mande um print para o suporte.', true); }
   finally { _carregando = false; if (!timer && P) timer = setInterval(tick, 1000); }
 }
 function rolaNova() { if (!novaOS) return; const el = document.querySelector('[data-osrow="' + novaOS + '"]'); if (!el) return; novaOS = null; el.classList.add('novaos'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -684,7 +685,7 @@ function vObraEd() {
   const o = OBED, fotoTag = id => `<img data-obfoto="${esc(id)}" alt="Foto da obra" style="width:110px;height:82px;object-fit:cover;border-radius:6px;background:var(--suave);margin:4px 4px 0 0" ${OBFOT[id] ? `src="${OBFOT[id]}"` : ''}>`;
   const cpo = (k, l, w, ph) => `<label>${l} <input class="f" data-obc="${k}" value="${esc(o[k] == null ? '' : o[k])}" ${w ? `style="width:${w}px"` : ''} ${ph ? `placeholder="${ph}"` : ''}></label>`;
   return `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px"><button class="btn g mini" id="obVolta">← Obras</button>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn mini" id="obSalva">Salvar</button><button class="btn g mini" id="obPdf">📄 Gerar relatório</button><button class="btn g mini" id="obEnvia">Enviar relatório ao cliente</button><button class="btn g mini" id="obLink">Enviar acesso ao cliente</button><a class="btn g mini" href="${esc(o.link)}" target="_blank" rel="noopener">Ver como o cliente</a></div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn mini" id="obSalva">Salvar</button><button class="btn g mini" id="obPdf">📄 Relatório (cliente)</button><button class="btn g mini" id="obPdfI">🔒 Relatório interno</button><button class="btn g mini" id="obTermo">📑 Termo de entrega</button><button class="btn g mini" id="obEnvia">Enviar relatório ao cliente</button><button class="btn g mini" id="obLink">Enviar acesso ao cliente</button><a class="btn g mini" href="${esc(o.link)}" target="_blank" rel="noopener">Ver como o cliente</a></div></div>
   <div class="card"><h3 style="margin:0 0 4px">🏗️ ${esc(o.id)} · ${esc(o.cliente)}</h3><p class="hint" style="margin:0 0 10px">${obBarra(o.pct)} <b>${o.pct}%</b> · código do cliente <b>${esc(o.codigo)}</b> <button class="lnk" id="obCod">gerar outro</button></p>
     <div class="row" style="gap:10px;flex-wrap:wrap">${cpo('cliente', 'Cliente', 230)}${cpo('tipo', 'Serviço', 200)}${cpo('resp', 'Responsável', 150)}${cpo('equipe', 'Técnicos da obra', 200, 'Welisson, Ricardo')}${cpo('nomeContato', 'Contato', 140)}${cpo('contato', 'WhatsApp do cliente', 150, '11 98888-7777')}
     ${cpo('endereco', 'Endereço', 280)}${cpo('inicio', 'Início', 110, 'dd/mm/aaaa')}${cpo('previsao', 'Previsão', 110, 'dd/mm/aaaa')}
@@ -734,11 +735,11 @@ app.addEventListener('click', async e => {
   if (t.dataset.obqdel) { OBED.equip.splice(Number(t.dataset.obqdel), 1); tela(); return; }
   if (t.id === 'obDia') { const tx = (document.getElementById('obDiaTxt') || {}).value || ''; if (!tx.trim()) { aviso('Escreva o que foi feito.', true); return; } t.disabled = true; const r = await api(Object.assign({ acao: 'obra_diario', id: OBED.id, texto: tx }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; if (!r.ok) { aviso(r.erro, true); return; } OBED = r.obra; tela(); aviso('Anotado no diário.'); return; }
   if (t.id === 'obCod') { if (!confirm2(t, 'Confirmar: o código antigo deixa de valer')) return; const r = await api(Object.assign({ acao: 'obra_codigo', id: OBED.id }, cred)).catch(() => ({ ok: false })); if (r.ok) { OBED = r.obra; tela(); aviso('Código novo: ' + r.obra.codigo + '. Envie o acesso ao cliente.'); } return; }
-  if (t.id === 'obPdf' || t.id === 'obEnvia' || t.id === 'obLink') {
-    if (!(await salvaObra(true))) return; const ac = { obPdf: 'obra_pdf', obEnvia: 'obra_enviar', obLink: 'obra_link' }[t.id]; t.disabled = true;
-    const r = await api(Object.assign({ acao: ac, id: OBED.id }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false;
+  if (t.id === 'obPdf' || t.id === 'obPdfI' || t.id === 'obTermo' || t.id === 'obEnvia' || t.id === 'obLink') {
+    if (!(await salvaObra(true))) return; const ac = { obPdf: 'obra_pdf', obPdfI: 'obra_pdf', obTermo: 'obra_termo', obEnvia: 'obra_enviar', obLink: 'obra_link' }[t.id]; t.disabled = true; const tx0 = t.textContent; if (/obPdf|obTermo/.test(t.id)) t.textContent = '⏳ A IA está organizando…';
+    const r = await api(Object.assign({ acao: ac, id: OBED.id, interno: t.id === 'obPdfI' ? 1 : '' }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); t.disabled = false; t.textContent = tx0;
     if (!r.ok) { aviso(r.erro || 'Não deu certo.', true); return; }
-    if (t.id === 'obPdf') { window.open(r.url, '_blank', 'noopener'); aviso('Relatório gerado.'); } else aviso(t.id === 'obEnvia' ? 'Relatório enviado ao cliente pelo WhatsApp.' : 'Link e código enviados ao cliente.'); return;
+    if (/obPdf|obTermo/.test(t.id)) { window.open(r.url, '_blank', 'noopener'); aviso(t.id === 'obTermo' ? 'Termo de entrega gerado (com o relatório completo).' : 'Relatório gerado.'); } else aviso(t.id === 'obEnvia' ? 'Relatório enviado ao cliente pelo WhatsApp.' : 'Link e código enviados ao cliente.'); return;
   }
 });
 function confirm2(btn, txt) { if (btn.dataset.conf) return true; btn.dataset.conf = '1'; btn.textContent = txt + '?'; return false; }
