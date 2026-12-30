@@ -2325,3 +2325,41 @@ function imprimirEtiquetas(eqs) {
   <script>window.onload=()=>setTimeout(()=>print(),500)<\/script></body></html>`);
   w.document.close();
 }
+
+/* 🏢 cartaz A4 da PORTARIA: um QR por condomínio (abre o WhatsApp da central já com o condomínio) */
+function linkPortaria(wa, cond) { return 'https://wa.me/' + String(wa || '').replace(/\D/g, '') + '?text=' + encodeURIComponent('QRP · ' + cond + ' · Olá! Quero abrir um chamado da área comum.'); }
+function imprimirPortaria(conds, wa) {
+  const w = window.open('', '_blank'); if (!w) { alert('Libere as janelas pop-up para imprimir os cartazes.'); return; }
+  const esc2 = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const logo = new URL('logo.png', location.href).href, flexi = new URL('flexi.png', location.href).href;
+  const n = String(wa || '').replace(/\D/g, '').replace(/^55/, ''), fone = n.length >= 10 ? '(' + n.slice(0, 2) + ') ' + n.slice(2, -4) + '-' + n.slice(-4) : '';
+  const lista = conds.length === 1 ? [conds[0], conds[0], conds[0], conds[0]] : conds;   // um condomínio só: 4 cópias na folha
+  const cartao = c => `<div class="ct"><div class="topo"><img class="lg" src="${logo}" alt="Flex Sistemas"><div class="k">Uso da portaria, zeladoria e administração</div>
+    <h1>Suporte técnico</h1><div class="sb">Câmeras (CFTV) · portão · interfone · antena coletiva · controle de acesso e facial · alarme de incêndio · cerca elétrica · rede e informática</div><div class="cd">${esc2(c)}</div><img class="fx" src="${flexi}" alt=""></div>
+    <div class="qrw"><div class="qr">${qrSvg(linkPortaria(wa, c), 4)}</div><div class="qrl">📱 Aponte a câmera do celular</div></div>
+    <div class="ps">Envie a mensagem e diga qual <b>equipamento</b>, o <b>local</b> e o <b>defeito</b>. O Flexi abre o chamado técnico na hora, 24 h.</div>
+    <div class="urg">🚨 <b>Urgente?</b> Escolha “É urgente”: a equipe é avisada na hora.</div>
+    <div class="pe"><b>Flex Sistemas</b>${fone ? '<span>Central: ' + fone + '</span>' : ''}</div></div>`;
+  const folhas = []; for (let i = 0; i < lista.length; i += 4) folhas.push(lista.slice(i, i + 4));
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Suporte técnico · Flex Sistemas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Poppins,Arial,sans-serif;color:#1d2733;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fl{width:210mm;height:297mm;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;page-break-after:always}
+  .ct{border:.2mm dashed #b8c4d0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .topo{background:#023059;color:#fff;padding:5mm 6mm 4.5mm;position:relative}
+  .topo img.lg{height:6.5mm;filter:brightness(0) invert(1)}.topo .k{margin-top:2.5mm;font-size:6.8pt;color:#8fd3ec}
+  .topo h1{margin:.5mm 0 0;font-size:13.5pt;line-height:1.1;font-weight:800;max-width:70mm}.topo .sb{font-size:7.2pt;color:#dbe9f5;margin-top:.8mm;max-width:66mm;line-height:1.35}
+  .topo .cd{display:inline-block;margin-top:2.5mm;background:#00b4d8;color:#023059;font-weight:800;font-size:9.5pt;padding:1mm 3mm;border-radius:2mm;max-width:72mm}
+  .topo img.fx{position:absolute;right:4mm;bottom:-6mm;height:27mm}
+  .qrw{display:flex;flex-direction:column;align-items:center;padding:6mm 0 2mm}
+  .qr{border:1.2mm solid #023059;border-radius:3mm;padding:2mm;background:#fff;width:54mm}.qr svg{width:100%;height:auto;display:block}
+  .qrl{font-weight:700;color:#023059;font-size:8.5pt;margin-top:1.5mm}
+  .ps{font-size:7.6pt;line-height:1.35;color:#3c4a5a;padding:0 7mm;text-align:center}.ps b{color:#023059}
+  .urg{margin:2.5mm 6mm 0;background:#fdecea;border-left:1.2mm solid #d33a3a;border-radius:1.5mm;padding:1.5mm 3mm;font-size:7.4pt}.urg b{color:#b3261e}
+  .pe{margin-top:auto;background:#eef4f9;padding:2.2mm 6mm;display:flex;justify-content:space-between;font-size:7.2pt;color:#3c4a5a}.pe b{color:#023059}
+  .dica{font-family:Arial;font-size:11pt;padding:8px 12px;background:#fff8e1}@media print{.dica{display:none}}</style></head><body>
+  <div class="dica">4 cartões por folha A4 (10,5 × 14,8 cm cada): imprima e recorte na linha tracejada. Ctrl+P para imprimir.</div>
+  ${folhas.map(f => `<section class="fl">${f.map(cartao).join('')}</section>`).join('')}
+  <script>window.onload=()=>setTimeout(()=>print(),700)<\/script></body></html>`);
+  w.document.close();
+}
