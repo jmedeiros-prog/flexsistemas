@@ -57,7 +57,7 @@ let BOT = '', LEVS = [];
 let EMERG = [], cred = { tecnico: pega('tec_nome'), senha: pega('tec_senha') }, lista = [], sel = null, rasc = {}, nova = null, L = { condominios: [], tipos: [] }, modo = null, edT = {};
 const app = document.getElementById('app');
 /* link do alerta de emergência (tecnico.html?os=OS-0012): abre direto na O.S. */
-let OS_LINK = (new URLSearchParams(location.search).get('os') || '').toUpperCase();
+let OS_LINK = (new URLSearchParams(location.search).get('os') || '').toUpperCase(), EQUIPE = [], verEq = new URLSearchParams(location.search).get('ver') === 'equipe';
 function abreLinkOS() {
   if (!OS_LINK) return; const n = OS_LINK; OS_LINK = ''; try { history.replaceState(null, '', location.pathname); } catch (e) { }
   if (lista.find(o => o.n === n)) { sel = n; tela(); window.scrollTo(0, 0); return; }
@@ -175,7 +175,7 @@ async function carregar(login) {
     document.getElementById('sair').onclick = e => { e.preventDefault(); guarda('tec_senha'); cred.senha = ''; telaLogin(); };
     try { localStorage.setItem(CACHE, JSON.stringify({ r, ts: Date.now() })); } catch (e) { }
     if (RAST) { const ra = r.os.find(x => x.n === RAST); if (!ra || ra.status !== 'Agendada') paraRastreio(); else if (geoId === null) iniciaRastreio(RAST); }
-    lista = r.os; EMERG = r.emergencias || []; BOT = r.bot || ''; LEVS = r.levs || []; PONTO = r.ponto || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila(); abreLinkOS();
+    lista = r.os; EQUIPE = r.equipe || []; EMERG = r.emergencias || []; BOT = r.bot || ''; LEVS = r.levs || []; PONTO = r.ponto || []; L = { condominios: r.condominios || [], tipos: r.tipos || [] }; if (sel && !lista.find(o => o.n === sel)) sel = null; tela(); barraFila(); abreLinkOS();
     if (lerFila().length) processaFila();
   } catch (e) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (x) { }
@@ -331,19 +331,30 @@ function telaEquip() {
     eqT.ok = r.equip; eqT.form = null; aviso(r.manuais ? 'Equipamento salvo. Já tem ' + r.manuais + ' manual(is) para ele.' : 'Equipamento salvo.'); carregaEquip(); window.scrollTo(0, 0);
   };
 }
+/* 👥 O.S. em aberto dos outros técnicos (só consulta) */
+function telaEquipe() {
+  const hoje = new Date().toISOString().slice(0, 10), dt = d => d ? d.split('-').reverse().slice(0, 2).join('/') : 'sem data';
+  const l = EQUIPE.slice().sort((a, b) => ((a.dia || '9999') + a.hora).localeCompare((b.dia || '9999') + b.hora));
+  const por = {}; l.forEach(o => { (por[o.tec || 'Sem técnico'] = por[o.tec || 'Sem técnico'] || []).push(o); });
+  return `<h2>O.S. da equipe</h2><p class="hint">O.S. em aberto dos outros técnicos, só para consulta. Para pegar uma, fale com a central.</p>
+    <button class="btn g" id="verMinhas" type="button" style="width:100%;margin:4px 0 12px">← Voltar para as minhas O.S.</button>` +
+    (l.length ? Object.keys(por).sort().map(t => `<div class="card"><b>👨‍🔧 ${esc(t)}</b> <span class="hint">(${por[t].length})</span>${por[t].map(o => `<div style="padding:8px 0;border-top:1px solid var(--suave)"><b>${esc(o.n)}</b> · ${esc(o.tipo)}${o.dia && o.dia < hoje ? ' <span style="color:#d33a3a;font-weight:600">· atrasada</span>' : ''}<br><span>${esc(o.cond)} · ${esc(String(o.apto).replace(/^Área comum · /, 'área comum: '))}</span><br><small class="hint">📅 ${esc(dt(o.dia))}${o.hora ? ' às ' + esc(o.hora) : ''} · ${esc(o.status)}${o.desc ? ' · ' + esc(o.desc) : ''}</small></div>`).join('')}</div>`).join('') : '<p class="empty">Nenhuma O.S. em aberto com outros técnicos. 🙂</p>');
+}
 function tela() {
   if (eqT) { telaEquip(); return; }
   if (nova) { telaNova(); return; }
   if (!sel) { clearInterval(espera); espera = null;
     app.innerHTML = EMERG.map(o => `<div class="card emerg" id="em-${esc(o.n)}"><b>🚨 Emergência ${esc(o.n)}</b><p style="margin:6px 0 0"><b>${esc(o.cond)}</b> · ${esc(String(o.apto).replace(/^Área comum · /, ''))}</p><p style="margin:4px 0 0">${esc(o.desc)}</p><small class="hint">Aberta ${esc(o.criada)}${o.nome ? ' · pedida por ' + esc(o.nome) : ''}</small>${o.endereco ? `<div class="row"><a class="btn g mini" href="https://waze.com/ul?q=${encodeURIComponent(o.endereco)}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn g mini" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.endereco)}" target="_blank" rel="noopener">Maps</a></div>` : ''}<div class="row"><button class="btn perigo" data-assumir="${esc(o.n)}" style="width:100%">Assumir esta emergência</button></div></div>`).join('') +
       cardPonto() +
-      `<h2>Minhas O.S.</h2><p class="hint">Toque em <b>Iniciar atendimento</b> para avisar o morador, registrar a chegada e fechar a O.S.</p>` +
-      listaDias() +
+      (verEq ? telaEquipe() : `<h2>Minhas O.S.</h2><p class="hint">Toque em <b>Iniciar atendimento</b> para avisar o morador, registrar a chegada e fechar a O.S.</p>` + listaDias() +
+        `<button class="btn g" id="verEquipe" type="button" style="width:100%;margin-top:12px">👥 Ver O.S. da equipe${EQUIPE.length ? ' (' + EQUIPE.length + ')' : ''}</button>`) +
       (LEVS.length ? `<div class="card" style="margin-top:16px"><b>Suas vistorias e orçamentos</b>${LEVS.map(x => `<div style="padding:6px 0;border-top:1px solid var(--suave)"><b>${esc(x.id)}</b> · ${esc(x.cliente || '—')}<br><small class="hint">${x.tipo === 'Vistoria' ? '🔎 Vistoria' : '📋 Orçamento'} · ${esc(x.status)}</small></div>`).join('')}</div>` : '') +
       `<nav class="tbar" aria-label="Ações rápidas"><button id="abrir">➕<span>Abrir O.S.</span></button>${BOT ? `<a href="https://wa.me/${esc(BOT)}?text=vistoria" target="_blank" rel="noopener">🔎<span>Vistoria</span></a><a href="https://wa.me/${esc(BOT)}?text=or%C3%A7ar" target="_blank" rel="noopener">📋<span>Orçamento</span></a><a href="https://wa.me/${esc(BOT)}?text=gasto" target="_blank" rel="noopener">💰<span>Gasto</span></a>` : ''}<button id="equips">🏷️<span>QR</span></button></nav>`;
     document.getElementById('equips').onclick = () => { eqT = { cond: '', lista: null, form: null }; tela(); window.scrollTo(0, 0); };
     const bp = document.getElementById('baterPonto'); if (bp) bp.onclick = () => baterPonto(bp.dataset.tipo, bp);
     const vp = document.getElementById('verProx'); if (vp) vp.onclick = () => { verProx = !verProx; tela(); };
+    const ve = document.getElementById('verEquipe'); if (ve) ve.onclick = () => { verEq = true; tela(); window.scrollTo(0, 0); };
+    const vm = document.getElementById('verMinhas'); if (vm) vm.onclick = () => { verEq = false; try { history.replaceState(null, '', location.pathname); } catch (e) { } tela(); window.scrollTo(0, 0); };
     app.querySelectorAll('[data-assumir]').forEach(b => b.onclick = async () => {
       b.disabled = true; const x = await api(Object.assign({ acao: 'tec_assumir', os: b.dataset.assumir }, cred)).catch(() => ({ ok: false, erro: 'Sem sinal agora. Tente de novo.' }));
       b.disabled = false; if (!x.ok) { aviso(x.erro, true); carregar(); return; } aviso('A emergência ' + x.n + ' é sua. Avise o condomínio que está a caminho.'); sel = x.n; carregar();
