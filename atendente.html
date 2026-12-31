@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#023059">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Atendimento Flex">
@@ -13,16 +13,16 @@
 <style>
 :root{--az:#023059;--ci:#00AAC8;--fundo:#eef2f6;--linha:#dfe6ee;--cinza:#5b6b82;--verde:#1e9e6a;--verm:#d33a3a;--lar:#d98a00;--bolha:#dcf5ea}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#101418;background:var(--fundo);-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#101418;background:var(--fundo);-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:var(--az);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
-.top h1{font-size:17px;margin:0;flex:1;line-height:1.2}.top small{display:block;font-weight:400;color:#9fdcea;font-size:12px}
+.top h1{font-size:17px;margin:0;flex:1;min-width:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top small{display:block;font-weight:400;color:#9fdcea;font-size:12px}
 .top button{background:none;border:0;color:#fff;font-size:22px;padding:4px 8px;border-radius:8px}
 .top button:active{background:rgba(255,255,255,.15)}
 #app{max-width:720px;margin:0 auto}
 .login{padding:40px 22px}.login h2{color:var(--az);margin:0 0 4px}.login p{color:var(--cinza);margin:0 0 20px}
 .login label{display:block;font-size:13px;color:var(--cinza);margin:14px 0 4px}
-.f{width:100%;padding:12px;border:1px solid var(--linha);border-radius:10px;font:inherit;background:#fff}
+.f{width:100%;font-size:16px!important;padding:12px;border:1px solid var(--linha);border-radius:10px;font:inherit;background:#fff}
 .btn{background:var(--az);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:600}
 .btn.g{background:#fff;color:var(--az);border:1px solid var(--linha)}.btn.v{background:var(--verde)}.btn.r{background:var(--verm)}
 .btn.full{width:100%;margin-top:20px}
@@ -37,14 +37,14 @@ button{font:inherit;cursor:pointer}
 .tag.esp{background:var(--lar)}.tag.crit{background:var(--verm)}.tag.out{background:#9aa7b8}.tag.ok{background:var(--verde)}
 .sec{font-size:12px;font-weight:700;color:var(--cinza);padding:14px 14px 6px;letter-spacing:.3px}
 /* conversa */
-.conv{display:flex;flex-direction:column;height:100dvh}
-.info{background:#fff;border-bottom:1px solid var(--linha);padding:8px 14px;font-size:13px;color:var(--cinza)}
+.conv{display:flex;flex-direction:column;height:100dvh;width:100%;max-width:100vw;overflow:hidden}
+.info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border-bottom:1px solid var(--linha);padding:8px 14px;font-size:13px;color:var(--cinza)}
 .info b{color:var(--az)}
 .aviso{background:#fff4e0;color:#6b4a00;padding:8px 14px;font-size:13px;display:flex;gap:10px;align-items:center}
 .aviso .btn{padding:7px 12px;font-size:13px}
-.msgs{flex:1;overflow-y:auto;padding:12px 10px 6px;background:#e9e2d8}
-.b{max-width:84%;margin:4px 0;padding:7px 10px 5px;border-radius:10px;background:#fff;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:14.5px}
-.b.atd{margin-left:auto;background:var(--bolha)}.b.bot{background:#f3f6fa;color:#33475b;font-size:13.5px}
+.msgs{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 10px 6px;background:#e9e2d8}
+.b{max-width:84%;width:fit-content;margin:4px 0;padding:7px 10px 5px;border-radius:10px;background:#fff;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:14.5px}
+.b.atd{margin-left:auto;background:var(--bolha)}.b.env{opacity:.65}.b.falhou{background:#fdecec}.b.bot{background:#f3f6fa;color:#33475b;font-size:13.5px}
 .b .q{font-size:11px;color:var(--cinza);text-align:right;margin-top:2px}.b .q i{font-style:normal;font-weight:600;color:var(--az)}
 .b img{max-width:100%;border-radius:6px;display:block;margin-bottom:4px}.b audio{max-width:230px}
 .b .md{display:inline-block;background:var(--fundo);border:0;border-radius:8px;padding:8px 10px;color:var(--az);font-weight:600;margin-bottom:4px}
@@ -52,7 +52,7 @@ button{font:inherit;cursor:pointer}
 .prontas{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#f7f7f7;border-top:1px solid var(--linha)}
 .prontas button{flex:0 0 auto;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border:1px solid var(--linha);border-radius:18px;padding:7px 12px;font-size:13px;color:var(--az)}
 .comp{display:flex;gap:6px;align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f7f7f7}
-.comp textarea{flex:1;resize:none;border:1px solid var(--linha);border-radius:20px;padding:10px 14px;font:inherit;max-height:140px;background:#fff}
+.comp textarea{flex:1;min-width:0;resize:none;border:1px solid var(--linha);border-radius:20px;padding:10px 14px;font:inherit;font-size:16px;max-height:140px;background:#fff}
 .ic{flex:0 0 44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--az);font-size:20px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .ic.env{background:var(--verde);color:#fff}.ic.on{background:var(--ci);color:#fff}
 .menu{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end}
@@ -137,7 +137,8 @@ async function carrega(silencio) {
   if (novo) { bip(); notifica(novo); }
   const esperando = r.fila.filter(x => x.esperaDesde).length; document.title = (esperando ? '(' + esperando + ') ' : '') + 'Atendimento · Flex';
   if (sel && !r.fila.some(x => x.id === sel)) sel = null;
-  if (!document.querySelector('textarea:focus') && !document.querySelector('.menu')) tela(); else if (sel) atualizaMsgs();
+  if (sel && document.getElementById('msgs')) { const x = D.fila.find(y => y.id === sel); if (x && enviando) { /* mantém a mensagem "enviando…" */ } else atualizaMsgs(); const ava = document.querySelector('.aviso'); if (x && !!(x.atendente && x.atendente !== D.nome) !== !!ava && !document.querySelector('.menu') && !document.getElementById('txt').value) conversa(); }
+  else if (!document.querySelector('.menu')) tela();
 }
 function agenda() { clearTimeout(timer); timer = setTimeout(async () => { if (cred.senha && D && !document.getElementById('fl')) await carrega(true); agenda(); }, document.visibilityState === 'visible' ? 7000 : 20000); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cred.senha && D && !document.getElementById('fl')) { carrega(true); agenda(); } });
@@ -162,10 +163,10 @@ function bolha(m) {
   const cls = m.de === 'atd' ? 'atd' : m.de === 'bot' ? 'bot' : 'mor';
   let md = '';
   if (m.midia && m.midia.id) md = m.midia.tipo === 'imagem' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="img">🖼️ Ver foto</button><br>` : m.midia.tipo === 'audio' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="aud">🎤 Ouvir áudio</button><br>` : `<button class="md" data-midia="${esc(m.midia.id)}" data-t="doc">📎 Abrir arquivo</button><br>`;
-  return `<div class="b ${cls}">${md}${negrito(m.texto || '')}<div class="q">${m.de === 'atd' && m.quem ? '<i>' + esc(String(m.quem).split(' ')[0]) + '</i> · ' : m.de === 'bot' ? 'bot · ' : ''}${esc(String(m.t || '').slice(-5))}</div></div>`;
+  return `<div class="b ${cls}${m.env ? ' env' : ''}${m.falhou ? ' falhou' : ''}">${md}${negrito(m.texto || '')}<div class="q">${m.de === 'atd' && m.quem ? '<i>' + esc(String(m.quem).split(' ')[0]) + '</i> · ' : m.de === 'bot' ? 'bot · ' : ''}${m.env ? '⏳ enviando…' : m.falhou ? '⚠️ não enviou' : esc(String(m.t || '').slice(-5))}</div></div>`;
 }
 function htmlMsgs(x) { let dAnt = ''; return (x.thread || []).map(m => { const d = String(m.t || '').slice(0, 5); const sep = d && d !== dAnt ? `<div class="dia"><span>${esc(d)}</span></div>` : ''; dAnt = d || dAnt; return sep + bolha(m); }).join('') || '<div class="vazio">Sem mensagens ainda.</div>'; }
-function atualizaMsgs() { const x = D.fila.find(y => y.id === sel), el = document.getElementById('msgs'); if (!x || !el) return; const fim = el.scrollHeight - el.scrollTop - el.clientHeight < 80; const h = htmlMsgs(x); if (el._h !== h) { el.innerHTML = h; el._h = h; if (fim) el.scrollTop = el.scrollHeight; } }
+function atualizaMsgs(forca) { const x = D.fila.find(y => y.id === sel), el = document.getElementById('msgs'); if (!x || !el) return; const fim = forca || el.scrollHeight - el.scrollTop - el.clientHeight < 80; const h = htmlMsgs(x); if (el._h !== h) { el.innerHTML = h; el._h = h; if (fim) el.scrollTop = el.scrollHeight; } }
 
 function conversa() {
   const x = D.fila.find(y => y.id === sel); if (!x) { sel = null; lista(); return; }
@@ -182,18 +183,18 @@ function conversa() {
   const ta = document.getElementById('txt'); const cresce = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; guarda('atd_rasc_' + x.id, ta.value || undefined); }; ta.oninput = cresce; cresce();
 }
 
+let enviando = false;
 async function envia() {
-  const ta = document.getElementById('txt'), t = ta.value.trim(); if (!t || !sel) return;
-  const b = document.getElementById('env'); b.disabled = true;
-  let r = await api(Object.assign({ acao: 'fila_msg', id: sel, texto: t }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
-  if (!r.ok && r.outro && confirm('Esta conversa está com ' + r.outro + '. Quer assumir e enviar?')) r = await api(Object.assign({ acao: 'fila_msg', id: sel, texto: t, forcar: 1 }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
-  b.disabled = false;
-  if (!r.ok) { toast(r.erro || 'Não enviou.', true); return; }
-  ta.value = ''; guarda('atd_rasc_' + sel); prontasOn = false;
-  const x = D.fila.find(y => y.id === sel); if (x) { x.thread = (x.thread || []).concat([{ de: 'atd', quem: D.nome, texto: t, t: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); x.atendente = D.nome; x.esperaDesde = 0; }
-  conversa(); carrega(true);
+  const ta = document.getElementById('txt'), t = ta ? ta.value.trim() : ''; if (!t || !sel || enviando) return;
+  enviando = true; const id = sel, x = D.fila.find(y => y.id === id), tmp = { de: 'atd', quem: D.nome, texto: t, t: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), env: 1 };
+  ta.value = ''; guarda('atd_rasc_' + id); prontasOn = false;                    // ✉️ some da caixa na hora: não tem como mandar duas vezes
+  if (x) { x.thread = (x.thread || []).concat([tmp]); x.esperaDesde = 0; } conversa(); try { document.getElementById('txt').focus(); } catch (e) { }
+  let r = await api(Object.assign({ acao: 'fila_msg', id, texto: t }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  if (!r.ok && r.outro && confirm('Esta conversa está com ' + r.outro + '. Quer assumir e enviar?')) r = await api(Object.assign({ acao: 'fila_msg', id, texto: t, forcar: 1 }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  enviando = false;
+  if (!r.ok) { tmp.env = 0; tmp.falhou = 1; toast(r.erro || 'Não enviou.', true); const t2 = document.getElementById('txt'); if (t2 && !t2.value) t2.value = t; if (sel === id) atualizaMsgs(true); return; }
+  tmp.env = 0; if (x) x.atendente = D.nome; if (sel === id) atualizaMsgs(true); carrega(true);
 }
-
 function painel(h) { const m = document.createElement('div'); m.className = 'menu'; m.innerHTML = `<div class="p">${h}</div>`; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); return m; }
 function menuConversa() {
   const x = D.fila.find(y => y.id === sel); if (!x) return;
