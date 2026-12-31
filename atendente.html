@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#023059">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atendimento Flex">
+<title>Atendimento · Flex Sistemas</title>
+<link rel="manifest" href="atendente.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icone.png">
+<style>
+:root{--az:#023059;--ci:#00AAC8;--fundo:#eef2f6;--linha:#dfe6ee;--cinza:#5b6b82;--verde:#1e9e6a;--verm:#d33a3a;--lar:#d98a00;--bolha:#dcf5ea}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#101418;background:var(--fundo);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--az);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
+.top h1{font-size:17px;margin:0;flex:1;line-height:1.2}.top small{display:block;font-weight:400;color:#9fdcea;font-size:12px}
+.top button{background:none;border:0;color:#fff;font-size:22px;padding:4px 8px;border-radius:8px}
+.top button:active{background:rgba(255,255,255,.15)}
+#app{max-width:720px;margin:0 auto}
+.login{padding:40px 22px}.login h2{color:var(--az);margin:0 0 4px}.login p{color:var(--cinza);margin:0 0 20px}
+.login label{display:block;font-size:13px;color:var(--cinza);margin:14px 0 4px}
+.f{width:100%;padding:12px;border:1px solid var(--linha);border-radius:10px;font:inherit;background:#fff}
+.btn{background:var(--az);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:600}
+.btn.g{background:#fff;color:var(--az);border:1px solid var(--linha)}.btn.v{background:var(--verde)}.btn.r{background:var(--verm)}
+.btn.full{width:100%;margin-top:20px}
+.vazio{text-align:center;color:var(--cinza);padding:60px 24px}.vazio b{display:block;font-size:40px;margin-bottom:6px}
+.it{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--linha);padding:13px 14px}
+.it:active{background:#f4f8fb}
+.av{flex:0 0 42px;height:42px;border-radius:50%;background:var(--ci);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
+.it .tx{flex:1;min-width:0}.it .l1{display:flex;gap:6px;align-items:baseline}.it .nm{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .hr{font-size:12px;color:var(--cinza)}.it .l2{font-size:13px;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .l3{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;color:#fff;background:var(--ci);margin-right:4px;vertical-align:1px}
+.tag.esp{background:var(--lar)}.tag.crit{background:var(--verm)}.tag.out{background:#9aa7b8}.tag.ok{background:var(--verde)}
+.sec{font-size:12px;font-weight:700;color:var(--cinza);padding:14px 14px 6px;letter-spacing:.3px}
+/* conversa */
+.conv{display:flex;flex-direction:column;height:100dvh}
+.info{background:#fff;border-bottom:1px solid var(--linha);padding:8px 14px;font-size:13px;color:var(--cinza)}
+.info b{color:var(--az)}
+.aviso{background:#fff4e0;color:#6b4a00;padding:8px 14px;font-size:13px;display:flex;gap:10px;align-items:center}
+.aviso .btn{padding:7px 12px;font-size:13px}
+.msgs{flex:1;overflow-y:auto;padding:12px 10px 6px;background:#e9e2d8}
+.b{max-width:84%;margin:4px 0;padding:7px 10px 5px;border-radius:10px;background:#fff;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:14.5px}
+.b.atd{margin-left:auto;background:var(--bolha)}.b.bot{background:#f3f6fa;color:#33475b;font-size:13.5px}
+.b .q{font-size:11px;color:var(--cinza);text-align:right;margin-top:2px}.b .q i{font-style:normal;font-weight:600;color:var(--az)}
+.b img{max-width:100%;border-radius:6px;display:block;margin-bottom:4px}.b audio{max-width:230px}
+.b .md{display:inline-block;background:var(--fundo);border:0;border-radius:8px;padding:8px 10px;color:var(--az);font-weight:600;margin-bottom:4px}
+.dia{text-align:center;margin:8px 0}.dia span{background:#fff;font-size:11.5px;color:var(--cinza);padding:3px 10px;border-radius:8px}
+.prontas{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#f7f7f7;border-top:1px solid var(--linha)}
+.prontas button{flex:0 0 auto;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border:1px solid var(--linha);border-radius:18px;padding:7px 12px;font-size:13px;color:var(--az)}
+.comp{display:flex;gap:6px;align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f7f7f7}
+.comp textarea{flex:1;resize:none;border:1px solid var(--linha);border-radius:20px;padding:10px 14px;font:inherit;max-height:140px;background:#fff}
+.ic{flex:0 0 44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--az);font-size:20px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ic.env{background:var(--verde);color:#fff}.ic.on{background:var(--ci);color:#fff}
+.menu{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end}
+.menu .p{background:#fff;width:100%;max-width:720px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto}
+.menu h3{margin:0 0 10px;color:var(--az)}.menu .op{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);padding:14px 4px;font-size:15px}
+.menu label{display:block;font-size:13px;color:var(--cinza);margin:12px 0 4px}
+.hist{font-size:13.5px;border-bottom:1px solid var(--linha);padding:8px 0}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#101418;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90%;display:none}
+#toast.erro{background:var(--verm)}
+#carregaBar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--ci);z-index:40;transition:width 2s}#carregaBar.on{width:80%}
+.som{font-size:12px;color:#9fdcea;background:none;border:1px solid rgba(255,255,255,.3)!important;border-radius:14px!important;padding:3px 9px!important;font-size:12px!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="config.js?v=20261230a"></script>
+<script>
+{
+const app = document.getElementById('app');
+let cred = { usuario: pega('atd_usuario'), senha: pega('atd_senha') }, D = null, sel = null, timer = null, prontasOn = false, ultSinal = {}, primeiraCarga = true, somOk = pega('atd_som') !== '0';
+const toast = (t, erro) => { const e = document.getElementById('toast'); e.textContent = t; e.className = erro ? 'erro' : ''; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 3500); };
+const ini = n => { const c = String(n || '').trim()[0] || ''; return /[a-zà-ú]/i.test(c) ? c.toUpperCase() : '👤'; };
+const minDe = ts => ts ? Math.max(0, Math.round((Date.now() - ts) / 60000)) : 0;
+const tempo = m => m < 1 ? 'agora' : m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+const nomeDe = x => x.nome || (x.contato && x.contato.nome) || x.tel || 'Morador';
+const ondeDe = x => [x.cond || (x.contato && x.contato.cond), x.apto || (x.contato && x.contato.apto)].filter(Boolean).join(' · ');
+
+/* 🔔 som + vibração quando chega mensagem nova */
+let actx = null;
+function bip() {
+  if (!somOk) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); o.frequency.value = 880; g.gain.setValueAtTime(.001, actx.currentTime); g.gain.exponentialRampToValueAtTime(.3, actx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.start(); o.stop(actx.currentTime + .36); } catch (e) { }
+  try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) { }
+}
+function notifica(x) {
+  try { if (document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted') return; const n = new Notification('💬 ' + nomeDe(x), { body: (x.ultTexto || x.motivo || '').slice(0, 120), icon: 'icone.png', tag: 'atd-' + x.id }); n.onclick = () => { window.focus(); abre(x.id); n.close(); }; } catch (e) { }
+}
+
+function login() {
+  app.innerHTML = `<div class="top"><h1>Atendimento<small>Flex Sistemas</small></h1></div>
+  <form class="login" id="fl"><h2>Entrar</h2><p>Use o mesmo usuário e senha da central.</p>
+  <label for="lu">Usuário</label><input class="f" id="lu" autocomplete="username" autocapitalize="none" value="${esc(cred.usuario)}">
+  <label for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
+  <button class="btn full">Entrar</button></form>`;
+  document.getElementById('fl').onsubmit = async e => { e.preventDefault(); cred = { usuario: document.getElementById('lu').value.trim(), senha: document.getElementById('ls').value };
+    const r = await api(Object.assign({ acao: 'login' }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+    if (!r.ok) { toast(r.erro || 'Usuário ou senha incorretos', true); return; }
+    guarda('atd_usuario', cred.usuario); guarda('atd_senha', cred.senha); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } bip(); carrega(); };
+}
+
+async function carrega(silencio) {
+  const r = await api(Object.assign({ acao: 'atd_fila' }, cred)).catch(() => null);
+  if (!r) { if (!silencio) toast('Sem conexão. Tentando de novo…', true); return; }
+  if (!r.ok) { if (/senha|usuário/i.test(r.erro || '')) { guarda('atd_senha'); cred.senha = ''; login(); return; } toast(r.erro, true); return; }
+  // 🔔 algo novo do morador?
+  let novo = null; r.fila.forEach(x => { const n = (x.thread || []).filter(m => m.de === 'mor').length + (x.status === 'Aguardando' ? 1 : 0); if (!primeiraCarga && (ultSinal[x.id] === undefined || n > ultSinal[x.id])) novo = x; ultSinal[x.id] = n; });
+  primeiraCarga = false; D = r;
+  if (novo) { bip(); notifica(novo); }
+  const esperando = r.fila.filter(x => x.esperaDesde).length; document.title = (esperando ? '(' + esperando + ') ' : '') + 'Atendimento · Flex';
+  if (sel && !r.fila.some(x => x.id === sel)) sel = null;
+  if (!document.querySelector('textarea:focus') && !document.querySelector('.menu')) tela(); else if (sel) atualizaMsgs();
+}
+function agenda() { clearTimeout(timer); timer = setTimeout(async () => { if (document.visibilityState === 'visible' || 1) await carrega(true); agenda(); }, document.visibilityState === 'visible' ? 7000 : 20000); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cred.senha) { carrega(true); agenda(); } });
+
+function tela() { if (!D) return; if (sel) conversa(); else lista(); }
+
+function lista() {
+  const f = D.fila.slice().sort((a, b) => (b.esperaDesde ? 1 : 0) - (a.esperaDesde ? 1 : 0) || (a.esperaDesde || 0) - (b.esperaDesde || 0) || b.ultTs - a.ultTs);
+  const esp = f.filter(x => x.esperaDesde), resto = f.filter(x => !x.esperaDesde);
+  const item = x => { const m = minDe(x.esperaDesde), outro = x.atendente && x.atendente !== D.nome;
+    return `<button class="it" data-abre="${esc(x.id)}"><span class="av">${esc(ini(nomeDe(x)))}</span><span class="tx">
+      <span class="l1"><span class="nm">${esc(nomeDe(x))}</span><span class="hr">${esc(x.ultHora || '')}</span></span>
+      <span class="l2">${esc(ondeDe(x) || (nomeDe(x) !== x.tel ? x.tel : 'sem condomínio informado'))}</span>
+      <span class="l3">${x.esperaDesde ? `<span class="tag ${m >= 15 ? 'crit' : 'esp'}">esperando ${tempo(m)}</span>` : ''}${outro ? `<span class="tag out">com ${esc(String(x.atendente).split(' ')[0])}</span>` : ''}${x.fora ? '<span class="tag out">fora do horário</span>' : ''}${esc(x.ultTexto || x.motivo || '')}</span></span></button>`; };
+  app.innerHTML = `<div class="top"><h1>Atendimento<small>${esc(D.nome)} · ${D.fila.length ? D.fila.length + ' conversa' + (D.fila.length > 1 ? 's' : '') : 'nenhuma conversa'}</small></h1>
+    <button class="som" id="som" title="Som">${somOk ? '🔔 som' : '🔕 mudo'}</button><button id="atl" aria-label="Atualizar">⟳</button><button id="sair" aria-label="Sair" style="font-size:13px">Sair</button></div>
+    ${f.length ? (esp.length ? `<div class="sec">ESPERANDO RESPOSTA (${esp.length})</div>` + esp.map(item).join('') : '') + (resto.length ? `<div class="sec">EM ANDAMENTO</div>` + resto.map(item).join('') : '')
+      : `<div class="vazio"><b>☕</b>Ninguém esperando agora.<br><small>Quando um morador pedir atendente, aparece aqui e o celular toca (com esta página aberta).</small></div>`}`;
+}
+
+function bolha(m) {
+  const cls = m.de === 'atd' ? 'atd' : m.de === 'bot' ? 'bot' : 'mor';
+  let md = '';
+  if (m.midia && m.midia.id) md = m.midia.tipo === 'imagem' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="img">🖼️ Ver foto</button><br>` : m.midia.tipo === 'audio' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="aud">🎤 Ouvir áudio</button><br>` : `<button class="md" data-midia="${esc(m.midia.id)}" data-t="doc">📎 Abrir arquivo</button><br>`;
+  return `<div class="b ${cls}">${md}${negrito(m.texto || '')}<div class="q">${m.de === 'atd' && m.quem ? '<i>' + esc(String(m.quem).split(' ')[0]) + '</i> · ' : m.de === 'bot' ? 'bot · ' : ''}${esc(String(m.t || '').slice(-5))}</div></div>`;
+}
+function htmlMsgs(x) { let dAnt = ''; return (x.thread || []).map(m => { const d = String(m.t || '').slice(0, 5); const sep = d && d !== dAnt ? `<div class="dia"><span>${esc(d)}</span></div>` : ''; dAnt = d || dAnt; return sep + bolha(m); }).join('') || '<div class="vazio">Sem mensagens ainda.</div>'; }
+function atualizaMsgs() { const x = D.fila.find(y => y.id === sel), el = document.getElementById('msgs'); if (!x || !el) return; const fim = el.scrollHeight - el.scrollTop - el.clientHeight < 80; const h = htmlMsgs(x); if (el._h !== h) { el.innerHTML = h; el._h = h; if (fim) el.scrollTop = el.scrollHeight; } }
+
+function conversa() {
+  const x = D.fila.find(y => y.id === sel); if (!x) { sel = null; lista(); return; }
+  const outro = x.atendente && x.atendente !== D.nome, rasc = document.getElementById('txt') ? document.getElementById('txt').value : (pega('atd_rasc_' + x.id) || '');
+  app.innerHTML = `<div class="conv"><div class="top"><button id="volta" aria-label="Voltar">‹</button><h1>${esc(nomeDe(x))}<small>${esc(ondeDe(x) || (nomeDe(x) !== x.tel ? x.tel : 'sem condomínio informado') || '')}</small></h1><button id="mais" aria-label="Opções">⋮</button></div>
+    <div class="info">💬 ${esc(x.motivo || 'Pediu atendente')}${x.tel ? ' · <a href="tel:' + esc(String(x.tel).replace(/\D/g, '')) + '">' + esc(x.tel) + '</a>' : ''}${x.os ? ' · <b>' + esc(x.os) + '</b>' : ''}</div>
+    ${outro ? `<div class="aviso"><span style="flex:1">Esta conversa está com <b>${esc(x.atendente)}</b>.</span><button class="btn" id="assumir">Assumir</button></div>` : ''}
+    <div class="msgs" id="msgs"></div>
+    ${prontasOn ? `<div class="prontas">${D.prontas.map((p, i) => `<button data-pronta="${i}">${esc(p)}</button>`).join('')}</div>` : ''}
+    <div class="comp"><button class="ic ${prontasOn ? 'on' : ''}" id="bProntas" aria-label="Respostas prontas">⚡</button><button class="ic" id="bArq" aria-label="Enviar foto ou arquivo">📎</button>
+    <textarea id="txt" rows="1" placeholder="Mensagem">${esc(rasc)}</textarea><button class="ic env" id="env" aria-label="Enviar">➤</button></div>
+    <input type="file" id="arq" accept="image/*,application/pdf" hidden></div>`;
+  const el = document.getElementById('msgs'); el.innerHTML = htmlMsgs(x); el._h = el.innerHTML; el.scrollTop = el.scrollHeight;
+  const ta = document.getElementById('txt'); const cresce = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; guarda('atd_rasc_' + x.id, ta.value || undefined); }; ta.oninput = cresce; cresce();
+}
+
+async function envia() {
+  const ta = document.getElementById('txt'), t = ta.value.trim(); if (!t || !sel) return;
+  const b = document.getElementById('env'); b.disabled = true;
+  let r = await api(Object.assign({ acao: 'fila_msg', id: sel, texto: t }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  if (!r.ok && r.outro && confirm('Esta conversa está com ' + r.outro + '. Quer assumir e enviar?')) r = await api(Object.assign({ acao: 'fila_msg', id: sel, texto: t, forcar: 1 }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  b.disabled = false;
+  if (!r.ok) { toast(r.erro || 'Não enviou.', true); return; }
+  ta.value = ''; guarda('atd_rasc_' + sel); prontasOn = false;
+  const x = D.fila.find(y => y.id === sel); if (x) { x.thread = (x.thread || []).concat([{ de: 'atd', quem: D.nome, texto: t, t: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); x.atendente = D.nome; x.esperaDesde = 0; }
+  conversa(); carrega(true);
+}
+
+function painel(h) { const m = document.createElement('div'); m.className = 'menu'; m.innerHTML = `<div class="p">${h}</div>`; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); return m; }
+function menuConversa() {
+  const x = D.fila.find(y => y.id === sel); if (!x) return;
+  const m = painel(`<h3>${esc(nomeDe(x))}</h3>
+    <button class="op" data-op="os">🔧 Abrir O.S. (chamado técnico)</button>
+    <button class="op" data-op="hist">🗂️ Histórico do morador</button>
+    ${x.tel ? `<a class="op" style="text-decoration:none;color:inherit" href="tel:${esc(String(x.tel).replace(/\D/g, ''))}">📞 Ligar</a>` : ''}
+    <button class="op" data-op="fim" style="color:var(--verm)">✅ Encerrar atendimento</button>
+    <button class="op" data-op="x" style="border:0;color:var(--cinza)">Cancelar</button>`);
+  m.querySelectorAll('[data-op]').forEach(b => b.onclick = async () => { const op = b.dataset.op; m.remove();
+    if (op === 'fim') { if (!confirm('Encerrar o atendimento de ' + nomeDe(x) + '? Ele recebe a mensagem de encerramento e a avaliação.')) return; const r = await api(Object.assign({ acao: 'fila_encerrar', id: x.id }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); if (!r.ok) { toast(r.erro || 'Não deu certo.', true); return; } toast('Atendimento encerrado.'); sel = null; carrega(); }
+    if (op === 'hist') { const h = (x.historico || []); painel(`<h3>Histórico</h3><div style="font-size:13.5px;color:var(--cinza);margin-bottom:6px">${esc(ondeDe(x) || '')}${x.contato && x.contato.tipo ? ' · ' + esc(x.contato.tipo) : ''}</div>${h.length ? h.map(o => `<div class="hist"><b>${esc(o.n)}</b> · ${esc(o.tipo)} · ${esc(o.status)} <span style="color:var(--cinza)">· ${esc(o.data)}</span></div>`).join('') : '<p style="color:var(--cinza)">Nenhuma O.S. anterior deste número.</p>'}<button class="btn g full" onclick="this.closest('.menu').remove()">Fechar</button>`); }
+    if (op === 'os') formOS(x);
+  });
+}
+function formOS(x) {
+  const falas = (x.thread || []).filter(m => m.de === 'mor').map(m => String(m.texto || '').trim()).filter(t => t.length > 12 && !/^(oi|ola|bom dia|boa tarde|boa noite)\b.{0,15}$|falar com (um )?atendente|^\d+$/i.test(t));
+  const ultMor = falas.slice(-3).join(' ').slice(0, 300), mu = falas.join(' ').match(/\b((?:bloco|bl|torre)\s*[a-z0-9]{1,3})\D{0,6}(?:apto|ap|apartamento)?\s*\.?\s*(\d{1,4})\b/i);
+  const cond = x.cond || (x.contato && x.contato.cond) || '';
+  const m = painel(`<h3>Abrir O.S.</h3>
+    <label>Tipo</label><select class="f" id="oTipo">${D.tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+    <label>Condomínio</label><select class="f" id="oCond"><option value="">escolha</option>${D.condominios.map(c => `<option ${c === cond ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label>Bloco e apartamento (ou local, se for área comum)</label><input class="f" id="oApto" value="${esc(x.apto || (x.contato && x.contato.apto) || (mu ? mu[1].replace(/^bl\b/i, 'Bloco') + ', apto ' + mu[2] : ''))}">
+    <label>Problema</label><textarea class="f" id="oProb" rows="3">${esc(ultMor || x.motivo || '')}</textarea>
+    <p style="font-size:12.5px;color:var(--cinza)">A O.S. entra sem data; a central agenda (ou o bot oferece os horários ao morador).</p>
+    <button class="btn full" id="oOk">Abrir O.S.</button><button class="btn g full" style="margin-top:8px" onclick="this.closest('.menu').remove()">Cancelar</button>`);
+  m.querySelector('#oOk').onclick = async () => {
+    const d = { acao: 'os_nova', id: x.id, tipo: m.querySelector('#oTipo').value, cond: m.querySelector('#oCond').value, apto: m.querySelector('#oApto').value.trim(), problema: m.querySelector('#oProb').value.trim(), nome: nomeDe(x), avisar: true };
+    if (!d.cond || !d.problema) { toast('Escolha o condomínio e descreva o problema.', true); return; }
+    const r = await api(Object.assign(d, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' })); if (!r.ok) { toast(r.erro || 'Não abriu.', true); return; }
+    m.remove(); toast('✅ ' + r.n + ' aberta.' + (r.aviso ? ' ' + r.aviso : '')); carrega(true);
+  };
+}
+async function verMidia(b) {
+  const id = b.dataset.midia, t = b.dataset.t; b.disabled = true; b.textContent = '⏳ carregando…';
+  const r = await api(Object.assign({ acao: 'midia', id }, cred)).catch(() => null); b.disabled = false;
+  if (!r || !r.ok) { b.textContent = '⚠️ não abriu'; return; }
+  if (r.url) { window.open(r.url, '_blank'); b.textContent = '📎 aberto'; return; }
+  if (t === 'img') b.outerHTML = `<img src="${r.data}" alt="Foto">`; else if (t === 'aud') b.outerHTML = `<audio controls autoplay src="${r.data}"></audio>`; else { const w = window.open(); if (w) w.document.write('<iframe src="' + r.data + '" style="border:0;width:100%;height:100%"></iframe>'); b.textContent = '📎 aberto'; }
+}
+
+app.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.abre) { sel = t.dataset.abre; prontasOn = false; conversa(); return; }
+  if (t.id === 'volta') { sel = null; lista(); return; }
+  if (t.id === 'atl') { carrega(); return; }
+  if (t.id === 'som') { somOk = !somOk; guarda('atd_som', somOk ? '1' : '0'); if (somOk) bip(); lista(); return; }
+  if (t.id === 'sair') { if (confirm('Sair deste celular?')) { guarda('atd_senha'); cred.senha = ''; D = null; sel = null; login(); } return; }
+  if (t.id === 'env') { envia(); return; }
+  if (t.id === 'mais') { menuConversa(); return; }
+  if (t.id === 'bProntas') { prontasOn = !prontasOn; conversa(); return; }
+  if (t.dataset.pronta !== undefined) { const ta = document.getElementById('txt'); ta.value = (ta.value ? ta.value.trim() + ' ' : '') + D.prontas[Number(t.dataset.pronta)]; prontasOn = false; conversa(); document.getElementById('txt').focus(); return; }
+  if (t.id === 'bArq') { document.getElementById('arq').click(); return; }
+  if (t.id === 'assumir') { const r = await api(Object.assign({ acao: 'fila_assumir', id: sel }, cred)).catch(() => ({ ok: false })); if (r.ok) { const x = D.fila.find(y => y.id === sel); if (x) x.atendente = D.nome; toast('A conversa agora é sua.'); conversa(); } else toast('Não deu certo.', true); return; }
+  if (t.dataset.midia) { verMidia(t); return; }
+});
+app.addEventListener('change', async e => {
+  if (e.target.id !== 'arq' || !e.target.files[0] || !sel) return;
+  const f = e.target.files[0]; let b64 = '';
+  if (/^image\//.test(f.type)) b64 = await reduzImagem(f); else b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); });
+  const leg = /^image\//.test(f.type) ? (prompt('Legenda da foto (opcional):') || '') : '';
+  const r = await api(Object.assign({ acao: 'fila_arquivo', id: sel, base64: b64, nome: f.name, legenda: leg }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+  if (!r.ok) { toast(r.erro || 'Não enviou.', true); return; } toast('Arquivo enviado.'); carrega(true);
+});
+app.addEventListener('keydown', e => { if (e.target.id === 'txt' && e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 700px)').matches) { e.preventDefault(); envia(); } });
+
+if (cred.usuario && cred.senha) { carrega(); agenda(); } else { login(); agenda(); }
+}
+</script>
+</body>
+</html>
