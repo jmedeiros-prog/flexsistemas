@@ -107,7 +107,7 @@ function notifica(x) {
 }
 
 function login() {
-  app.innerHTML = `<div class="lg"><div class="lg-topo"><img src="logo-pdf.png?v=2" alt="Flex Sistemas"><p>Central de atendimento</p></div>
+  app.innerHTML = `<div class="lg"><div class="lg-topo"><img src="logo-pdf.png?v=2" alt="Flex Sistemas" onerror="this.onerror=null;this.src='logo-branco.png'"><p>Central de atendimento</p></div>
   <form class="lg-card" id="fl" autocomplete="on"><h2>Atendimento</h2><p class="lg-sub">Entre com o mesmo usuário e senha da central.</p>
   <label for="lu">Usuário</label><input class="f" id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex.: thays.cristina" value="${esc(cred.usuario)}">
   <label for="ls">Senha</label><div class="lg-senha"><input class="f" id="ls" type="password" autocomplete="current-password" placeholder="sua senha"><button type="button" id="verS" aria-label="Mostrar senha">👁️</button></div>
@@ -152,7 +152,7 @@ function lista() {
       <span class="l1"><span class="nm">${esc(nomeDe(x))}</span><span class="hr">${esc(x.ultHora || '')}</span></span>
       <span class="l2">${esc(ondeDe(x) || (nomeDe(x) !== x.tel ? x.tel : 'sem condomínio informado'))}</span>
       <span class="l3">${x.esperaDesde ? `<span class="tag ${m >= 15 ? 'crit' : 'esp'}">esperando ${tempo(m)}</span>` : ''}${outro ? `<span class="tag out">com ${esc(String(x.atendente).split(' ')[0])}</span>` : ''}${x.fora ? '<span class="tag out">fora do horário</span>' : ''}${esc(x.ultTexto || x.motivo || '')}</span></span></button>`; };
-  app.innerHTML = `<div class="top"><img src="logo-pdf.png?v=2" alt="" style="height:34px"><h1>Atendimento<small>${D.fila.length ? D.fila.length + ' conversa' + (D.fila.length > 1 ? 's' : '') : 'nenhuma conversa'}</small></h1>
+  app.innerHTML = `<div class="top"><img src="logo-pdf.png?v=2" alt="" style="height:34px" onerror="this.onerror=null;this.src='logo-branco.png'"><h1>Atendimento<small>${D.fila.length ? D.fila.length + ' conversa' + (D.fila.length > 1 ? 's' : '') : 'nenhuma conversa'}</small></h1>
     <button class="som" id="som" title="Som">${somOk ? '🔔 som' : '🔕 mudo'}</button><button id="atl" aria-label="Atualizar">⟳</button><button id="sair" aria-label="Sair" style="font-size:13px">Sair</button></div>
     ${f.length ? (esp.length ? `<div class="sec">ESPERANDO RESPOSTA (${esp.length})</div>` + esp.map(item).join('') : '') + (resto.length ? `<div class="sec">EM ANDAMENTO</div>` + resto.map(item).join('') : '')
       : `<div class="vazio"><b>☕</b>Ninguém esperando agora.<br><small>Quando um morador pedir atendente, aparece aqui e o celular toca (com esta página aberta).</small></div>`}`;
