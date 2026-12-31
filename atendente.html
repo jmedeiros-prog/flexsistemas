@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer}
 .b{max-width:84%;width:fit-content;margin:4px 0;padding:7px 10px 5px;border-radius:10px;background:#fff;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:14.5px}
 .b.atd{margin-left:auto;background:var(--bolha)}.b.env{opacity:.65}.b.falhou{background:#fdecec}.b.bot{background:#f3f6fa;color:#33475b;font-size:13.5px}
 .b .q{font-size:11px;color:var(--cinza);text-align:right;margin-top:2px}.b .q i{font-style:normal;font-weight:600;color:var(--az)}
-.b img{max-width:100%;border-radius:6px;display:block;margin-bottom:4px}.b audio{max-width:230px}
+.b img{max-width:100%;width:240px;max-height:300px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px}.b audio{max-width:230px}
 .b .md{display:inline-block;background:var(--fundo);border:0;border-radius:8px;padding:8px 10px;color:var(--az);font-weight:600;margin-bottom:4px}
 .dia{text-align:center;margin:8px 0}.dia span{background:#fff;font-size:11.5px;color:var(--cinza);padding:3px 10px;border-radius:8px}
 .prontas{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#f7f7f7;border-top:1px solid var(--linha)}
@@ -83,7 +83,7 @@ button{font:inherit;cursor:pointer}
 <body>
 <div id="app"></div>
 <div id="toast"></div>
-<script src="config.js?v=20261230a"></script>
+<script src="config.js?v=20261230c"></script>
 <script>
 {
 const app = document.getElementById('app');
@@ -162,8 +162,10 @@ function lista() {
 function bolha(m) {
   const cls = m.de === 'atd' ? 'atd' : m.de === 'bot' ? 'bot' : 'mor';
   let md = '';
-  if (m.midia && m.midia.id) md = m.midia.tipo === 'imagem' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="img">🖼️ Ver foto</button><br>` : m.midia.tipo === 'audio' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="aud">🎤 Ouvir áudio</button><br>` : `<button class="md" data-midia="${esc(m.midia.id)}" data-t="doc">📎 Abrir arquivo</button><br>`;
-  return `<div class="b ${cls}${m.env ? ' env' : ''}${m.falhou ? ' falhou' : ''}">${md}${negrito(m.texto || '')}<div class="q">${m.de === 'atd' && m.quem ? '<i>' + esc(String(m.quem).split(' ')[0]) + '</i> · ' : m.de === 'bot' ? 'bot · ' : ''}${m.env ? '⏳ enviando…' : m.falhou ? '⚠️ não enviou' : esc(String(m.t || '').slice(-5))}</div></div>`;
+  if (!m.prev && m.de === 'atd' && m.midia && m.midia.tipo === 'imagem') { const p = PREV.find(z => Math.abs(z.ts - (m.ts || 0)) < 180000); if (p) m.prev = p.src; }
+  if (m.prev) md = `<img src="${m.prev}" alt="Foto">`;
+  else if (m.midia && m.midia.id) md = m.midia.tipo === 'imagem' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="img">🖼️ Ver foto</button><br>` : m.midia.tipo === 'audio' ? `<button class="md" data-midia="${esc(m.midia.id)}" data-t="aud">🎤 Ouvir áudio</button><br>` : `<button class="md" data-midia="${esc(m.midia.id)}" data-t="doc">📎 Abrir arquivo</button><br>`;
+  return `<div class="b ${cls}${m.env ? ' env' : ''}${m.falhou ? ' falhou' : ''}">${md}${negrito(m.prev ? String(m.texto || '').replace(/^(📷 Foto|🖼️ Foto|📷|🖼️)\s*:?\s*/, '') : m.texto || '')}<div class="q">${m.de === 'atd' && m.quem ? '<i>' + esc(String(m.quem).split(' ')[0]) + '</i> · ' : m.de === 'bot' ? 'bot · ' : ''}${m.env ? '⏳ enviando…' : m.falhou ? '⚠️ não enviou' : m.ok ? '✓ enviada' : esc(String(m.t || '').slice(-5))}</div></div>`;
 }
 function htmlMsgs(x) { let dAnt = ''; return (x.thread || []).map(m => { const d = String(m.t || '').slice(0, 5); const sep = d && d !== dAnt ? `<div class="dia"><span>${esc(d)}</span></div>` : ''; dAnt = d || dAnt; return sep + bolha(m); }).join('') || '<div class="vazio">Sem mensagens ainda.</div>'; }
 function atualizaMsgs(forca) { const x = D.fila.find(y => y.id === sel), el = document.getElementById('msgs'); if (!x || !el) return; const fim = forca || el.scrollHeight - el.scrollTop - el.clientHeight < 80; const h = htmlMsgs(x); if (el._h !== h) { el.innerHTML = h; el._h = h; if (fim) el.scrollTop = el.scrollHeight; } }
@@ -183,7 +185,7 @@ function conversa() {
   const ta = document.getElementById('txt'); const cresce = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; guarda('atd_rasc_' + x.id, ta.value || undefined); }; ta.oninput = cresce; cresce();
 }
 
-let enviando = false;
+let enviando = false; const PREV = [];   // PREV: fotos que eu mandei (miniatura na conversa)
 async function envia() {
   const ta = document.getElementById('txt'), t = ta ? ta.value.trim() : ''; if (!t || !sel || enviando) return;
   enviando = true; const id = sel, x = D.fila.find(y => y.id === id), tmp = { de: 'atd', quem: D.nome, texto: t, t: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), env: 1 };
@@ -246,18 +248,31 @@ app.addEventListener('click', async e => {
   if (t.id === 'env') { envia(); return; }
   if (t.id === 'mais') { menuConversa(); return; }
   if (t.id === 'bProntas') { prontasOn = !prontasOn; conversa(); return; }
-  if (t.dataset.pronta !== undefined) { const ta = document.getElementById('txt'); ta.value = (ta.value ? ta.value.trim() + ' ' : '') + D.prontas[Number(t.dataset.pronta)]; prontasOn = false; conversa(); document.getElementById('txt').focus(); return; }
+  if (t.dataset.pronta !== undefined) { const ta = document.getElementById('txt'); ta.value = (ta.value.trim().length > 3 ? ta.value.trim() + ' ' : '') + D.prontas[Number(t.dataset.pronta)]; prontasOn = false; conversa(); document.getElementById('txt').focus(); return; }
   if (t.id === 'bArq') { document.getElementById('arq').click(); return; }
   if (t.id === 'assumir') { const r = await api(Object.assign({ acao: 'fila_assumir', id: sel }, cred)).catch(() => ({ ok: false })); if (r.ok) { const x = D.fila.find(y => y.id === sel); if (x) x.atendente = D.nome; toast('A conversa agora é sua.'); conversa(); } else toast('Não deu certo.', true); return; }
   if (t.dataset.midia) { verMidia(t); return; }
 });
+/* 📷 foto/arquivo: prévia com legenda (como no WhatsApp) → aparece na conversa enviando → enviada */
 app.addEventListener('change', async e => {
   if (e.target.id !== 'arq' || !e.target.files[0] || !sel) return;
-  const f = e.target.files[0]; let b64 = '';
-  if (/^image\//.test(f.type)) b64 = await reduzImagem(f); else b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); });
-  const leg = /^image\//.test(f.type) ? (prompt('Legenda da foto (opcional):') || '') : '';
-  const r = await api(Object.assign({ acao: 'fila_arquivo', id: sel, base64: b64, nome: f.name, legenda: leg }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
-  if (!r.ok) { toast(r.erro || 'Não enviou.', true); return; } toast('Arquivo enviado.'); carrega(true);
+  const f = e.target.files[0], img = /^image\//.test(f.type); e.target.value = '';
+  let b64 = ''; try { b64 = img ? await reduzImagem(f) : await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); }); } catch (er) { }
+  if (!b64) { toast('Não consegui ler o arquivo.', true); return; }
+  const m = painel(`<h3>${img ? 'Enviar foto' : 'Enviar arquivo'}</h3>${img ? `<img src="${b64}" alt="" style="width:100%;max-height:52dvh;object-fit:contain;border-radius:10px;background:#000">` : `<p style="font-size:15px">📎 ${esc(f.name)}</p>`}
+    ${img ? '<label>Legenda (opcional)</label><input class="f" id="pLeg" placeholder="Escreva uma legenda">' : ''}
+    <button class="btn v full" id="pOk">Enviar ➤</button><button class="btn g full" style="margin-top:8px" id="pNo">Cancelar</button>`);
+  m.querySelector('#pNo').onclick = () => m.remove();
+  m.querySelector('#pOk').onclick = async () => {
+    const leg = img ? (m.querySelector('#pLeg').value || '').trim() : '', id = sel, x = D.fila.find(y => y.id === id); m.remove();
+    const tmp = { de: 'atd', quem: D.nome, texto: (img ? '📷 Foto' : '📎 ' + f.name) + (leg ? ': ' + leg : ''), t: '', env: 1, prev: img ? b64 : '' };
+    if (x) x.thread = (x.thread || []).concat([tmp]); enviando = true; conversa();
+    const r = await api(Object.assign({ acao: 'fila_arquivo', id, base64: b64, nome: f.name, legenda: leg }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
+    enviando = false; tmp.env = 0;
+    if (!r.ok) { tmp.falhou = 1; toast(r.erro || 'Não enviou. Tente de novo.', true); if (sel === id) atualizaMsgs(true); return; }
+    if (img) { PREV.push({ ts: Date.now(), src: b64 }); if (PREV.length > 20) PREV.shift(); }
+    tmp.ok = 1; toast(img ? '✅ Foto enviada.' : '✅ Arquivo enviado.'); if (sel === id) atualizaMsgs(true); carrega(true);
+  };
 });
 app.addEventListener('keydown', e => { if (e.target.id === 'txt' && e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 700px)').matches) { e.preventDefault(); envia(); } });
 
