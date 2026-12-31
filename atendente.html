@@ -64,6 +64,20 @@ button{font:inherit;cursor:pointer}
 #toast.erro{background:var(--verm)}
 #carregaBar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--ci);z-index:40;transition:width 2s}#carregaBar.on{width:80%}
 .som{font-size:12px;color:#9fdcea;background:none;border:1px solid rgba(255,255,255,.3)!important;border-radius:14px!important;padding:3px 9px!important;font-size:12px!important}
+
+.lg{min-height:100dvh;background:linear-gradient(180deg,var(--az) 0 42%,var(--fundo) 42%);display:flex;flex-direction:column;align-items:center;padding:calc(28px + env(safe-area-inset-top)) 18px 24px}
+.lg-topo{text-align:center;color:#9fdcea;margin-bottom:22px}.lg-topo img{height:58px;display:block;margin:0 auto 6px}.lg-topo p{margin:0;font-size:13px;letter-spacing:.3px}
+.lg-card{width:100%;max-width:400px;background:#fff;border-radius:18px;padding:24px 20px 18px;box-shadow:0 10px 30px rgba(2,48,89,.18)}
+.lg-card h2{margin:0;color:var(--az);font-size:22px}.lg-sub{margin:4px 0 6px;color:var(--cinza);font-size:14px}
+.lg-card label{display:block;font-size:13px;font-weight:600;color:var(--az);margin:16px 0 6px}
+.lg-card .f{font-size:16px;padding:13px 14px;border-radius:12px;background:#f7f9fb}.lg-card .f:focus{outline:2px solid var(--ci);background:#fff;border-color:transparent}
+.lg-senha{position:relative}.lg-senha .f{padding-right:48px}.lg-senha button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;padding:8px}
+.lg-card .btn.full{margin-top:22px;padding:14px;font-size:16px;border-radius:12px}.lg-card .btn:disabled{opacity:.6}
+.lg-esq{display:block;margin:14px auto 0;background:none;border:0;color:var(--ci);font-weight:600;font-size:14px;padding:6px}
+.lg-msg{min-height:18px;margin:8px 0 0;text-align:center;font-size:13.5px;color:var(--verde)}.lg-msg.erro{color:var(--verm)}
+.lg-rod{margin-top:auto;padding-top:20px;color:var(--cinza);font-size:12px}
+.top{box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.it{border-radius:0}.it .nm{font-size:15.5px}
 </style>
 </head>
 <body>
@@ -93,21 +107,30 @@ function notifica(x) {
 }
 
 function login() {
-  app.innerHTML = `<div class="top"><h1>Atendimento<small>Flex Sistemas</small></h1></div>
-  <form class="login" id="fl"><h2>Entrar</h2><p>Use o mesmo usuário e senha da central.</p>
-  <label for="lu">Usuário</label><input class="f" id="lu" autocomplete="username" autocapitalize="none" value="${esc(cred.usuario)}">
-  <label for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password">
-  <button class="btn full">Entrar</button></form>`;
+  app.innerHTML = `<div class="lg"><div class="lg-topo"><img src="logo-pdf.png?v=2" alt="Flex Sistemas"><p>Central de atendimento</p></div>
+  <form class="lg-card" id="fl" autocomplete="on"><h2>Atendimento</h2><p class="lg-sub">Entre com o mesmo usuário e senha da central.</p>
+  <label for="lu">Usuário</label><input class="f" id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex.: thays.cristina" value="${esc(cred.usuario)}">
+  <label for="ls">Senha</label><div class="lg-senha"><input class="f" id="ls" type="password" autocomplete="current-password" placeholder="sua senha"><button type="button" id="verS" aria-label="Mostrar senha">👁️</button></div>
+  <button class="btn full" id="entrar">Entrar</button>
+  <button type="button" class="lg-esq" id="esq">Esqueci a senha</button><p class="lg-msg" id="lgMsg" role="status"></p></form>
+  <p class="lg-rod">Flex Sistemas · página da atendente</p></div>`;
+  const msg = (t, erro) => { const m = document.getElementById('lgMsg'); m.textContent = t; m.className = 'lg-msg' + (erro ? ' erro' : ''); };
+  document.getElementById('verS').onclick = () => { const i = document.getElementById('ls'); i.type = i.type === 'password' ? 'text' : 'password'; };
+  document.getElementById('esq').onclick = async () => { const l = document.getElementById('lu').value.trim(); if (!l) { msg('Digite o seu usuário acima e toque em "Esqueci a senha" de novo.', true); document.getElementById('lu').focus(); return; }
+    msg('Enviando…'); const r = await api({ acao: 'esqueci_senha', tipo: 'central', login: l }).catch(() => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    msg(r.ok ? '📲 ' + r.msg : (r.erro || 'Não deu certo.'), !r.ok); };
   document.getElementById('fl').onsubmit = async e => { e.preventDefault(); cred = { usuario: document.getElementById('lu').value.trim(), senha: document.getElementById('ls').value };
+    if (!cred.usuario || !cred.senha) { msg('Preencha o usuário e a senha.', true); return; }
+    const bt = document.getElementById('entrar'); bt.disabled = true; bt.textContent = 'Entrando…';
     const r = await api(Object.assign({ acao: 'login' }, cred)).catch(() => ({ ok: false, erro: 'Sem conexão' }));
-    if (!r.ok) { toast(r.erro || 'Usuário ou senha incorretos', true); return; }
-    guarda('atd_usuario', cred.usuario); guarda('atd_senha', cred.senha); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } bip(); carrega(); };
+    bt.disabled = false; bt.textContent = 'Entrar';
+    if (!r.ok) { cred.senha = ''; msg(r.erro || 'Usuário ou senha incorretos.', true); return; }
+    guarda('atd_usuario', cred.usuario); guarda('atd_senha', cred.senha); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } bip(); primeiraCarga = true; await carrega(); agenda(); };
 }
-
 async function carrega(silencio) {
   const r = await api(Object.assign({ acao: 'atd_fila' }, cred)).catch(() => null);
   if (!r) { if (!silencio) toast('Sem conexão. Tentando de novo…', true); return; }
-  if (!r.ok) { if (/senha|usuário/i.test(r.erro || '')) { guarda('atd_senha'); cred.senha = ''; login(); return; } toast(r.erro, true); return; }
+  if (!r.ok) { if (/senha|usuário/i.test(r.erro || '')) { guarda('atd_senha'); cred.senha = ''; D = null; login(); toast('Entre de novo, por favor.', true); return; } toast(r.erro, true); return; }
   // 🔔 algo novo do morador?
   let novo = null; r.fila.forEach(x => { const n = (x.thread || []).filter(m => m.de === 'mor').length + (x.status === 'Aguardando' ? 1 : 0); if (!primeiraCarga && (ultSinal[x.id] === undefined || n > ultSinal[x.id])) novo = x; ultSinal[x.id] = n; });
   primeiraCarga = false; D = r;
@@ -116,8 +139,8 @@ async function carrega(silencio) {
   if (sel && !r.fila.some(x => x.id === sel)) sel = null;
   if (!document.querySelector('textarea:focus') && !document.querySelector('.menu')) tela(); else if (sel) atualizaMsgs();
 }
-function agenda() { clearTimeout(timer); timer = setTimeout(async () => { if (document.visibilityState === 'visible' || 1) await carrega(true); agenda(); }, document.visibilityState === 'visible' ? 7000 : 20000); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cred.senha) { carrega(true); agenda(); } });
+function agenda() { clearTimeout(timer); timer = setTimeout(async () => { if (cred.senha && D && !document.getElementById('fl')) await carrega(true); agenda(); }, document.visibilityState === 'visible' ? 7000 : 20000); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cred.senha && D && !document.getElementById('fl')) { carrega(true); agenda(); } });
 
 function tela() { if (!D) return; if (sel) conversa(); else lista(); }
 
@@ -129,7 +152,7 @@ function lista() {
       <span class="l1"><span class="nm">${esc(nomeDe(x))}</span><span class="hr">${esc(x.ultHora || '')}</span></span>
       <span class="l2">${esc(ondeDe(x) || (nomeDe(x) !== x.tel ? x.tel : 'sem condomínio informado'))}</span>
       <span class="l3">${x.esperaDesde ? `<span class="tag ${m >= 15 ? 'crit' : 'esp'}">esperando ${tempo(m)}</span>` : ''}${outro ? `<span class="tag out">com ${esc(String(x.atendente).split(' ')[0])}</span>` : ''}${x.fora ? '<span class="tag out">fora do horário</span>' : ''}${esc(x.ultTexto || x.motivo || '')}</span></span></button>`; };
-  app.innerHTML = `<div class="top"><h1>Atendimento<small>${esc(D.nome)} · ${D.fila.length ? D.fila.length + ' conversa' + (D.fila.length > 1 ? 's' : '') : 'nenhuma conversa'}</small></h1>
+  app.innerHTML = `<div class="top"><img src="logo-pdf.png?v=2" alt="" style="height:34px"><h1>Atendimento<small>${D.fila.length ? D.fila.length + ' conversa' + (D.fila.length > 1 ? 's' : '') : 'nenhuma conversa'}</small></h1>
     <button class="som" id="som" title="Som">${somOk ? '🔔 som' : '🔕 mudo'}</button><button id="atl" aria-label="Atualizar">⟳</button><button id="sair" aria-label="Sair" style="font-size:13px">Sair</button></div>
     ${f.length ? (esp.length ? `<div class="sec">ESPERANDO RESPOSTA (${esp.length})</div>` + esp.map(item).join('') : '') + (resto.length ? `<div class="sec">EM ANDAMENTO</div>` + resto.map(item).join('') : '')
       : `<div class="vazio"><b>☕</b>Ninguém esperando agora.<br><small>Quando um morador pedir atendente, aparece aqui e o celular toca (com esta página aberta).</small></div>`}`;
@@ -237,7 +260,7 @@ app.addEventListener('change', async e => {
 });
 app.addEventListener('keydown', e => { if (e.target.id === 'txt' && e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 700px)').matches) { e.preventDefault(); envia(); } });
 
-if (cred.usuario && cred.senha) { carrega(); agenda(); } else { login(); agenda(); }
+if (cred.usuario && cred.senha) { carrega(); agenda(); } else login();
 }
 </script>
 </body>
